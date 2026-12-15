@@ -17,6 +17,8 @@ RESOLUTION = 360  # mehr Punkte je Zoll sieht man auf Papier nicht
 TOO_LOW = 150  # darunter wirkt ein Foto aus normalem Abstand unscharf
 NAME_HEIGHT = 5.0  # Zeile für den Dateinamen im Kontaktabzug
 INCH = 25.4
+# So weit drucken Drucker randlos meist über das Papier hinaus; das fällt am Rand weg. Genau weiß es nur der Treiber.
+OVERSPRAY = 3.0
 
 Box = tuple[float, float, float, float]  # x, y, Breite, Höhe
 
@@ -42,10 +44,19 @@ class Setup:
     size: tuple[float, float] = (100, 150)  # Bildgröße bei FIXED
     fill: bool = False  # Feld ganz füllen, Überstehendes fällt weg
     turn: bool = True  # Bilder drehen, wenn sie so besser ins Feld passen
+    borderless: bool = False  # randlos: am Rand fällt etwa OVERSPRAY weg
 
     @property
     def page(self) -> tuple[float, float]:
         return self.paper[::-1] if self.landscape else self.paper
+
+
+@dataclass(frozen=True)
+class Adjust:
+    """Was an einem einzelnen Foto von Hand geändert wurde."""
+    focus: tuple[float, float] = (0.5, 0.5)  # Lage des Ausschnitts, 0 links oder oben, 1 rechts oder unten
+    zoom: float = 1.0  # ab 1: weiter hineingezoomt, es fällt mehr weg
+    turned: bool | None = None  # None: drehen, wenn es so größer wird
 
 
 @dataclass(frozen=True)
@@ -94,25 +105,33 @@ def page_count(number: int, setup: Setup) -> int:
     return math.ceil(number / per_page) if per_page else 0
 
 
-def place(size: tuple[int, int], cell: Box, setup: Setup, focus: tuple[float, float] = (0.5, 0.5)) -> Placement:
+def place(size: tuple[int, int], cell: Box, setup: Setup, focus: tuple[float, float] = (0.5, 0.5),
+          zoom: float = 1.0, turned: bool | None = None) -> Placement:
     """Bild in ein Feld legen.
 
-    `focus` verschiebt beim Füllen den Ausschnitt: 0 ist links oder oben, 1 rechts oder unten.
+    `focus` verschiebt den Ausschnitt, wenn etwas wegfällt: 0 ist links oder oben, 1 rechts oder unten.
+    `zoom` über 1 schneidet weiter zu, `turned` legt die Drehung fest statt sie zu wählen.
     """
     x, y, width, height = cell
     if setup.mode == CONTACT:
         height -= NAME_HEIGHT
-    turned = setup.turn and setup.mode != CONTACT and (size[0] - size[1]) * (width - height) < 0
+        turned = False
+    elif turned is None:
+        turned = setup.turn and (size[0] - size[1]) * (width - height) < 0
     # Ab hier aus Sicht des aufrechten Bilds
     space = (height, width) if turned else (width, height)
     image, room = size[0] / size[1], space[0] / space[1]
     crop = (0.0, 0.0, 1.0, 1.0)
     if setup.fill and setup.mode != CONTACT:
         part = (min(1, room / image), min(1, image / room))
-        crop = ((1 - part[0]) * focus[0], (1 - part[1]) * focus[1], *part)
         used = space
     else:
+        part = (1.0, 1.0)
         used = (space[0], space[0] / image) if image > room else (space[1] * image, space[1])
+    if zoom > 1 and setup.mode != CONTACT:
+        part = (part[0] / zoom, part[1] / zoom)
+    if part != (1.0, 1.0):
+        crop = ((1 - part[0]) * focus[0], (1 - part[1]) * focus[1], *part)
     if turned:
         used = used[::-1]
     return Placement((x + (width - used[0]) / 2, y + (height - used[1]) / 2, *used), crop, turned)

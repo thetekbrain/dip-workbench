@@ -44,7 +44,7 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 
    ```bash
    cd ~/Downloads
-   shasum -a 256 -c DIP-Workbench-0.17.0.dmg.sha256
+   shasum -a 256 -c DIP-Workbench-0.18.0.dmg.sha256
    ```
 
 3. Steht hinter dem Dateinamen **OK**, stimmt die Datei. Steht dort **FAILED**, öffne sie nicht und lade sie neu.
@@ -66,8 +66,9 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
   Vergrößern mit KI und Wasserzeichen, auch ganze Alben und mit Vorlagen für Instagram und Facebook. Auf Wunsch
   [hochladen](docs/benutzerhandbuch.md#hochladen-mit-rclone) mit einem selbst installierten rclone, etwa zu pCloud
   oder per FTP. Die Ziele dafür richtest du in der App ein
-- **[Drucken](docs/benutzerhandbuch.md#drucken):** einzelne Fotos, feste Größen oder Kontaktabzug, auch als PDF.
-  Der Info-Bereich zeigt, bis zu welcher Größe die Auflösung eines Fotos reicht
+- **[Drucken](docs/benutzerhandbuch.md#drucken):** einzelne Fotos, feste Größen oder Kontaktabzug, auch als PDF,
+  mit Vorlagen wie „2 × 10 × 15 cm auf A4“. Jedes Foto lässt sich einzeln drehen und zuschneiden. Der Info-Bereich
+  zeigt, bis zu welcher Größe die Auflösung eines Fotos reicht
 - **[Formate](docs/benutzerhandbuch.md#welche-dateien-dip-workbench-kennt):** die üblichen Bild- und Videoformate, RAW
   vieler Kameras, PSD, TIFF und PDF
 

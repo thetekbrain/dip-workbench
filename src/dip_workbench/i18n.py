@@ -21,7 +21,6 @@ _COUNTS = ("n", "number", "count", "total")  # welcher Wert über Einzahl und Me
 _ONE = {
     "{n} Dateien exportieren": "1 Datei exportieren",
     "{n} Dateien umbenennen": "1 Datei umbenennen",
-    "{n} Dateien drucken": "1 Datei drucken",
     "{n} Fotos haben für diese Größe zu wenig Auflösung und werden unscharf (unter {dpi} Punkte je Zoll).":
         "1 Foto hat für diese Größe zu wenig Auflösung und wird unscharf (unter {dpi} Punkte je Zoll).",
     "{n} Dateien fehlen oder lassen sich nicht lesen: {names}": "1 Datei fehlt oder lässt sich nicht lesen: {names}",

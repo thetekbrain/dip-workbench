@@ -32,7 +32,7 @@ from .export_dialog import ExportDialog
 from .grid import ITEM_ROLE, SORTS, FileModel, FilterModel, GridView, make_items
 from .map_view import MapPage, TileStore
 from .panels import InfoPanel, PersonsPage, PersonsView
-from .print_dialog import PrintDialog
+from .print_dialog import PrintView
 from .review import ReviewPage
 from .thumbs import Thumbnails
 from .tags_page import TagsPage
@@ -339,11 +339,13 @@ class MainWindow(QMainWindow):
         self.welcome = WelcomePage()
         self.welcome.add.clicked.connect(self._add_first_folder)
         self.welcome.browse.clicked.connect(lambda: self._side_chosen(0))
+        self._printing = None  # offene Druckansicht
         self.pages = QStackedWidget()
         for page in (browser, self.viewer, self.compare, self.persons_view, self.tags_page,
                      self.map, self.review, self.welcome):
             self.pages.addWidget(page)
         self.pages.currentChanged.connect(lambda _: self._update_loose())
+        self.pages.currentChanged.connect(lambda _: self._left_print())
         self.setCentralWidget(self.pages)
 
     def _build_docks(self) -> None:
@@ -2015,10 +2017,33 @@ class MainWindow(QMainWindow):
             QMessageBox.information(self, tr("Drucken"), tr("Das Album ist leer."))
 
     def _open_print(self, paths: list[str], name: str = "") -> None:
-        dialog = PrintDialog(paths, self.tasks, self.settings, self, name)
-        dialog.exec()
-        if dialog.report:
-            self.statusBar().showMessage(dialog.report, 10000)
+        """Druckansicht statt der Bibliothek zeigen; Schließen kehrt zurück, wo du warst."""
+        if self._printing is not None:
+            self._printing.reject()
+            if self._printing is not None:  # druckt gerade noch
+                return
+        page = self.pages.currentWidget()
+        view = PrintView(paths, self.tasks, self.settings, self, name)
+        self._printing = view
+        self.pages.addWidget(view)
+        view.closed.connect(lambda report: self._close_print(view, page, report))
+        self.pages.setCurrentWidget(view)
+        view.setFocus()
+
+    def _left_print(self) -> None:
+        """Über die Seitenleiste woandershin gewechselt: Die Druckansicht schließt, außer sie druckt gerade."""
+        view = self._printing
+        if view is not None and self.pages.currentWidget() is not view and not view._running:
+            view.reject()
+
+    def _close_print(self, view, page, report: str) -> None:
+        self._printing = None
+        if self.pages.currentWidget() is view:
+            self.pages.setCurrentWidget(page)
+        self.pages.removeWidget(view)
+        view.deleteLater()
+        if report:
+            self.statusBar().showMessage(report, 10000)
 
     def rename(self) -> None:
         if self.pages.currentWidget() is self.persons_view:

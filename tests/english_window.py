@@ -21,7 +21,7 @@ from dip_workbench.ui import dialogs
 from dip_workbench.ui.backup_dialogs import BackupDialog
 from dip_workbench.ui.export_dialog import ExportDialog
 from dip_workbench.ui.main_window import MainWindow
-from dip_workbench.ui.print_dialog import PrintDialog
+from dip_workbench.ui.print_dialog import PrintView
 
 _GERMAN = re.compile(r"[äöüßÄÖÜ„]|\b(und|oder|der|die|das|nicht|kein\w*|mit|von|Datei\w*|Ordner|Bilder|Bild|Suche|Alle|"
                      r"Ort|Orte|Tag|Jahr|Karte|Person\w+|Schlagw\w+|Alben|Typ|Farbe|Abbrechen|Ansicht)\b")
@@ -139,7 +139,7 @@ too_small = []
 for make in (lambda: ExportDialog(window.tasks, window.settings, window, [one, two]),
              lambda: ExportDialog(window.tasks, window.settings, window, [one]),
              lambda: ExportDialog(window.tasks, window.settings, window, catalog=window.catalog, chosen=(album,)),
-             lambda: PrintDialog([one, two], window.tasks, window.settings, window),
+             lambda: PrintView([one, two], window.tasks, window.settings, window),
              lambda: dialogs.RenameDialog([one, two], window.tasks, window.settings, window),
              lambda: dialogs.DateDialog([str(pictures / "IMG-20240820-WA0001.jpg")], window.catalog, window.tasks,
                                         window),
@@ -147,6 +147,8 @@ for make in (lambda: ExportDialog(window.tasks, window.settings, window, [one, t
              lambda: dialogs.DownloadDialog(work / "data" / "models", window.tasks, window),
              lambda: BackupDialog(window.catalog, window.settings, window.tasks, window)):
     dialog = make()
+    if isinstance(dialog, PrintView):  # eine Seite im Hauptfenster, so groß wie dieses
+        dialog.resize(1280, 800)
     dialog.show()
     end = time.monotonic() + 0.3
     while time.monotonic() < end:

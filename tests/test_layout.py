@@ -79,7 +79,7 @@ def test_dialogs_fit_and_show_all_text(app, tmp_path):
     from dip_workbench.ui.common import Tasks
     from dip_workbench.ui.dialogs import RenameDialog
     from dip_workbench.ui.export_dialog import ExportDialog
-    from dip_workbench.ui.print_dialog import PrintDialog
+    from dip_workbench.ui.print_dialog import PrintView
     from dip_workbench.ui.widgets import ElidedLabel
     from test_core import photo
     theme.theme.install("light")
@@ -93,7 +93,7 @@ def test_dialogs_fit_and_show_all_text(app, tmp_path):
     for dialog in (RenameDialog([image], tasks, settings), BackupDialog(catalog, settings, tasks),
                    ExportDialog(tasks, settings, paths=[image]), ExportDialog(tasks, settings, paths=[image, image]),
                    ExportDialog(tasks, settings, catalog=catalog, chosen=(album,)),
-                   PrintDialog(catalog.album_paths(album) + [str(tmp_path / "fehlt.jpg")], tasks, settings)):
+                   PrintView(catalog.album_paths(album) + [str(tmp_path / "fehlt.jpg")], tasks, settings)):
         kind = type(dialog)
         dialog.show()
         app.processEvents()

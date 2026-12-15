@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.17.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.18.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -798,11 +798,13 @@ Möchtest du Bilder weitergeben, ohne den Aufnahmeort zu verraten, entferne nebe
 
 DIP Workbench verteilt deine Fotos auf Seiten und zeigt sie vor dem Drucken. Die Originale bleiben unverändert.
 
-1. Wähle die Bilder aus und drücke **Cmd + P** oder wähle **Datei → Drucken …**. Du findest den Befehl auch mit einem Rechtsklick auf die Auswahl.
-2. Wähle **Drucker**, **Papier** und **Ausrichtung**. Zur Wahl stehen die Papiergrößen, die der Drucker anbietet. Ist ein Drucker in macOS nur unter seiner Netzadresse eingetragen, zeigt DIP Workbench stattdessen sein Modell, zum Beispiel „Canon G600 series“.
-3. Stelle den **Rand** ein oder setze das Häkchen **Randlos**. Es ist ausgegraut, wenn der Drucker dieses Papier nicht randlos anbietet. Braucht er einen breiteren Rand als eingestellt, nimmt DIP Workbench den breiteren und weist darauf hin.
-4. Wähle die [Aufteilung](#fotos-auf-der-seite-aufteilen) und sieh dir die Seiten links an. Mit den Pfeilen darunter blätterst du.
+1. Wähle die Bilder aus und drücke **Cmd + P** oder wähle **Datei → Drucken …**. Du findest den Befehl auch mit einem Rechtsklick auf die Auswahl. Statt der Bilder siehst du jetzt die Seite **Drucken**: links die Vorschau, rechts unter **Seite** die Einstellungen.
+2. Wähle eine [Vorlage](#vorlagen-zum-drucken) oder stelle selbst ein. Wähle **Drucker**, **Papier** und **Ausrichtung**. Zur Wahl stehen die Papiergrößen, die der Drucker anbietet. Ist ein Drucker in macOS nur unter seiner Netzadresse eingetragen, zeigt DIP Workbench stattdessen sein Modell, zum Beispiel „Canon G600 series“.
+3. Stelle den **Rand** ein oder setze das Häkchen **Randlos**. Es ist ausgegraut, wenn der Drucker dieses Papier nicht randlos anbietet. Braucht er einen breiteren Rand als eingestellt, nimmt DIP Workbench den breiteren und weist darauf hin. Was beim [Randlosdruck](#randlos-drucken) wegfällt, zeigt die Vorschau.
+4. Wähle die [Aufteilung](#fotos-auf-der-seite-aufteilen) und sieh dir die Seiten links an. Mit den Pfeilen darunter blätterst du. Einzelne Fotos kannst du [drehen und zuschneiden](#ein-foto-einzeln-drehen-und-zuschneiden).
 5. Klicke auf **Drucken …**. Es öffnet sich das Druckfenster von macOS. Dort stellst du Papiersorte, Qualität und Farbprofil ein und startest den Druck.
+
+Ist der Druck unterwegs, kehrt DIP Workbench zu der Ansicht zurück, aus der du gekommen bist, und nennt unten in der Statusleiste, wie viele Seiten es an den Drucker geschickt hat. Möchtest du nicht drucken, klicke auf **Schließen**, auf den Pfeil oben links oder drücke Esc.
 
 Für ein ganzes Album klicke in der Bibliothek mit der rechten Maustaste darauf und wähle **Album drucken …**. In einem geöffneten Album genügt **Cmd + P**, wenn nichts ausgewählt ist. DIP Workbench druckt dann das ganze Album, auch wenn gerade ein Filter eingestellt ist.
 
@@ -826,9 +828,40 @@ Unter **Darstellung** wählst du, was mit Fotos geschieht, die ein anderes Seite
 
 Mit dem Häkchen **Fotos drehen, wenn sie so größer werden** dreht DIP Workbench ein Querformat auf einer hohen Seite um 90 Grad. Es ist anfangs gesetzt. Beim Kontaktabzug dreht und beschneidet DIP Workbench nichts.
 
+### Ein Foto einzeln drehen und zuschneiden
+
+Klicke in der Vorschau auf ein Foto. Ein Rahmen zeigt, welches gewählt ist. Unter der Vorschau gelten die Knöpfe nur für dieses Foto:
+
+- Der Knopf mit dem runden Pfeil dreht es in seinem Feld um 90 Grad. Das Feld bleibt gleich groß, also fällt danach meist etwas weg.
+- Der Schieberegler schneidet es weiter zu, von 100 bis 400 %. Das geht auch bei **Ganzes Foto zeigen**.
+- Fällt etwas weg, ziehst du den Ausschnitt mit der Maus an die richtige Stelle oder verschiebst ihn mit den Pfeiltasten.
+- **Zurücksetzen** stellt Drehung, Zuschnitt und Ausschnitt dieses Fotos wieder automatisch ein.
+
+Im Kontaktabzug sind die Knöpfe ausgegraut. Was du an einzelnen Fotos änderst, gilt, bis du die Seite **Drucken** schließt.
+
+### Vorlagen zum Drucken
+
+Unter **Vorlage** findest du fertige Einstellungen:
+
+| Vorlage | Ergebnis |
+|---|---|
+| **10 × 15 cm randlos** | Ein Foto je Blatt Fotopapier 10 × 15 cm, ohne Rand |
+| **A4 randlos** | Ein Foto je Blatt A4, ohne Rand |
+| **2 × 10 × 15 cm auf A4** | Fotos in 10 × 15 cm, zwei auf einem Blatt A4 |
+| **4 × 9 × 13 cm auf A4** | Fotos in 9 × 13 cm, vier auf einem Blatt A4 |
+| **Kontaktabzug auf A4** | 4 × 5 kleine Bilder mit Dateinamen |
+
+Eine Vorlage stellt Papier, Rand, Aufteilung und Darstellung ein. Den Drucker wählst du selbst. Kennt er das Papier der Vorlage nicht, bleibt das bisherige, und unten steht ein Hinweis. Bietet er das Papier nicht randlos an, druckt DIP Workbench mit Rand.
+
+Eigene Vorlagen: Stelle alles ein, klicke auf **Als Vorlage sichern …** und gib einen Namen ein. Gibt es schon eine eigene Vorlage mit diesem Namen, wird sie ersetzt. Deine Vorlagen stehen in der Liste unter den mitgelieferten. Änderst du nach der Wahl einer Vorlage eine Einstellung, steht in der Liste wieder „Eigene Einstellungen“. Um eine eigene Vorlage zu entfernen, wähle sie, klicke auf **Löschen** und bestätige die Rückfrage. Mitgelieferte Vorlagen lassen sich nicht löschen.
+
+### Randlos drucken
+
+Randlos druckt der Drucker etwas über das Papier hinaus, damit kein weißer Streifen bleibt. Was dort liegt, fehlt auf dem Ausdruck. Die Vorschau zeigt diese Grenze als gestrichelte Linie, etwa 3 mm innerhalb des Papierrands. Achte darauf, dass nichts Wichtiges außerhalb liegt. Den genauen Wert verrät macOS nicht, er hängt vom Drucker ab.
+
 ### Reicht die Auflösung?
 
-Unter der Vorschau steht rechts, mit wie vielen Punkten je Zoll gedruckt wird. Bei mehreren Fotos zählt das mit dem niedrigsten Wert. Unter 150 Punkten je Zoll warnt DIP Workbench, dass Fotos unscharf werden. Wähle dann eine kleinere Größe. Für PDF-Dateien gibt es keine Angabe, weil DIP Workbench sie in der passenden Größe neu berechnet.
+Unter der Vorschau steht rechts, mit wie vielen Punkten je Zoll gedruckt wird. Bei mehreren Fotos zählt das mit dem niedrigsten Wert. Unter 150 Punkten je Zoll warnt DIP Workbench, dass Fotos unscharf werden. Wähle dann eine kleinere Größe. Schneidest du ein Foto [von Hand](#ein-foto-einzeln-drehen-und-zuschneiden) weiter zu, rechnen Angabe und Warnung das mit ein. Für PDF-Dateien gibt es keine Angabe, weil DIP Workbench sie in der passenden Größe neu berechnet.
 
 Schon vor dem Drucken siehst du im Info-Bereich, wie groß sich ein Foto drucken lässt. Wähle ein einzelnes Foto aus. In der Zeile **Druckgrößen** steht, welche gängigen Formate es **sehr gut** (ab 300 Punkten je Zoll) oder **gut** (ab 150) füllt und ab welcher Größe es **zu wenig Auflösung** hat. Geprüft werden 9 × 13, 10 × 15 und 13 × 18 cm, A4, 20 × 30 cm, A3 sowie 30 × 45, 40 × 60, 50 × 75 und 60 × 90 cm.
 
@@ -846,9 +879,9 @@ Klicke auf **Als PDF speichern …** statt auf **Drucken …**. Die PDF-Datei en
 - **Auf echtem Papier ist das Drucken noch nicht geprüft**, nur als PDF und als Ausgabe des Druckertreibers in eine Datei. Drucke zuerst eine einzelne Seite zur Probe.
 - Von Videos druckt DIP Workbench ein Standbild. Du kannst es nicht selbst aussuchen.
 - Von PDF- und TIFF-Dateien druckt DIP Workbench die erste Seite. Mit **Alle Seiten von PDF und TIFF** druckst du jede. Das Häkchen erscheint nur, wenn solche Dateien dabei sind.
-- Fehlt eine Datei oder lässt sie sich nicht lesen, steht das unten im Fenster. Die übrigen kannst du trotzdem drucken. Nicht genannt werden Dateien eines Albums, die DIP Workbench schon beim letzten Abgleich nicht mehr gefunden hat.
+- Fehlt eine Datei oder lässt sie sich nicht lesen, steht das unten auf der Seite **Drucken**. Die übrigen kannst du trotzdem drucken. Nicht genannt werden Dateien eines Albums, die DIP Workbench schon beim letzten Abgleich nicht mehr gefunden hat.
 - DIP Workbench merkt sich Drucker, Papier, Rand und Aufteilung, sobald du druckst oder ein PDF speicherst.
-- **Abbrechen** hält einen laufenden Vorgang an. Ein halbes PDF bleibt nicht liegen.
+- **Schließen** oder Esc hält einen laufenden Druck oder das Speichern als PDF an. Ein halbes PDF bleibt nicht liegen.
 
 ## Kopieren, verschieben und löschen
 
@@ -947,6 +980,13 @@ Für F2 und andere F-Tasten musst du auf manchen Mac-Tastaturen zusätzlich fn d
 | Z | Einpassen oder 100 % (Vergleich) |
 | ← → | Vorige oder nächste Gruppe (Fast gleiche Bilder) |
 | Esc | Zurück (Vergleich und Karte) |
+
+### Beim Drucken
+
+| Taste | Wirkung |
+|---|---|
+| ← → ↑ ↓ | Ausschnitt des gewählten Fotos verschieben, wenn etwas wegfällt |
+| Esc | Druckseite schließen, zurück zur vorigen Ansicht |
 
 ## Datensicherung
 

@@ -95,7 +95,7 @@ def make(app, tmp_path, monkeypatch):
     settings = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
 
     def build(*paths):
-        dialog = print_dialog.PrintDialog([str(p) for p in paths], tasks, settings)
+        dialog = print_dialog.PrintView([str(p) for p in paths], tasks, settings)
         wait(app, lambda: dialog._files is not None)
         return dialog
     yield build
@@ -197,11 +197,17 @@ def test_papers_of_a_printer(app, monkeypatch):
 
 def test_main_window_prints_selection_and_albums(app, tmp_path, monkeypatch):
     from dip_workbench.ui.main_window import MainWindow
-    from dip_workbench.ui.print_dialog import PrintDialog
+    from dip_workbench.ui import print_dialog
+    from dip_workbench.ui.print_dialog import PrintView
+    monkeypatch.setattr(print_dialog, "printer_names", lambda: [])
     opened = []
-    monkeypatch.setattr(PrintDialog, "exec", lambda self: (opened.append((self._name, self.windowTitle())),
-                                                           self.reject()))
     monkeypatch.setattr(QMessageBox, "information", lambda *a: opened.append(a[-1]))
+
+    def shown():
+        view = window.pages.currentWidget()
+        if isinstance(view, PrintView):
+            opened.append((view._name, len(view._paths)))
+            view.reject()
     folder = tmp_path / "bilder"
     folder.mkdir()
     for number in range(2):
@@ -212,9 +218,16 @@ def test_main_window_prints_selection_and_albums(app, tmp_path, monkeypatch):
     window.print_files()
     assert not opened
     window.show_library(("album", album, "Urlaub"))
+    page = window.pages.currentWidget()
+    window.print_files()
+    window._side_chosen(0)  # über die Seitenleiste weg: die Druckansicht schließt
+    assert window._printing is None and window.pages.count() == 8
+    window.show_library(("album", album, "Urlaub"))
     window.print_files()  # ohne Auswahl das ganze Album
+    shown()
+    assert window.pages.currentWidget() is page and window._printing is None  # zurück, wo es war
     window._print_album(window.catalog.create_album("Leer"))
-    assert opened == [("Urlaub", "2 Dateien drucken"), "Das Album ist leer."]
+    assert opened == [("Urlaub", 2), "Das Album ist leer."]
     window.close()
 
 
@@ -298,7 +311,7 @@ def test_moving_the_visible_part(app, make, tmp_path, monkeypatch):
     dialog = make(tmp_path / "a.png")
     choose(dialog._size, "own")
     dialog._shift(item, -1000, 0)  # ganz nach links geschoben, rechts kommt Grün hervor
-    assert dialog._focus[item] == (1, 0.5)
+    assert dialog._adjust[item].focus == (1, 0.5)
     (_, page), = save(app, dialog, monkeypatch, tmp_path / "rechts.pdf")
     assert near(page.getpixel(center), (0, 128, 0))
 
@@ -379,3 +392,82 @@ def test_printer_label():
     assert printer_label(Info("Cafe", "Canon G600 series")) == "Cafe"
     assert printer_label(Info("fe80::1", "Canon G600 series")) == "Canon G600 series"
     assert printer_label(Info("", "")) == "_queue"
+
+
+def test_zoom_and_turn_by_hand():
+    setup = printing.Setup(mode=printing.FIXED, size=(100, 150), fill=True)
+    cell = printing.cells(setup)[0]
+    auto = printing.place((6000, 4000), cell, setup)
+    assert auto.crop == (0, 0, 1, 1)
+    closer = printing.place((6000, 4000), cell, setup, (0.5, 0.5), zoom=2)
+    assert closer.crop == (0.25, 0.25, 0.5, 0.5) and closer.box == auto.box
+    item = printing.Item("a", 0, (6000, 4000), False)
+    assert printing.dpi(item, closer) * 2 == printing.dpi(item, auto)  # weniger Bildpunkte auf derselben Fläche
+    upright = printing.place((6000, 4000), cell, setup, turned=not auto.turned)
+    assert upright.turned != auto.turned and upright.box == auto.box  # füllt das Feld, schneidet aber zu
+    assert min(upright.crop[2:]) < 1
+    whole = printing.Setup()  # ganzes Foto: Zoom schneidet trotzdem zu
+    assert printing.place((6000, 4000), printing.cells(whole)[0], whole, (0, 0), zoom=1.5).crop[:2] == (0, 0)
+    contact = printing.Setup(mode=printing.CONTACT, columns=2, rows=2)
+    assert printing.place((6000, 4000), printing.cells(contact)[0], contact, zoom=3, turned=True) == \
+        printing.place((6000, 4000), printing.cells(contact)[0], contact)
+
+
+def test_each_photo_on_its_own(app, make, tmp_path, monkeypatch):
+    Image.new("RGB", (600, 400), "red").save(tmp_path / "a.png")
+    Image.new("RGB", (600, 400), "blue").save(tmp_path / "b.png")
+    view = make(tmp_path / "a.png", tmp_path / "b.png")
+    choose(view._mode, printing.FIXED)
+    first, second = view.items()
+    assert view._view.chosen_item() == first and view._zoom.isEnabled()
+    view._zoom.setValue(200)
+    entries = view.entries(0, view.setup())
+    assert entries[0][2].crop[2] < entries[1][2].crop[2]  # nur das gewählte Foto
+    view._rotate.click()
+    assert view._adjust[first].turned is (not entries[0][2].turned)
+    assert view.entries(0, view.setup())[0][2].turned is not entries[0][2].turned
+    assert view._reset.isEnabled()
+    view._reset.click()
+    assert first not in view._adjust and view._zoom.value() == 100
+    choose(view._mode, printing.CONTACT)
+    assert not view._zoom.isEnabled() and not view._rotate.isEnabled()
+
+
+def test_templates(app, make, tmp_path, monkeypatch):
+    from dip_workbench.ui import print_dialog
+    Image.new("RGB", (600, 400)).save(tmp_path / "a.png")
+    view = make(tmp_path / "a.png")
+    names = [view._template.itemText(i) for i in range(view._template.count())]
+    assert "2 × 10 × 15 cm auf A4" in names and not view._drop.isEnabled()
+    view._template.setCurrentIndex(names.index("2 × 10 × 15 cm auf A4"))
+    view._template.activated.emit(view._template.currentIndex())
+    assert view._mode.currentData() == printing.FIXED and view._size.currentData() == "10x15"
+    assert view._template.currentText() == "2 × 10 × 15 cm auf A4"
+    view._gap.setValue(12)
+    assert view._template.currentIndex() == 0  # geändert: nicht mehr die Vorlage
+    monkeypatch.setattr(print_dialog.QInputDialog, "getText", lambda *a: ("Meine", True))
+    view._store.click()
+    assert view._template.currentText() == "Meine" and view._drop.isEnabled()
+    monkeypatch.setattr(print_dialog.QInputDialog, "getText", lambda *a: ("A4 randlos", True))
+    view._store.click()  # heißt wie eine mitgelieferte: die eigene ist gewählt
+    assert view._template.currentIndex() == view._template.count() - 1 and view._drop.isEnabled()
+    again = make(tmp_path / "a.png")  # gesichert bleibt sie auch in der nächsten Druckansicht
+    index = again._template.findText("Meine")
+    again._template.setCurrentIndex(index)
+    again._template.activated.emit(index)
+    assert again._gap.value() == 12 and again._mode.currentData() == printing.FIXED
+    answers = [QMessageBox.StandardButton.No, QMessageBox.StandardButton.Yes]
+    monkeypatch.setattr(QMessageBox, "question", lambda *a: answers.pop(0))
+    again._drop.click()
+    assert again._template.findText("Meine") > 0  # nicht ohne Zustimmung
+    again._drop.click()
+    assert again._template.findText("Meine") < 0 and again._template.currentIndex() == 0
+
+
+def test_borderless_shows_what_is_lost(app, make, tmp_path):
+    Image.new("RGB", (600, 400)).save(tmp_path / "a.png")
+    view = make(tmp_path / "a.png")
+    assert not view.setup().borderless and "gestrichelten" not in view._note.text()
+    if view._borderless.isEnabled():
+        view._borderless.setChecked(True)
+        assert view.setup().borderless and "gestrichelten" in view._note.text()

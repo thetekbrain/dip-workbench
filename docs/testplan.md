@@ -120,6 +120,10 @@ Automatische Tests arbeiten mit erzeugten Bildern und Gesichtsdaten. Echte KI-Mo
 | teilt Fotos auf Druckseiten auf: einzeln, mehrere, feste Größe, Kontaktabzug | Muss | `test_cells_fill_the_page`, `test_fixed_sizes_use_the_paper_well`, `test_layouts_in_the_window` | H16 |
 | druckt, was die Vorschau zeigt, und verändert kein Foto | Muss | `test_prints_into_a_pdf`, `test_moving_the_visible_part` | H16 |
 | hält den Rand des Druckers ein und bietet randlos nur an, wo er es kann | Soll | `test_margins_respect_the_printer`, `test_papers_of_a_printer` | H16 |
+| zeigt die Druckansicht als eigene Seite im Hauptfenster; Schließen oder Esc kehrt zurück, wo du warst | Muss | `test_main_window_prints_selection_and_albums` | H16 |
+| schneidet jedes Foto einzeln weiter zu, dreht es und setzt es zurück; nicht im Kontaktabzug | Soll | `test_zoom_and_turn_by_hand`, `test_each_photo_on_its_own`, `test_moving_the_visible_part` | H16 |
+| bietet Vorlagen wie „2 × 10 × 15 cm auf A4“, sichert eigene und löscht sie wieder | Soll | `test_templates` | |
+| zeigt beim Randlosdruck mit einer Linie, was über den Rand hinaus gedruckt wird und wegfällt | Soll | `test_borderless_shows_what_is_lost` | H16 |
 | warnt vor zu wenig Auflösung und nennt Dateien, die fehlen oder defekt sind | Soll | `test_resolution`, `test_layouts_in_the_window`, `test_broken_picture_leaves_its_field_empty` | |
 | lässt beim Abbrechen kein halbes PDF liegen | Muss | `test_cancelling_leaves_no_file` | |
 | liest das Datum aus Dateinamen und kennzeichnet 12 Uhr als Platzhalter | Soll | `test_date_from_name`, `test_placeholder_time_is_shown` | |

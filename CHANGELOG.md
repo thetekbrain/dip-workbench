@@ -3,6 +3,34 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.18.0 (15.12.2026)
+
+### Neu
+
+- **Vorlagen zum Drucken:** Unter **Vorlage** stehen fertige Einstellungen bereit: „10 × 15 cm randlos“, „A4 randlos“,
+  „2 × 10 × 15 cm auf A4“, „4 × 9 × 13 cm auf A4“ und „Kontaktabzug auf A4“. Mit **Als Vorlage sichern …** legst du
+  deine jetzigen Einstellungen als eigene Vorlage ab, mit **Löschen** entfernst du sie nach einer Rückfrage wieder.
+- **Jedes Foto einzeln anpassen:** Klicke in der Vorschau auf ein Foto. Darunter drehst du es im Feld um 90 Grad,
+  schneidest es mit dem Schieberegler weiter zu (bis 400 %) und verschiebst den Ausschnitt mit der Maus oder den
+  Pfeiltasten. **Zurücksetzen** macht das wieder rückgängig.
+- **Randlos sehen, was wegfällt:** Beim Randlosdruck zeigt eine gestrichelte Linie in der Vorschau, was der Drucker
+  über das Papier hinaus druckt. Was außerhalb liegt, fehlt auf dem Ausdruck.
+
+### Geändert
+
+- **Drucken als eigene Seite:** **Datei → Drucken …** (Cmd + P) öffnet kein eigenes Fenster mehr, sondern die Seite
+  **Drucken** im Hauptfenster. Der Pfeil oben links, Esc oder **Schließen** führen dorthin zurück, wo du warst.
+- **Auflösung mit Zuschnitt:** Die Angabe der Punkte je Zoll und die Warnung bei zu wenig Auflösung rechnen deinen
+  Zuschnitt mit ein.
+
+**Gut zu wissen**
+
+- Wie weit ein Drucker randlos über das Papier hinaus druckt, verrät macOS nicht. DIP Workbench nimmt etwa 3 mm an.
+- Kennt der gewählte Drucker das Papier einer Vorlage nicht, steht unten ein Hinweis, und das bisherige Papier bleibt.
+- Im Kontaktabzug lassen sich Fotos nicht einzeln drehen oder zuschneiden. Von Videos wird wie bisher ein Standbild
+  gedruckt.
+- Drehung und Zuschnitt einzelner Fotos merkt sich DIP Workbench nicht. Sie gelten, bis du die Druckseite schließt.
+
 ## 0.17.0 (15.12.2026)
 
 ### Neu

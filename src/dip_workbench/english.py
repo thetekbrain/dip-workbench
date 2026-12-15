@@ -617,6 +617,30 @@ TEXTS: dict[str, str | tuple[str, str]] = {
     " (nicht verbunden)": " (not connected)",
     "ohne Objektivangabe": "no lens information",
     "Unbenannt": "Unnamed",
+    "10 × 15 cm randlos": "10 × 15 cm borderless",
+    "2 × 10 × 15 cm auf A4": "2 × 10 × 15 cm on A4",
+    "4 × 9 × 13 cm auf A4": "4 × 9 × 13 cm on A4",
+    "A4 randlos": "A4 borderless",
+    "Der gewählte Drucker kennt das Papier dieser Vorlage nicht.":
+        "The chosen printer does not know the paper of this template.",
+    "Die gewählte eigene Vorlage löschen": "Delete the chosen template of your own",
+    "Die jetzigen Einstellungen als Vorlage sichern": "Save the current settings as a template",
+    "Kontaktabzug auf A4": "Contact sheet on A4",
+    "Randlos druckt der Drucker etwas über das Papier hinaus. Was außerhalb der gestrichelten Linie liegt, etwa {mm} "
+    "mm, fällt weg.": "Borderless, the printer prints a little beyond the paper. What lies outside the dashed line, "
+                     "about {mm} mm, is lost.",
+    "Seite": "Page",
+    "Vorlage sichern": "Save template",
+    "Zurück (Esc)": "Back (Esc)",
+    "Zurücksetzen": "Reset",
+    "Als Vorlage sichern …": "Save as Template …",
+    "Vorlage löschen": "Delete Template",
+    "Die Vorlage „{name}“ löschen?": "Delete the template “{name}”?",
+    "Das gewählte Foto im Feld um 90 Grad drehen": "Rotate the chosen photo in its field by 90 degrees",
+    "Das gewählte Foto weiter zuschneiden; den Ausschnitt verschiebst du in der Vorschau":
+        "Crop the chosen photo further; you move the visible part in the preview",
+    "Drehung, Zuschnitt und Ausschnitt des gewählten Fotos wieder automatisch":
+        "Set rotation, crop and visible part of the chosen photo back to automatic",
     "Druckgrößen": "Print sizes",
     "sehr gut: {sizes}": "very good: {sizes}",
     "gut: {sizes}": "good: {sizes}",
@@ -811,7 +835,6 @@ TEXTS: dict[str, str | tuple[str, str]] = {
     "Alben exportieren …": "Export Albums …",
 # Drucken
     "Drucken": "Print", "Drucken …": "Print…", "Album drucken …": "Print album…", "Das Album ist leer.": "The album is empty.",
-    "{n} Dateien drucken": ("Print 1 file", "Print {n} files"),
     "Kein Drucker eingerichtet": "No printer set up", "Drucker": "Printer", "Papier": "Paper",
     "Ausrichtung": "Orientation", "Hochformat": "Portrait", "Querformat": "Landscape", "Rand": "Margin",
     "Randlos": "Borderless", "Der Drucker bietet dieses Papier nicht randlos an":
