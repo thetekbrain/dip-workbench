@@ -3,6 +3,28 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.19.0 (15.12.2026)
+
+### Neu
+
+- **Suche mit Feldern:** Im Feld **Suche** oben grenzt du die ganze Bibliothek mit Angaben wie `sterne:>3`,
+  `datum:2026-04`, `kamera:x-t3`, `person:Anna`, `ort:hamburg` oder `typ:video` ein. Mehrere Felder gelten zusammen.
+  Welche es gibt, zeigt der Tooltip über dem Suchfeld.
+- **Felder und Bildinhalte zusammen:** Wörter ohne Feld suchen wie bisher nach dem, was auf den Bildern zu sehen ist,
+  dann aber nur unter den Treffern der Felder, etwa `sterne:5 Hund`. Felder allein brauchen keine KI-Modelle.
+- **Ausschließen und Lücken finden:** Ein Minus davor schließt aus (`-typ:video`). Mit `ohne:album`, `ohne:ort` oder
+  `ohne:schlagwort` findest du, was noch nicht eingeordnet ist, mit `ist:unscharf` und `ist:augen-zu` die Fotos zum
+  Aussortieren.
+- **Deutsch und Englisch:** Feldnamen und Werte verstehen beide Sprachen, also `sterne:` wie `stars:` und `farbe:rot`
+  wie `color:red`, egal in welcher Sprache die Oberfläche läuft.
+
+**Gut zu wissen**
+
+- Versteht DIP Workbench ein Feld oder einen Wert nicht, etwa `iso:800` oder `sterne:9`, sucht es nicht, sondern zeigt
+  einen Hinweis mit allen Feldern.
+- Nach ISO, Blende, Brennweite, Dauer oder Auflösung kannst du noch nicht suchen. Das Bildprofil gibt es nur bei Fotos,
+  alle anderen Felder gelten auch für Videos.
+
 ## 0.18.0 (15.12.2026)
 
 ### Neu

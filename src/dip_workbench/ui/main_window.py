@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (QCheckBox, QDockWidget, QFileDialog, QFileSystemM
                                QButtonGroup, QHeaderView, QTreeView, QTreeWidget,
                                QTreeWidgetItem, QTreeWidgetItemIterator, QVBoxLayout, QWidget, QToolButton)
 
-from .. import assets, backup, batch, cleanup, duplicates, formats, i18n, indexer, keywords, ml, volumes
+from .. import assets, backup, batch, cleanup, duplicates, formats, i18n, indexer, keywords, ml, query, volumes
 from ..catalog import IGNORED, LABELS, Catalog, Person
 from ..i18n import tr
 from .backup_dialogs import BackupDialog, RestoreDialog
@@ -43,6 +43,26 @@ from .widgets import ElidedLabel, FittingComboBox, IconButton, natural_scrolling
 
 _MONTHS = (tr("Januar"), tr("Februar"), tr("März"), tr("April"), tr("Mai"), tr("Juni"), tr("Juli"), tr("August"),
            tr("September"), tr("Oktober"), tr("November"), tr("Dezember"))
+
+
+def search_help() -> str:
+    """Hilfe zur Suche mit Feldern, mit den Feldnamen der eingestellten Sprache."""
+    english = i18n.language == "en"
+    examples = ((0, ">3", tr("ab 4 Sternen; auch 3, <=2 oder 2..4")), (1, tr("rot"), tr("Farbmarkierung")),
+                (2, "2026-04", tr("Monat; auch 2026, >2025 oder 2026-01..2026-03")),
+                (3, "x-t3", tr("Kamera enthält den Text")), (4, "35", tr("Objektiv enthält den Text")),
+                (5, "chrome", tr("Bildprofil von Fujifilm oder Nikon")), (6, tr("hund"), tr("genau dieses Schlagwort")),
+                (7, '"Anna Muster"', tr("benannte Person")), (8, "hamburg", tr("Ort, Region oder Land")),
+                (9, tr("sommer"), tr("Album, dessen Name das enthält")),
+                (10, tr("video"), tr("foto, raw, video oder dokument")), (11, "dscf", tr("Dateiname enthält das")),
+                (12, tr("urlaub"), tr("liegt in einem Ordner dieses Namens")),
+                (13, tr("album"), tr("album, ort, schlagwort, person, sterne oder farbe")),
+                (14, tr("unscharf"), tr("unscharf, augen-zu oder favorit")))
+    lines = [tr("Felder grenzen die Suche ein, mehrere gelten zusammen. Übrige Wörter suchen nach Bildinhalten."), ""]
+    for number, value, text in examples:
+        lines.append(f"{query.SHOWN[number][english]}:{value}   {text}")
+    lines += ["", tr("Ein Minus davor schließt aus, etwa -typ:video. Anführungszeichen halten Wörter zusammen.")]
+    return "\n".join(lines)
 
 
 _VIEW_ICONS = {"all": "image", "favorites": "star", "today": "today", "persons": "people",
@@ -203,7 +223,8 @@ class MainWindow(QMainWindow):
         size.setValue(int(self.settings.value("thumb_size", 180)))
         self._size = size
         self._search = QLineEdit(clearButtonEnabled=True, placeholderText=
-                                 tr("Suche, z. B. „Hund am Strand“"))
+                                 tr("Suche, z. B. „Hund“ oder sterne:>3"))
+        self._search.setToolTip(search_help())
         self._search.returnPressed.connect(self._search_content)
         self._search.textChanged.connect(lambda text: None if text else self._search_cleared())
         self._searched = ""  # Suchtext der gezeigten Trefferliste
@@ -1591,8 +1612,14 @@ class MainWindow(QMainWindow):
         self._descending.setChecked(descending)
 
     def _run_search(self, text: str) -> None:
-        clip = self._clip_model()
-        if clip is None:
+        """Felder wie „sterne:>3“ grenzen ein, die übrigen Wörter suchen nach Bildinhalten."""
+        wanted = query.parse(text)
+        if wanted.problems:
+            QMessageBox.information(self, tr("Suche"), tr("Das verstehe ich nicht: {parts}", parts=", ".join(
+                wanted.problems)) + "\n\n" + search_help())
+            return
+        clip = self._clip_model() if wanted.words else None
+        if wanted.words and clip is None:
             self._offer_download(tr("Für die Suche nach Bildinhalten fehlen noch die KI-Modelle."))
             return
         self._count.setText(tr("Suche läuft …"))
@@ -1610,7 +1637,12 @@ class MainWindow(QMainWindow):
             if current():
                 self._update_count()
                 QMessageBox.warning(self, tr("Suche"), str(error))
-        self.tasks.run(lambda: self.catalog.search_vector(clip.embed_text(text)), done, failed)
+        def work() -> list[str]:
+            among = self.catalog.find(wanted) if wanted.conditions else None
+            if not wanted.words:
+                return among
+            return self.catalog.search_vector(clip.embed_text(wanted.words), among=among)
+        self.tasks.run(work, done, failed)
 
     def find_similar(self) -> None:
         if paths := self.targets():

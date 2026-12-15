@@ -66,6 +66,7 @@ Automatische Tests arbeiten mit erzeugten Bildern und Gesichtsdaten. Echte KI-Mo
 | zeigt nach einer Bildinhaltssuche den Suchtext und kehrt mit **Zurück** oder dem X im Feld zur vorigen Ansicht zurück | Muss | `test_search_can_be_ended` | |
 | führt mit **Zurück** oder Cmd+[ zur Übersicht der Schlagwörter, Vorschläge oder Personen, aus der etwas geöffnet wurde; über die Seitenleiste Geöffnetes hat kein Zurück | Muss | `test_back_to_overview` | |
 | bricht eine laufende Suche ab, wenn du das Feld leerst oder etwas anderes öffnest | Soll | `test_running_search_gives_way` | |
+| versteht Felder in der Suche wie sterne:>3, datum:2026-04, kamera:, schlagwort:, person:, typ:video, ohne:album, ist:unscharf, auf Deutsch und Englisch, auch verneint; Felder allein brauchen kein KI-Modell, mit freien Wörtern sucht es nur unter den Treffern nach Bildinhalten; Unverständliches wird mit Hilfe gemeldet | Muss | `test_parse_fields_and_words`, `test_find_in_the_library`, `test_search_with_fields` | |
 | zeigt in den Auswahlfeldern der Filterleiste jeden Eintrag vollständig, auch bei 1280 Breite | Soll | `test_filter_boxes_show_whole_text` | |
 | filtert nach Name, Ort und Schlagwort ab dem Wortanfang, ohne die Dateiendung | Soll | `test_text_filter_matches_word_starts` | |
 | schlägt Schlagwörter für Fotos und Videos vor, jede Datei wird nur einmal ausgewertet | Muss | `test_index_suggests_once_for_photos_and_videos` | |

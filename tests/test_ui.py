@@ -1332,7 +1332,7 @@ def test_search_can_be_ended(window, folder, monkeypatch):
             return np.ones(512, dtype=np.float32)
     hits = [str(folder / "Bild 5.jpg")]
     monkeypatch.setattr(window, "_clip_model", lambda: Clip())
-    monkeypatch.setattr(window.catalog, "search_vector", lambda *_: hits)
+    monkeypatch.setattr(window.catalog, "search_vector", lambda *_, **__: hits)
     monkeypatch.setattr(window.catalog, "clip_vector", lambda _path: np.ones(512, dtype=np.float32))
 
     def search(text):
@@ -1367,6 +1367,39 @@ def test_search_can_be_ended(window, folder, monkeypatch):
     assert window._search.text() == "Hu"
 
 
+def test_search_with_fields(window, folder, monkeypatch):
+    import numpy as np
+    from PySide6.QtWidgets import QMessageBox
+    window.catalog.add_root(str(folder))
+    for path in folder.glob("*.jpg"):
+        window.catalog.ensure(str(path))
+    window.catalog.set_rating([str(folder / "Bild 5.jpg"), str(folder / "Bild 10.jpg")], 5)
+    window.show_library(("all",))
+    monkeypatch.setattr(window, "_clip_model", lambda: None)  # Felder allein brauchen kein Modell
+    shown = []
+    monkeypatch.setattr(QMessageBox, "information", lambda *a: shown.append(a[2]))
+
+    def search(text):
+        window._search.setText(text)
+        window._search.returnPressed.emit()
+    search("sterne:5")
+    wait_for(lambda: window._view == ("search", "sterne:5") and window.model.rowCount() == 2)
+    search("iso:800")
+    assert shown and "iso" in shown[0] and "sterne:" in shown[0] and window._view == ("search", "sterne:5")
+
+    class Clip:
+        def embed_text(self, text):
+            assert text == "Hund"
+            return np.ones(512, dtype=np.float32)
+    seen = []
+    monkeypatch.setattr(window, "_clip_model", lambda: Clip())
+    monkeypatch.setattr(window.catalog, "search_vector",
+                        lambda vector, limit=200, among=None: seen.append(sorted(among or [])) or [str(folder / "Bild 10.jpg")])
+    search("sterne:5 Hund")
+    wait_for(lambda: window._view == ("search", "sterne:5 Hund") and window.model.rowCount() == 1)
+    assert [len(paths) for paths in seen] == [2]  # Inhaltssuche nur unter den Treffern der Felder
+
+
 def test_running_search_gives_way(window, folder, monkeypatch):
     import threading
     from PySide6.QtWidgets import QMessageBox
@@ -1379,7 +1412,7 @@ def test_running_search_gives_way(window, folder, monkeypatch):
             if text == "kaputt":
                 raise ValueError("kaputt")
     monkeypatch.setattr(window, "_clip_model", lambda: Clip())
-    monkeypatch.setattr(window.catalog, "search_vector", lambda *_: [str(folder / "Bild 5.jpg")])
+    monkeypatch.setattr(window.catalog, "search_vector", lambda *_, **__: [str(folder / "Bild 5.jpg")])
     warnings = []
     monkeypatch.setattr(QMessageBox, "warning", lambda *a: warnings.append(a))
 

@@ -23,8 +23,49 @@ was fehlt. Ist ein ganzer Abschnitt fertig, kommt er ans Ende unter „Erledigt�
 - [ ] **Vorschaubilder für große Bibliotheken (über 100.000 Fotos):** Der Zwischenspeicher ist auf 2 GB begrenzt, bei
       rund 48 KB je Bild reicht das nur für etwa 40.000. Grenze an die Bibliothek anpassen, Vorschaubilder schon beim
       Abgleich erzeugen (das Bild ist dafür ohnehin geladen), RAW im Betrachter erst beim Hineinzoomen entwickeln
-- [ ] Filmsimulation (Fujifilm) und Picture Control (Nikon) im Info-Bereich anzeigen und danach filtern. Die Profile
-      selbst stehen nicht in der RAW-Datei, nur ihre Namen und Regler
+- [x] Filmsimulation (Fujifilm) und Picture Control (Nikon) im Info-Bereich anzeigen und danach filtern. Die Profile
+      selbst stehen nicht in der RAW-Datei, nur ihre Namen und Regler (0.12.0)
+- [ ] **Objektivkorrektur mit Lensfun** (https://lensfun.github.io/, Bibliothek LGPL 3, Datenbank CC-BY-SA,
+      Python-Anbindung `lensfunpy` mit Paketen für Python 3.13 auf dem Mac): Verzeichnung, Vignettierung und
+      Farbsäume herausrechnen. Bei RAW vorgewählt, bei JPEG nur auf Wunsch, weil die Kamera dort meist schon
+      korrigiert hat. Beim Export, Drucken und bei der RAW-Entwicklung im Betrachter; im Info-Bereich zeigen, ob es ein
+      Profil gibt. Nicht für Videos. Zuerst prüfen, welche Objektive des Benutzers Lensfun kennt (Download nach Zustimmung)
+
+### Ideen aus greycard (https://github.com/jessolmstead/greycard, GPL 3, Wunsch vom 15.12.2026)
+
+greycard ist ein freier RAW-Editor in Rust. Gleiche Lizenz: Rechenwege dürfen mit Quellenangabe übernommen werden.
+
+- [ ] **Bewertungen und Schlagwörter neben der Datei (XMP):** siehe „Angaben für andere Programme (XMP)“ weiter unten.
+      greycard hält alles in einer Begleitdatei neben dem RAW, der Katalog dient nur zum schnellen Suchen
+- [ ] **Zwei Macs, eine Sammlung:** Fotos auf einem NAS oder einer externen Platte von zwei Rechnern aus ordnen, ohne
+      dass Sterne, Schlagwörter oder Alben verloren gehen. Baut auf den XMP-Begleitdateien auf; Alben und Personen
+      brauchen einen eigenen Weg
+- [ ] **Histogramm im Betrachter:** zu dunkle und ausgefressene Stellen beim Aussortieren sofort sehen. Ein- und
+      ausblendbar, auch für Standbilder aus Videos
+- [ ] **Kamera-Look lernen:** aus Fotos, die es als RAW und JPEG gibt, den Look der Kamera nachbilden (etwa Provia oder
+      Picture Control „Standard“), damit die RAW-Entwicklung mit R nicht flau aussieht. Aufwendig, nach Lensfun
+- [ ] **Export im Terminal:** zum Beispiel `dip-workbench export Bild.RAF Ziel.jpg --vorlage "Instagram 4:5"`, ohne
+      Fenster, für Skripte. Mehrere Dateien und ein Ordner, Vorlage oder lange Kante als Angabe. Videos wie im Export
+      unverändert kopieren
+
+### Ideen aus lightcraft (https://github.com/storytold/lightcraft, MIT oder Apache 2.0, Wunsch vom 15.12.2026)
+
+lightcraft ist eine Fotobibliothek mit RAW-Entwicklung in Rust. Die Lizenz verträgt sich mit GPL 3, Code dürfte mit
+Quellenangabe übernommen werden.
+
+- [x] **Suche mit Feldern:** etwa `sterne:>3 kamera:x-t3 datum:2026-04 schlagwort:berge person:"Anna"`, dazu
+      wie bisher freie Wörter. Deutsch und Englisch (0.19.0)
+- [ ] Suche mit Feldern erweitern: ISO, Blende, Brennweite und bei Videos Dauer und Auflösung. Diese Werte stehen noch
+      nicht im Katalog, sie müssten beim Abgleich mitgelesen werden
+- [ ] **Markieren beim Aussortieren:** Auswahl, Abgelehnt, ohne Markierung mit P, X und U, zusätzlich zu Sternen und
+      Farben. Ansicht „Abgelehnt“ zum gesammelten Löschen über den Papierkorb
+- [ ] **Steuerung durch KI-Agenten (MCP):** Befehle wie Bewerten, Verschlagworten, Album, Export als Schnittstelle,
+      damit ein Agent eine Bibliothek ordnen kann. Nur lokal, nur auf Wunsch eingeschaltet. Baut auf dem Export im
+      Terminal auf
+- [ ] **Drucken, weitere Schritte:** Felder frei ziehen und in der Größe ändern („Custom Package“), mehrere Größen auf
+      einer Seite automatisch verteilen, Rahmen um das Foto, Schärfen für den Druck, Drucker- und Papierprofile (ICC)
+- [ ] **Vorher und nachher:** sobald es Bearbeitung gibt, mit einer Taste das Original zeigen, nebeneinander oder
+      geteilt
 
 ## Nächste Sitzung: Fotos automatisch verschlagworten
 

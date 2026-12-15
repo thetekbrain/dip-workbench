@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.18.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.19.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -221,7 +221,7 @@ Ein Laufwerk mit dem Zusatz „(nicht verbunden)“ oder ein Ordner mit „(nich
 
 | Feld | Was es durchsucht |
 |---|---|
-| **Suche** (oben) | Die ganze Bibliothek nach dem, was auf den Bildern zu sehen ist |
+| **Suche** (oben) | Die ganze Bibliothek nach dem, was auf den Bildern zu sehen ist, und nach [Feldern](#mit-feldern-suchen) wie Sterne, Datum oder Kamera |
 | **Name, Ort, Schlagwort** (darunter) | Nur die gerade angezeigten Dateien nach Dateiname, Ort und Schlagwörtern |
 
 ### Nach Bildinhalten suchen
@@ -232,6 +232,42 @@ Diese Suche braucht das Paket „Suche nach Bildinhalten“ und eine erfasste Bi
 2. Drücke Enter.
 
 DIP Workbench zeigt bis zu 200 Bilder, die besten Treffer zuerst. Weil es immer die ähnlichsten Bilder zeigt, passen die hinteren Treffer oft nicht mehr.
+
+### Mit Feldern suchen
+
+Im selben Feld **Suche** grenzt du die Bibliothek mit Feldern ein. Ein Feld ist ein Name, ein Doppelpunkt und ein Wert ohne Leerzeichen dazwischen, zum Beispiel `sterne:>3`. Drücke danach Enter. Mehrere Felder gelten zusammen: `sterne:>3 kamera:x-t3 datum:2026` findet nur Fotos und Videos, auf die alles passt. Die neuesten stehen vorn, und du bekommst alle Treffer, nicht nur 200.
+
+Wörter ohne Feld suchen nach Bildinhalten wie oben, aber nur unter den Treffern der Felder. `sterne:5 Hund` findet also Hunde unter deinen Fotos mit 5 Sternen. Nur dafür brauchst du das Paket „Suche nach Bildinhalten“. Felder allein gehen ohne Download.
+
+| Feld | Beispiel | Findet |
+|---|---|---|
+| `sterne:` | `sterne:>3` | Dateien mit 4 oder 5 Sternen. Auch `3`, `>=3`, `<=2` oder `2..4` |
+| `farbe:` | `farbe:rot` | Dateien mit dieser Farbe: rot, gelb, grün, blau oder violett |
+| `datum:` | `datum:2026-04` | Aufnahmen aus diesem Monat. Auch ein Jahr (`2026`), ein Tag (`2026-04-12`), `>2025` oder ein Zeitraum (`2026-01..2026-03`) |
+| `kamera:` | `kamera:x-t3` | Kameras, deren Name den Text enthält |
+| `objektiv:` | `objektiv:35` | Objektive, deren Name den Text enthält |
+| `profil:` | `profil:chrome` | Bildprofile von Fujifilm oder Nikon, die den Text enthalten |
+| `schlagwort:` | `schlagwort:hund` | Dateien mit genau diesem Schlagwort |
+| `person:` | `person:anna` | Dateien mit einer benannten Person, deren Name den Text enthält |
+| `ort:` | `ort:hamburg` | Ort, Region oder Land enthält den Text |
+| `album:` | `album:sommer` | Dateien in einem Album, dessen Name den Text enthält |
+| `typ:` | `typ:video` | `foto`, `raw`, `video` oder `dokument` (PSD, TIFF und PDF) |
+| `name:` | `name:dscf` | Dateinamen, die den Text enthalten |
+| `ordner:` | `ordner:urlaub` | Dateien in einem Ordner mit genau diesem Namen, auch in seinen Unterordnern. Es zählen nur Ordner innerhalb eines Bibliotheksordners, nicht der Bibliotheksordner selbst und nichts darüber |
+| `ohne:` | `ohne:album` | Dateien ohne `album`, `ort`, `schlagwort`, `person`, `sterne` oder `farbe` |
+| `ist:` | `ist:unscharf` | `unscharf`, `augen-zu` oder `favorit` (ab 4 Sternen), wie unter [Aussortieren](#aussortieren) und **Favoriten** |
+
+Dazu gilt:
+
+- Groß- und Kleinschreibung spielt keine Rolle, auch nicht bei Umlauten. Bei `schlagwort:` und `ordner:` schreibst du das Wort vollständig, bei den anderen Feldern genügt ein Teil.
+- Ein Minus vor dem Feld schließt aus: `-typ:video` zeigt alles außer Videos, `-kamera:iphone` alles, was nicht mit einem iPhone aufgenommen ist, `-ordner:archiv` alles außerhalb von Ordnern namens „Archiv“.
+- Anführungszeichen halten Wörter zusammen: `person:"Anna Muster"` oder `ort:„New York“`.
+- Feldnamen und Werte gibt es auch auf Englisch, etwa `stars:>3`, `color:red`, `date:2026`, `camera:`, `keyword:`, `place:`, `type:video`, `without:album` oder `is:blurry`. Beide Sprachen gehen immer, egal welche Sprache die Oberfläche hat.
+- Fährst du mit der Maus über das Suchfeld, zeigt ein Tooltip alle Felder mit Beispielen.
+
+Kennt DIP Workbench ein Feld nicht, etwa `iso:800`, oder passt der Wert nicht, etwa `sterne:9`, sucht es nicht und zeigt dir einen Hinweis mit allen Feldern. Nach ISO, Blende, Brennweite, Dauer und Auflösung kannst du noch nicht suchen.
+
+Alle Felder außer `profil:` gelten auch für Videos. Weil DIP Workbench in Videos keine Gesichter sucht, findet `ist:augen-zu` nur Fotos und `person:` ein Video nur, wenn du die Person dort [von Hand eingetragen](#jemanden-von-hand-eintragen) hast.
 
 Um die Suche zu beenden, klicke oben auf **Zurück**, drücke Cmd + [ oder klicke auf das X im Suchfeld. Du siehst dann wieder den Ordner oder die Ansicht von vor der Suche, auch wenn du mehrmals hintereinander gesucht hast. Auch die Sortierung ist wie vorher. Solange die Suche noch läuft, bricht das X sie ab.
 
@@ -270,7 +306,7 @@ Die Filter bleiben eingestellt, wenn du den Ordner oder die Ansicht wechselst. S
 
 Rechts wählst du zwischen **Reihenfolge**, **Name**, **Aufnahmedatum**, **Änderungsdatum**, **Größe**, **Bewertung** und **Typ**. Der Pfeil daneben kehrt die Richtung um.
 
-**Reihenfolge** ist die Vorgabe der jeweiligen Ansicht, bei der Suche also die besten Treffer zuerst.
+**Reihenfolge** ist die Vorgabe der jeweiligen Ansicht, bei der Suche also die besten Treffer zuerst. Suchst du nur mit Feldern, stehen die neuesten vorn.
 
 ### Welches Datum zählt
 

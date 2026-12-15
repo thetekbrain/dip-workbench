@@ -111,6 +111,10 @@ _COUNTED_FACE = ("faces.rejected=0 AND faces.eyes>=0 AND faces.eyes<? AND (faces
 _CLOSED_EYES = f"EXISTS(SELECT 1 FROM faces WHERE faces.file_id=files.id AND {_COUNTED_FACE})"
 
 
+def _fold(text):
+    return unicodedata.normalize("NFC", text).casefold() if isinstance(text, str) else text
+
+
 def _chunks(values: list, size: int = 500):
     for i in range(0, len(values), size):
         yield values[i:i + size]
@@ -135,6 +139,8 @@ class Catalog:
         self._prepare()
 
     def _prepare(self) -> None:
+        # Für die Suche: Groß- und Kleinschreibung auch bei Umlauten gleich, „Ä“ wie „ä“
+        self._db.create_function("fold", 1, _fold, deterministic=True)
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.execute("PRAGMA foreign_keys=ON")
         self._db.executescript(_SCHEMA)
@@ -698,10 +704,29 @@ class Catalog:
                 db.execute("INSERT OR IGNORE INTO album_files SELECT album_id,? FROM album_files "
                            "WHERE file_id=?", (file_id, row[0]))
 
-    def search_vector(self, vector: np.ndarray, limit: int = 200) -> list[str]:
-        """Pfade nach Ähnlichkeit zum CLIP-Vektor, beste zuerst."""
+    def find(self, query) -> list[str]:
+        """Dateien, auf die alle Felder einer Suche (`query.Query`) passen, neueste zuerst."""
+        from . import formats, query as search
+        condition, args = search.where(query)
+        wanted, unwanted = search.kinds(query)
+        folders = search.folders(query)
+        roots = self.roots()
+
+        def inside(path: str) -> set[str]:
+            """Ordnernamen unterhalb des Bibliotheksordners, in dem die Datei liegt."""
+            root = max((r for r in roots if path.startswith(r.rstrip(os.sep) + os.sep)), key=len, default="")
+            return {_fold(part) for part in os.path.relpath(os.path.dirname(path), root or "/").split(os.sep)}
+        return [path for path in self.library_paths(condition, args)
+                if (not wanted or formats.kind(path) in wanted) and formats.kind(path) not in unwanted
+                and all((name in inside(path)) != negated for name, negated in folders)]
+
+    def search_vector(self, vector: np.ndarray, limit: int = 200, among: Iterable[str] | None = None) -> list[str]:
+        """Pfade nach Ähnlichkeit zum CLIP-Vektor, beste zuerst; auf Wunsch nur unter `among`."""
         scope, args = self._library()
         rows = self._all(f"SELECT path,clip FROM files WHERE {scope} AND clip IS NOT NULL", args)
+        if among is not None:
+            among = set(among)
+            rows = [row for row in rows if row[0] in among]
         if not rows:
             return []
         matrix = np.frombuffer(b"".join(r[1] for r in rows), dtype=np.float16)

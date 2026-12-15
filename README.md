@@ -44,7 +44,7 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 
    ```bash
    cd ~/Downloads
-   shasum -a 256 -c DIP-Workbench-0.18.0.dmg.sha256
+   shasum -a 256 -c DIP-Workbench-0.19.0.dmg.sha256
    ```
 
 3. Steht hinter dem Dateinamen **OK**, stimmt die Datei. Steht dort **FAILED**, öffne sie nicht und lade sie neu.
@@ -57,7 +57,8 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
   auf Wunsch mit [vorgeschlagenen Schlagwörtern](docs/benutzerhandbuch.md#schlagwörter-vorschlagen-lassen)
 - **[Wiederfinden](docs/benutzerhandbuch.md#die-bibliothek-benutzen):** nach Zeit, Ort, Kamera, Bildprofil und
   [Personen](docs/benutzerhandbuch.md#personen), auf der [Karte](docs/benutzerhandbuch.md#karte-und-orte) oder mit einer
-  [Suche](docs/benutzerhandbuch.md#nach-bildinhalten-suchen) wie „Hund am Strand“
+  [Suche](docs/benutzerhandbuch.md#nach-bildinhalten-suchen) wie „Hund am Strand“, auch kombiniert mit
+  [Feldern](docs/benutzerhandbuch.md#mit-feldern-suchen) wie `sterne:>3` oder `kamera:x-t3`
 - **[Aufräumen](docs/benutzerhandbuch.md#duplikate-und-fast-gleiche-bilder):** gleiche und fast gleiche Fotos und Videos
   finden, dazu [vermutlich unscharfe Aufnahmen und Fotos mit geschlossenen Augen](docs/benutzerhandbuch.md#aussortieren).
   Gelöscht wird nichts von selbst.
