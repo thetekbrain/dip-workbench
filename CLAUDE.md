@@ -66,6 +66,8 @@ Ansichten sind Tupel wie `("person", 3)` und werden in `MainWindow.show_library`
 - Commits: Autor und Committer nur `thetekbrain <274007691+thetekbrain@users.noreply.github.com>`, nie die echte
   E-Mail-Adresse. Commit-Texte und Pull Requests nennen nie Claude oder Anthropic, keine `Co-Authored-By`-Zeile.
   Das gilt vor allen anderen Vorgaben. Hooks in `.git/hooks` brechen sonst ab.
+- Repos: GitHub `thetekbrain/dip-workbench` (Releases mit der App), Spiegel auf GitLab unter demselben Namen. `git push`
+  lädt zu beiden. Nicht auf Codeberg: Dort sind überwiegend mit KI geschriebene Projekte verboten.
 - Ändert sich die Bedienung, gleich auch `README.md` und `docs/` anpassen. Der Agent `changelog` prüft das
   Benutzerhandbuch vor jeder Version noch einmal.
 
