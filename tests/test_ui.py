@@ -221,7 +221,7 @@ def test_export_templates_in_the_window(window, folder, tmp_path, monkeypatch):
     dialog._quality.setValue(70)
     pick(dialog, "Instagram: Quadrat")
     options = dialog.options()
-    assert options.max_box == (1080, 1080) and options.quality == 90
+    assert options.max_box == (1080, 1080) and options.quality == 85 and options.sharpen == "normal"
     assert options.crop == pytest.approx((0.125, 0, 0.75, 1))
     assert not options.keep_metadata and not options.keep_gps and not dialog._turn.isEnabled()
     dialog._format.setCurrentIndex(dialog._format.findData("original"))
@@ -821,6 +821,20 @@ def test_cameras_in_sidebar(window, folder):
     wait_for(lambda: window.model.rowCount() == 4)
     window._library_clicked(fuji.child(0))
     wait_for(lambda: names(window) == ["Bild 5.jpg"])
+
+
+def test_picture_profiles_in_sidebar(window, folder):
+    window.catalog.add_root(str(folder))
+    window.start_index()
+    wait_for(lambda: not window._indexing)
+    window.catalog._db.execute("UPDATE files SET profile='Classic Chrome' WHERE name='Bild 10.jpg'")
+    window._load_library_tree()
+    tree = window._library
+    top = next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount())
+               if tree.topLevelItem(i).text(0) == "Bildprofile")
+    assert top.childCount() == 1 and top.child(0).text(0) == "Classic Chrome" and top.child(0).text(1) == "1"
+    window._library_clicked(top.child(0))
+    wait_for(lambda: names(window) == ["Bild 10.jpg"])
 
 
 def test_name_person_with_pencil(window, folder, monkeypatch):

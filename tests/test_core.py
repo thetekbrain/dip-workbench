@@ -385,3 +385,19 @@ def test_template_crop_on_pages_of_other_shape():
     im = Image.open(io.BytesIO(batch.render(wide, "x.jpg", options)[0]))
     assert im.getpixel((195, 5)) == (255, 0, 0)  # nicht aus der Mitte
     assert batch.render(tall, "x.jpg", options)[1] == (200, 200)
+
+
+def test_sharpening_after_resize():
+    """Nachschärfen hebt Kanten an, nachdem verkleinert wurde, und lässt Transparenz in Ruhe."""
+    im = Image.new("RGB", (400, 400), (90, 90, 90))
+    im.paste((170, 170, 170), (200, 0, 400, 400))  # harte Kante in der Mitte
+    soft = batch.Options(Path(), format="PNG", max_edge=100)
+    sharp = batch.Options(Path(), format="PNG", max_edge=100, sharpen="strong")
+    plain = Image.open(io.BytesIO(batch.render(im, "x.jpg", soft)[0]))
+    edged = Image.open(io.BytesIO(batch.render(im, "x.jpg", sharp)[0]))
+    assert edged.size == plain.size == (100, 100)
+    assert edged.getpixel((51, 50))[0] > plain.getpixel((51, 50))[0]  # helle Seite der Kante heller
+    assert edged.getpixel((48, 50))[0] < plain.getpixel((48, 50))[0]  # dunkle Seite dunkler
+    assert edged.getpixel((10, 50)) == plain.getpixel((10, 50))  # flache Fläche bleibt
+    clear = Image.new("RGBA", (40, 40), (200, 0, 0, 0))
+    assert batch.sharpen(clear, *batch.SHARPEN["normal"]).getchannel("A").getextrema() == (0, 0)

@@ -4,6 +4,18 @@
 Dahinter die Version, zum Beispiel `- [x] Farben bestimmen (0.2.0)`. Halb Fertiges bleibt offen, mit einem kurzen Satz,
 was fehlt. Ist ein ganzer Abschnitt fertig, kommt er ans Ende unter „Erledigt“.
 
+## Wünsche vom 15.12.2026
+
+- [ ] **Druckmodul für Fotografen:** eigener Ablauf zum Drucken von Fotos mit den gängigen Formaten und Papieren.
+      Einstellungen wie Papiersorte und Qualität kommen vom Druckertreiber; zu prüfen, ob sich Voreinstellungen des
+      Treibers (macOS-Druckvorgaben) aus DIP Workbench heraus wählen und speichern lassen
+- [ ] **Recherche Bildbearbeitung:** Was lässt sich mit heutigen Bibliotheken und lokalen Modellen sinnvoll
+      einbauen, damit weniger andere Programme nötig sind? Zum Beispiel Belichtung und Weißabgleich für RAW,
+      Rauschminderung, Objektivkorrektur, Zuschneiden und Ausrichten, KI-Freistellen. Ergebnis als Vorschlag mit
+      Aufwand, Lizenzen und Reihenfolge, vor dem Umsetzen mit dem Benutzer abstimmen
+- [ ] Filmsimulation (Fujifilm) und Picture Control (Nikon) im Info-Bereich anzeigen und danach filtern. Die Profile
+      selbst stehen nicht in der RAW-Datei, nur ihre Namen und Regler
+
 ## Nächste Sitzung: Fotos automatisch verschlagworten
 
 **Ziel:** Ein lokales KI-Vision-Modell sieht sich die Fotos an und vergibt Schlagwörter nach dem, was zu sehen ist:

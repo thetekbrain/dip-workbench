@@ -46,7 +46,8 @@ _MONTHS = (tr("Januar"), tr("Februar"), tr("März"), tr("April"), tr("Mai"), tr(
 
 _VIEW_ICONS = {"all": "image", "favorites": "star", "today": "today", "persons": "people",
                "map": "map", "copies": "copies", "folders": "folder", "albums": "album", "places": "pin",
-               "timeline": "clock", "tags": "tag", "cameras": "camera"}
+               "timeline": "clock", "tags": "tag", "cameras": "camera",
+               "profiles": "film"}
 
 
 class _FolderIcons(QAbstractFileIconProvider):
@@ -57,7 +58,7 @@ class _FolderIcons(QAbstractFileIconProvider):
 
 
 _REVEAL = tr("Im Finder zeigen") if sys.platform == "darwin" else tr("Im Dateimanager zeigen")
-_GROUPS = ("copies", "folders", "drive", "albums", "places", "cameras", "timeline")  # klappen nur auf
+_GROUPS = ("copies", "folders", "drive", "albums", "places", "cameras", "profiles", "timeline")  # klappen nur auf
 _ROOTLESS = ("album", "tags")  # gibt es auch ohne Bibliotheksordner
 _MOST_FACES = 200  # so viele unbekannte Gesichter auf einmal zeigen
 
@@ -1014,6 +1015,11 @@ class MainWindow(QMainWindow):
             # Objektive nur zeigen, wenn es etwas zu unterscheiden oder zu benennen gibt
             if any(name for c, name, _ in gear if c == camera):
                 add(models[camera], i18n.lens(lens) or tr("Ohne Objektivangabe"), ("camera", camera, lens), count)
+        if profiles := self.catalog.profiles():
+            # Filmsimulation und Picture Control, wie an der Kamera eingestellt
+            group = add(self._library, tr("Bildprofile"), ("profiles",))
+            for profile, count in profiles:
+                add(group, profile, ("profile", profile), count)
         timeline = add(self._library, tr("Zeitleiste"), ("timeline",))
         years: dict[str, QTreeWidgetItem] = {}
         for month, count in self.catalog.months():
@@ -1072,6 +1078,8 @@ class MainWindow(QMainWindow):
             case ("place", country, city):
                 self._show_paths(self.catalog.at_place(country, city),
                                  ", ".join(filter(None, (city, i18n.country(country)))), view)
+            case ("profile", profile):
+                self._show_paths(self.catalog.with_profile(profile), profile, view)
             case ("camera", camera, lens):
                 title = camera or tr("Ohne Kameraangabe")
                 if lens is not None:

@@ -57,3 +57,38 @@ def test_gear_in_catalog(tmp_path):
     assert catalog._all("SELECT DISTINCT country,taken FROM files") == [("Testland", "2001-01-01 00:00:00")]
     assert fuji in catalog.library_paths()
     catalog.close()
+
+
+@pytest.mark.parametrize("film,saturation,name", [
+    (0x600, 0, "Classic Chrome"), (0x000, 0, "Provia/Standard"), (0xB00, 0x8000, "Reala Ace"),
+    (None, 0x500, "Acros"), (0x000, 0x501, "Acros + R Filter"), (0xFFF, 0, ""), (None, None, "")])
+def test_fujifilm_film_simulation(film, saturation, name):
+    assert metadata.fuji_profile(film, saturation) == name
+
+
+def test_nikon_picture_control():
+    def block(version: bytes, name: bytes, gap: int) -> bytes:
+        return version + b"\0" * gap + name.ljust(20, b"\0") + b"STANDARD".ljust(20, b"\0") + b"\0" * 20
+    assert metadata.nikon_profile(block(b"0100", b"VIVID", 0)) == "Vivid"
+    assert metadata.nikon_profile(block(b"0310", b"FLAT", 4)) == "Flat"
+    assert metadata.nikon_profile(block(b"0200", b"Mein Abend", 0)) == "Mein Abend"
+    assert metadata.nikon_profile(b"kaputt") == ""
+
+
+def test_profiles_in_catalog_and_old_catalogs(tmp_path):
+    """Bildprofile lassen sich auflisten und filtern; ältere Kataloge lesen Fujifilm und Nikon neu ein."""
+    paths = [shot(tmp_path / f"{n}.jpg") for n in range(3)]
+    catalog = Catalog(tmp_path / "catalog.db")
+    catalog.add_root(str(tmp_path))
+    for path, (camera, profile) in zip(paths, [("FUJIFILM X-T3", "Acros"), ("FUJIFILM X-T3", "Acros"),
+                                               ("Canon EOS R5", "")]):
+        catalog.save_gear(catalog.ensure(path), camera, "", profile)
+    assert catalog.profiles() == [("Acros", 2)]
+    assert sorted(catalog.with_profile("Acros")) == sorted(paths[:2])
+    with catalog._write() as db:  # Stand vor 0.12.0 nachbauen
+        db.execute("ALTER TABLE files DROP COLUMN profile")
+    catalog._db.close()
+    catalog = Catalog(tmp_path / "catalog.db")
+    cameras = dict(catalog._all("SELECT path, camera FROM files"))
+    assert cameras[paths[0]] is None and cameras[paths[2]] == "Canon EOS R5"
+    assert catalog.profiles() == []

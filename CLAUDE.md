@@ -1,8 +1,9 @@
 # DIP Workbench
 
 Fotoverwaltung für den Mac nach dem Vorbild von XnView MP und Immich: ansehen, sortieren, verschlagworten,
-stapelweise verarbeiten, Bibliothek mit Personen, Karte und Duplikaten. Ein Organisationsprogramm für
-Fotografen, ausdrücklich keine Bildbearbeitung. Videos zählen genauso wie Fotos: Jede neue Funktion auch für sie
+stapelweise verarbeiten, Bibliothek mit Personen, Karte und Duplikaten. Im Kern ein Organisationsprogramm für
+Fotografen. Bildbearbeitung darf dazukommen, wo sie andere Programme erspart (vom Benutzer am 15.12.2026 entschieden,
+DIP steht für Digital Image Processing). Originale bleiben dabei immer unverändert. Videos zählen genauso wie Fotos: Jede neue Funktion auch für sie
 mitdenken oder begründen, warum nicht. Alles läuft lokal.
 Python 3.13, PySide6, SQLite, onnxruntime. `AGENTS.md` ist ein Symlink auf diese Datei.
 

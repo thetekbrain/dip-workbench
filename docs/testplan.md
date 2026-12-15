@@ -55,6 +55,7 @@ Automatische Tests arbeiten mit erzeugten Bildern und Gesichtsdaten. Echte KI-Mo
 | erfasst die Bibliothek auch ohne KI-Modelle | Muss | `test_index_without_models`, `test_library` | |
 | ordnet nach Ordnern und Laufwerken | Soll | `test_library_folder_tree`, `test_drives_in_library`, `test_folder_in_info_panel` | |
 | ordnet nach Kameras und Objektiven | Soll | `test_camera_name`, `test_gear_in_catalog`, `test_cameras_in_sidebar` | |
+| liest Bildprofile von Fujifilm und Nikon und filtert danach | Soll | `test_fujifilm_film_simulation`, `test_nikon_picture_control`, `test_profiles_in_catalog_and_old_catalogs`, `test_picture_profiles_in_sidebar` | |
 | zeigt Schlagwörter als Kacheln mit Anzahl | Soll | `test_tags_as_tiles` | |
 | zeigt nach einer Bildinhaltssuche den Suchtext und kehrt mit **Zurück** oder dem X im Feld zur vorigen Ansicht zurück | Muss | `test_search_can_be_ended` | |
 | bricht eine laufende Suche ab, wenn du das Feld leerst oder etwas anderes öffnest | Soll | `test_running_search_gives_way` | |
@@ -104,6 +105,7 @@ Automatische Tests arbeiten mit erzeugten Bildern und Gesichtsdaten. Echte KI-Mo
 | schneidet beim Export ein einzelnes Foto zu, das Original bleibt ganz | Soll | `test_export_crop`, `test_crop_by_dragging`, `test_export_one_picture` | H15 |
 | hält eine gewünschte Dateigröße ein und zeigt die voraussichtliche | Soll | `test_export_to_a_file_size`, `test_export_one_picture` | |
 | exportiert mit Vorlagen für Instagram und Facebook in genau den nötigen Maßen, ohne Aufnahmeort | Soll | `test_export_templates`, `test_export_templates_in_the_window` | H17 |
+| schärft beim Export nach dem Verkleinern nach, Transparenz bleibt | Soll | `test_sharpening_after_resize`, `test_export_templates_in_the_window` | |
 | entfernt auf Wunsch Aufnahmeort und EXIF | Muss | `test_convert_strips_gps_and_metadata` | |
 | teilt Fotos auf Druckseiten auf: einzeln, mehrere, feste Größe, Kontaktabzug | Muss | `test_cells_fill_the_page`, `test_fixed_sizes_use_the_paper_well`, `test_layouts_in_the_window` | H16 |
 | druckt, was die Vorschau zeigt, und verändert kein Foto | Muss | `test_prints_into_a_pdf`, `test_moving_the_visible_part` | H16 |

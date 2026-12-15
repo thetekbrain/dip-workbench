@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from . import formats, i18n, metadata
 from .i18n import tr
@@ -31,23 +31,31 @@ POSITIONS = {
     "Unten rechts": (1, 1), "Unten links": (0, 1), "Oben rechts": (1, 0),
     "Oben links": (0, 0), "Mitte": (0.5, 0.5),
 }
+# Nachschärfen nach dem Verkleinern: Radius, Stärke in Prozent, Schwelle. Für Bildschirme, ähnlich der
+# Ausgabeschärfung „Bildschirm“ in Lightroom. Verkleinern macht Kanten weich, Schärfen davor ginge verloren.
+SHARPEN = {"light": (0.6, 40, 2), "normal": (0.8, 70, 2), "strong": (1.0, 110, 2)}
 _FONTS = ("Arial.ttf", "arial.ttf", "DejaVuSans.ttf", "LiberationSans-Regular.ttf", "Helvetica.ttc")
 _FORBIDDEN = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
 
 @dataclass(frozen=True)
 class Template:
-    """Fertige Einstellungen für ein Ziel: JPEG in sRGB ohne EXIF und Aufnahmeort."""
+    """Fertige Einstellungen für ein Ziel: JPEG in sRGB ohne EXIF und Aufnahmeort, nachgeschärft."""
     name: str
     box: tuple[int, int]
     ratio: tuple[float, float] | None  # kleinstes und größtes Verhältnis von Breite zu Höhe
     max_bytes: int | None = None
+    quality: int = 85
+    sharpen: str = "normal"
 
 
 # Stand 15.12.2026. Instagram: help.instagram.com/1631821640426723 (1080 Pixel breit, 1,91:1 bis 3:4).
 # Facebook: Titelbild laut facebook.com/help/125379114252045. Für Beiträge nennt Facebook keine Maße mehr, 4:5 mit
 # 1080 × 1350 empfehlen die gängigen Übersichten. 2048 Pixel nannte Facebook früher selbst als größte Breite, heute
 # ist dafür keine Quelle mehr zu finden.
+# Qualität 85 und leichtes Schärfen nach dem Verkleinern raten die gängigen Anleitungen für Lightroom (80 bis 90,
+# Schärfen für Bildschirm). Instagram komprimiert ohnehin neu und nennt selbst keine Werte. Mehr Qualität macht die
+# Datei nur größer.
 TEMPLATES = (
     Template("Instagram: möglichst ganzes Foto", (1080, 1440), (3 / 4, 1.91)),
     Template("Instagram: Hochformat 3:4", (1080, 1440), (3 / 4, 3 / 4)),
@@ -82,6 +90,7 @@ class Options:
     keep_gps: bool = True
     all_pages: bool = False
     camera_image: bool = False  # RAW: eingebettetes Kamerabild statt Entwicklung
+    sharpen: str = ""  # Schlüssel aus SHARPEN, leer für nicht schärfen
     watermark: str = ""
     watermark_position: str = "Unten rechts"
     watermark_opacity: int = 50  # Prozent
@@ -296,6 +305,16 @@ def crop_box(size: tuple[int, int], crop: tuple[float, float, float, float]) -> 
     return left, top, left + w, top + h
 
 
+def sharpen(im: Image.Image, radius: float, percent: int, threshold: int) -> Image.Image:
+    """Unscharf maskieren. Die Transparenz bleibt, wie sie ist."""
+    unsharp = ImageFilter.UnsharpMask(radius, percent, threshold)
+    if im.mode == "RGBA":
+        sharp = im.convert("RGB").filter(unsharp)
+        sharp.putalpha(im.getchannel("A"))
+        return sharp
+    return im.filter(unsharp) if im.mode in ("RGB", "L") else im
+
+
 def render(im: Image.Image, path: str, options: Options) -> tuple[bytes, tuple[int, int]]:
     """Zuschneiden, verkleinern, beschriften und umwandeln. Liefert die fertige Datei und die Bildgröße."""
     # Das übergebene Bild bleibt unberührt, die Vorschau im Fenster benutzt es mehrfach.
@@ -310,6 +329,8 @@ def render(im: Image.Image, path: str, options: Options) -> tuple[bytes, tuple[i
     im = im.crop(crop_box(im.size, crop)) if crop else im.copy()
     if (size := target_size(im.size, options)) != im.size:
         im = im.resize(size, Image.Resampling.LANCZOS)
+    if options.sharpen in SHARPEN:
+        im = sharpen(im, *SHARPEN[options.sharpen])
     if options.watermark:
         im = draw_watermark(im, options)
     pillow_format = FORMATS[options.format][0]

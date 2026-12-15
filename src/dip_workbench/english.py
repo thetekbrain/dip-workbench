@@ -56,6 +56,8 @@ TEXTS: dict[str, str | tuple[str, str]] = {
     "Auflösung": "Resolution",
     "Kamera": "Camera",
     "Objektiv": "Lens",
+    "Bildprofil": "Picture profile",
+    "Bildprofile": "Picture Profiles",
     "Belichtung": "Exposure",
     "Blende": "Aperture",
     "ISO": "ISO",
@@ -689,6 +691,13 @@ TEXTS: dict[str, str | tuple[str, str]] = {
     "Höchstens so breit": "At most this wide",
     "Höchstens so hoch": "At most this high",
     "Höchstens": "At most",
+    "Schärfen": "Sharpen",
+    "Nicht nachschärfen": "Don't sharpen",
+    "Schwach nachschärfen": "Sharpen lightly",
+    "Normal nachschärfen": "Sharpen normally",
+    "Stark nachschärfen": "Sharpen strongly",
+    "Verkleinern macht Kanten weich. Leichtes Nachschärfen danach gleicht das für Bildschirme aus.":
+        "Downsizing softens edges. Light sharpening afterwards makes up for it on screens.",
     "DIP Workbench senkt dafür die Qualität. Reicht das nicht, wird das Bild kleiner.":
         "DIP Workbench lowers the quality to get there. If that is not enough, the image gets smaller.",
     "Anzeigen …": "Show …",

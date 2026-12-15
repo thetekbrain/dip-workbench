@@ -134,9 +134,13 @@ class Catalog:
         columns = {row[1] for row in self._db.execute("PRAGMA table_info(files)")}
         for name, kind in (("probe", "BLOB"), ("digest", "BLOB"), ("missing_since", "REAL"),
                            ("camera", "TEXT"), ("lens", "TEXT"), ("video_keys", "BLOB"),
-                           ("video_frames", "BLOB"), ("tags_done", "INTEGER NOT NULL DEFAULT 0")):
+                           ("video_frames", "BLOB"), ("tags_done", "INTEGER NOT NULL DEFAULT 0"),
+                           ("profile", "TEXT NOT NULL DEFAULT ''")):
             if name not in columns:
                 self._db.execute(f"ALTER TABLE files ADD COLUMN {name} {kind}")
+        if "profile" not in columns:
+            # Bildprofil gibt es seit 0.12.0: Kameradaten von Fujifilm und Nikon einmal neu lesen
+            self._db.execute("UPDATE files SET camera=NULL WHERE camera LIKE 'fujifilm%' OR camera LIKE 'nikon%'")
         if self._db.execute("PRAGMA user_version").fetchone()[0] < 1:
             # Seit Version 1 zählt auch das Datum im Dateinamen: einmal neu einlesen.
             self._db.execute("UPDATE files SET meta_done=0")
@@ -483,6 +487,15 @@ class Catalog:
             return not text, float(number[0].replace(",", ".")) if number else 0, text.casefold()
         return sorted(rows, key=lambda row: (order(row[0]), order(row[1])))
 
+    def profiles(self) -> list[tuple[str, int]]:
+        """[(Bildprofil der Kamera, Anzahl), …], etwa Filmsimulationen von Fujifilm."""
+        scope, args = self._library()
+        return self._all(f"SELECT profile, COUNT(*) FROM files WHERE {scope} AND profile<>'' "
+                         "GROUP BY profile ORDER BY profile COLLATE NOCASE", args)
+
+    def with_profile(self, profile: str) -> list[str]:
+        return self.library_paths("profile=?", (profile,))
+
     def taken_with(self, camera: str, lens: str | None = None) -> list[str]:
         if lens is None:
             return self.library_paths("camera=?", (camera,))
@@ -509,9 +522,9 @@ class Catalog:
             db.execute("UPDATE files SET taken=?,lat=?,lon=?,dhash=?,city=NULL,region=NULL,"
                        "country=NULL,meta_done=1 WHERE id=?", (taken, lat, lon, dhash, file_id))
 
-    def save_gear(self, file_id: int, camera: str, lens: str) -> None:
+    def save_gear(self, file_id: int, camera: str, lens: str, profile: str = "") -> None:
         with self._write() as db:
-            db.execute("UPDATE files SET camera=?,lens=? WHERE id=?", (camera, lens, file_id))
+            db.execute("UPDATE files SET camera=?,lens=?,profile=? WHERE id=?", (camera, lens, profile, file_id))
 
     def save_clip(self, file_id: int, vector: np.ndarray) -> None:
         with self._write() as db:

@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.11.1. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.12.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -204,6 +204,7 @@ DIP Workbench startet mit der Bibliothek. Aus der Ordneransicht kommst du mit ei
 | Alben | Deine Alben |
 | Orte | Länder und Orte |
 | Kameras | Kameras und Objektive |
+| Bildprofile | Filmsimulationen von Fujifilm und Picture Controls von Nikon, nur wenn es solche Fotos gibt |
 | Zeitleiste | Jahre und Monate |
 
 Einträge mit einem kleinen Pfeil lassen sich aufklappen. Neben vielen Einträgen steht, wie viele Dateien dazugehören.
@@ -550,6 +551,16 @@ Unter **Kameras** findest du jede Kamera, mit der Bilder in der Bibliothek entst
 
 Bilder ohne diese Angabe stehen unter **Ohne Kameraangabe** und **Ohne Objektivangabe**. Das betrifft oft Bildschirmfotos und Bilder aus Messengern.
 
+### Bildprofile
+
+Bei Fotos von Fujifilm liest DIP Workbench die Filmsimulation, zum Beispiel „Classic Chrome“ oder „Acros + R Filter“, bei Nikon den Namen der Picture Control. Er steht im Info-Bereich unter **Bildprofil**. In der Bibliothek findest du die Fotos in der Gruppe **Bildprofile** direkt nach **Kameras**. Die Gruppe erscheint nur, wenn mindestens ein Foto ein Bildprofil hat.
+
+Gut zu wissen:
+
+- In der Datei steht nur der Name des Profils, nicht sein Aussehen. Wie das Foto mit dem Profil aussieht, zeigt das Bild der Kamera in der Einzelansicht. Mit **R** entwickelt DIP Workbench die Rohdaten neutral, ohne das Profil, siehe [RAW-Dateien](#raw-dateien).
+- Bei Videos liest DIP Workbench keine Bildprofile.
+- Nach dem Update auf 0.12.0 liest DIP Workbench die Kameradaten von Fujifilm- und Nikon-Fotos einmal neu ein. Das geschieht beim nächsten Abgleich im Hintergrund.
+
 ## Dateien umbenennen
 
 ![Fenster zum Umbenennen mit Vorlage, Bausteinen und Vorschau](bilder/umbenennen.png)
@@ -604,6 +615,7 @@ Beim Export entstehen neue Dateien. Die Originale bleiben unverändert und vorha
    - **Vorlage**: fertige Einstellungen für Instagram und Facebook, siehe [Vorlagen für Instagram und Facebook](#vorlagen-für-instagram-und-facebook). Sonst bleibt es bei **Eigene Einstellungen**.
    - **Format**: JPEG, PNG, WebP, AVIF, HEIC, TIFF oder PDF. **Original unverändert** kopiert die Dateien, wie sie sind. Dann gelten nur noch Zielordner und Dateiname.
    - **Qualität**: von 1 bis 100, nicht bei PNG und TIFF.
+   - **Nachschärfen**: Rechts neben der Qualität wählst du **Nicht nachschärfen**, **Schwach nachschärfen**, **Normal nachschärfen** oder **Stark nachschärfen**. DIP Workbench schärft nach dem Verkleinern, denn kleinere Bilder wirken am Bildschirm sonst weich. Das gilt für alle Formate außer **Original unverändert**. Transparente Bereiche bleiben, wie sie sind. Deine Wahl merkt sich DIP Workbench wie die Qualität.
    - **Größe**: **Originalgröße** oder kleiner, nach **Lange Kante**, **Breite × Höhe**, **Prozent** oder **Megapixel**. Das Seitenverhältnis bleibt. Kleine Bilder werden nicht vergrößert.
    - **Dateigröße**: Mit dem Häkchen **Höchstens** legst du fest, wie viele MB eine Datei haben darf. DIP Workbench senkt dafür die Qualität. Reicht das nicht, wird das Bild kleiner. Bei PNG und TIFF geht das nicht.
    - **Dateiname**: dieselben Platzhalter wie beim [Umbenennen](#dateien-umbenennen). Unter dem Feld stehen die wichtigsten. Alle siehst du, wenn du mit der Maus auf das Feld zeigst.
@@ -619,7 +631,7 @@ Sterne, Farben, Schlagwörter und Personen aus dem Katalog landen nicht in den e
 
 ### Vorlagen für Instagram und Facebook
 
-Eine Vorlage stellt alles passend ein: JPEG mit Qualität 90, Größe und Zuschnitt, ohne EXIF-Angaben und Aufnahmeort. DIP Workbench lädt nichts hoch. Die exportierten Dateien stellst du selbst bei Instagram oder Facebook ein.
+Eine Vorlage stellt alles passend ein: JPEG mit Qualität 85, **Normal nachschärfen**, Größe und Zuschnitt, ohne EXIF-Angaben und Aufnahmeort. DIP Workbench lädt nichts hoch. Die exportierten Dateien stellst du selbst bei Instagram oder Facebook ein.
 
 | Vorlage | Größe in Pixeln, höchstens |
 |---|---|
@@ -643,7 +655,7 @@ Gut zu wissen:
 - Bei mehreren Fotos und ganzen Alben schneidet DIP Workbench aus der Mitte zu, wenn das Seitenverhältnis nicht passt. Möchtest du den Ausschnitt selbst bestimmen, exportiere die Fotos einzeln.
 - Kleinere Fotos werden nicht vergrößert.
 - **Videos werden auch mit einer Vorlage unverändert kopiert, samt Aufnahmeort.** Sind nur Videos ausgewählt, gibt es keine Vorlagen.
-- Mit **Eigene Einstellungen** gelten wieder Format und Qualität deines letzten Exports ohne Vorlage, dazu Originalgröße ohne Zuschnitt. **EXIF-Angaben** und **GPS-Koordinaten** sind dann wieder angehakt.
+- Mit **Eigene Einstellungen** gelten wieder Format, Qualität und Nachschärfen deines letzten Exports ohne Vorlage, dazu Originalgröße ohne Zuschnitt. **EXIF-Angaben** und **GPS-Koordinaten** sind dann wieder angehakt.
 - Die Maße sind vom Stand 15.12.2026, die Anbieter können sie ändern. Die Werte für Instagram und das Titelbild stammen von den Hilfeseiten der Anbieter. Für Facebook-Beiträge gibt es keine amtliche Angabe, dort sind es übliche Empfehlungen.
 
 ### Ein einzelnes Bild zuschneiden
@@ -893,7 +905,7 @@ Die Ortsnamen ermittelt DIP Workbench nach dem Download ohne Internet.
 
 ### Verändert DIP Workbench meine Fotos?
 
-Den Inhalt ändert nur **Datum aus Dateinamen schreiben …**, und zwar nach einer Vorschau. Umbenennen, Verschieben und Löschen betreffen die Dateien selbst, aber nicht ihr Bild.
+Den Inhalt ändert nur **Datum aus Dateinamen schreiben …**, und zwar nach einer Vorschau. Umbenennen, Verschieben und Löschen betreffen die Dateien selbst, aber nicht ihr Bild. Was du beim Export einstellst, etwa Zuschnitt oder Nachschärfen, gilt nur für die neuen Dateien.
 
 ### Warum finde ich keine Personen?
 

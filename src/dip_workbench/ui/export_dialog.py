@@ -252,6 +252,14 @@ class ExportDialog(QDialog):
         self._megapixels = QDoubleSpinBox(minimum=0.1, maximum=500, value=12, decimals=1, suffix=" MP")
         self._sizes = {"max_edge": (self._edge,), "max_box": (self._width, self._height),
                        "percent": (self._percent,), "megapixels": (self._megapixels,)}
+        self._sharpen = QComboBox()
+        for key, text in (("", tr("Nicht nachschärfen")), ("light", tr("Schwach nachschärfen")),
+                          ("normal", tr("Normal nachschärfen")), ("strong", tr("Stark nachschärfen"))):
+            self._sharpen.addItem(text, key)
+        self._sharpen.setAccessibleName(tr("Schärfen"))
+        self._sharpen.setCurrentIndex(max(0, self._sharpen.findData(settings.value("batch/sharpen", ""))))
+        self._sharpen.setToolTip(tr("Verkleinern macht Kanten weich. Leichtes Nachschärfen danach gleicht das für "
+                                    "Bildschirme aus."))
         self._limit = QCheckBox(tr("Höchstens"))
         self._limit.setToolTip(tr("DIP Workbench senkt dafür die Qualität. Reicht das nicht, wird das Bild kleiner."))
         self._limit_size = QDoubleSpinBox(minimum=0.1, maximum=500, value=2, decimals=1, singleStep=0.5, suffix=" MB")
@@ -269,7 +277,8 @@ class ExportDialog(QDialog):
         form.addRow(tr("Vorlage"), self._template)
         form.addRow(tr("Zielordner"), self._row((self._folder, 1), choose))
         form.addRow(tr("Format"), self._format)
-        form.addRow(tr("Qualität"), self._row((self._slider, 1), self._quality))
+        # Nachschärfen steht hier und nicht in einer eigenen Zeile: Das Fenster muss unter 720 hoch bleiben
+        form.addRow(tr("Qualität"), self._row((self._slider, 1), self._quality, self._sharpen))
         form.addRow(tr("Größe"), self._row(self._resize, *(w for group in self._sizes.values() for w in group), None))
         form.addRow(tr("Dateigröße"), self._row(self._limit, self._limit_size, None))
         form.addRow(tr("Dateiname"), self._pattern)
@@ -336,7 +345,7 @@ class ExportDialog(QDialog):
         for signal in (self._format.currentIndexChanged, self._resize.currentIndexChanged,
                        self._limit.toggled, self._metadata.toggled, self._gps.toggled, self._mark.toggled):
             signal.connect(self._update_enabled)
-        for signal in (self._quality.valueChanged, self._limit_size.valueChanged, self._edge.valueChanged,
+        for signal in (self._sharpen.currentIndexChanged, self._quality.valueChanged, self._limit_size.valueChanged, self._edge.valueChanged,
                        self._width.valueChanged, self._height.valueChanged, self._percent.valueChanged,
                        self._megapixels.valueChanged, self._mark_text.textChanged,
                        self._mark_position.currentIndexChanged, self._mark_opacity.valueChanged,
@@ -411,7 +420,9 @@ class ExportDialog(QDialog):
         self._crop_again = False
         fallback = self._settings.value("batch/format", "JPEG")
         self._format.setCurrentIndex(max(0, self._format.findData("JPEG" if template else fallback)))
-        self._quality.setValue(90 if template else int(self._settings.value("batch/quality", 90)))
+        self._quality.setValue(template.quality if template else int(self._settings.value("batch/quality", 90)))
+        sharpen = template.sharpen if template else self._settings.value("batch/sharpen", "")
+        self._sharpen.setCurrentIndex(max(0, self._sharpen.findData(sharpen)))
         self._resize.setCurrentIndex(self._resize.findData("max_box" if template else ""))
         if template:
             self._width.setValue(template.box[0])
@@ -594,7 +605,7 @@ class ExportDialog(QDialog):
             for widget in widgets:
                 widget.setVisible(key == self._resize.currentData())
                 widget.setEnabled(not original)
-        for widget in (self._pages, self._camera, self._mark):
+        for widget in (self._pages, self._camera, self._mark, self._sharpen):
             widget.setEnabled(not original)
         self._metadata.setEnabled(not original and chosen != "PDF")
         self._gps.setEnabled(self._metadata.isEnabled() and self._metadata.isChecked())
@@ -631,7 +642,7 @@ class ExportDialog(QDialog):
             ratio=template.ratio if template and (not self._single or self._image is None or
                                                   self._ratio.currentData() == "template") else None,
             pattern=self._pattern.text(), all_pages=self._pages.isChecked(),
-            camera_image=self._camera.isChecked(),
+            camera_image=self._camera.isChecked(), sharpen=self._sharpen.currentData(),
             keep_metadata=self._metadata.isChecked(), keep_gps=self._gps.isChecked(),
             watermark=self._mark_text.text() if self._mark.isChecked() else "",
             watermark_position=self._mark_position.currentData(),
@@ -655,6 +666,7 @@ class ExportDialog(QDialog):
             self._settings.setValue(f"batch/{key}", value)
         if not self._template.currentData():  # die Werte einer Vorlage sollen nicht die eigenen ersetzen
             self._settings.setValue("batch/quality", options.quality)
+            self._settings.setValue("batch/sharpen", options.sharpen)
             if self._format.isEnabled():
                 self._settings.setValue("batch/format", options.format)
         self._running = True

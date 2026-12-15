@@ -2,7 +2,7 @@
 
 DIP Workbench ist eine Fotoverwaltung für den Mac, mit der du Fotos und Videos ansiehst, sortierst, wiederfindest,
 exportierst und druckst. Alles läuft auf deinem Rechner, ohne Konto und ohne Cloud. Deine Dateien bleiben in ihren
-Ordnern. Die App ist zum Ordnen da, sie ist keine Bildbearbeitung.
+Ordnern, und ihr Bild bleibt unverändert: Was die App am Bild ändert, etwa beim Export, landet in neuen Dateien.
 
 ## Inhalt
 
@@ -43,7 +43,7 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 
    ```bash
    cd ~/Downloads
-   shasum -a 256 -c DIP-Workbench-0.11.1.dmg.sha256
+   shasum -a 256 -c DIP-Workbench-0.12.0.dmg.sha256
    ```
 
 3. Steht hinter dem Dateinamen **OK**, stimmt die Datei. Steht dort **FAILED**, öffne sie nicht und lade sie neu.
@@ -54,14 +54,14 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
   Diashow und Vergleich von 2 bis 4 Bildern
 - **[Ordnen](docs/benutzerhandbuch.md#bewerten-markieren-und-alben-anlegen):** Sterne, Farben, Schlagwörter und Alben,
   auf Wunsch mit [vorgeschlagenen Schlagwörtern](docs/benutzerhandbuch.md#schlagwörter-vorschlagen-lassen)
-- **[Wiederfinden](docs/benutzerhandbuch.md#die-bibliothek-benutzen):** nach Zeit, Ort, Kamera und
+- **[Wiederfinden](docs/benutzerhandbuch.md#die-bibliothek-benutzen):** nach Zeit, Ort, Kamera, Bildprofil und
   [Personen](docs/benutzerhandbuch.md#personen), auf der [Karte](docs/benutzerhandbuch.md#karte-und-orte) oder mit einer
   [Suche](docs/benutzerhandbuch.md#nach-bildinhalten-suchen) wie „Hund am Strand“
 - **[Aufräumen](docs/benutzerhandbuch.md#duplikate-und-fast-gleiche-bilder):** gleiche und fast gleiche Fotos und Videos
   finden. Gelöscht wird nichts von selbst.
 - **[Umbenennen](docs/benutzerhandbuch.md#dateien-umbenennen):** viele Dateien auf einmal, nach Datum, Kamera oder Nummer
-- **[Exportieren](docs/benutzerhandbuch.md#exportieren):** Format, Größe, Zuschnitt und Wasserzeichen, auch ganze Alben
-  und mit Vorlagen für Instagram und Facebook
+- **[Exportieren](docs/benutzerhandbuch.md#exportieren):** Format, Größe, Zuschnitt, Nachschärfen und
+  Wasserzeichen, auch ganze Alben und mit Vorlagen für Instagram und Facebook
 - **[Drucken](docs/benutzerhandbuch.md#drucken):** einzelne Fotos, feste Größen oder Kontaktabzug, auch als PDF
 - **[Formate](docs/benutzerhandbuch.md#welche-dateien-dip-workbench-kennt):** die üblichen Bild- und Videoformate, RAW
   vieler Kameras, PSD, TIFF und PDF

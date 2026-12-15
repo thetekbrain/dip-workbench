@@ -58,6 +58,13 @@ def read(path: str | Path) -> Metadata:
         pass
     tags = _exif_tags(path)
     _fill_from_exif(tags, meta)
+    # Herstellerangaben kosten Zeit, deshalb nur bei Kameras, deren Bildprofil sich lesen lässt
+    if (camera := meta.fields.get("Kamera", "").lower()).startswith(("fujifilm", "nikon")):
+        try:
+            if profile := _picture_profile(path, camera.startswith("fujifilm")):
+                meta.fields["Bildprofil"] = profile
+        except Exception:  # exifread wirft bei defekten Herstellerangaben beliebige Fehler
+            pass
     if formats.kind(path) != "raw" and Path(path).suffix.lower() != ".pdf":
         _read_embedded_keywords(path, meta)
     return meta
@@ -97,13 +104,61 @@ def capture_date(path: str | Path, meta: Metadata | None = None) -> datetime:
     return capture(path, meta)[0]
 
 
-def _exif_tags(path) -> dict:
+# Bildprofile der Kamera. Die RAW-Datei enthält nur Name und Regler, nicht das Aussehen selbst.
+# Werte nach ExifTool (Fujifilm FilmMode 0x1401, Saturation 0x1003 für Schwarzweiß).
+_FUJI_FILM = {
+    0x000: "Provia/Standard", 0x100: "Studio Portrait", 0x110: "Studio Portrait Enhanced Saturation",
+    0x120: "Astia/Soft", 0x130: "Studio Portrait Increased Sharpness", 0x200: "Velvia/Vivid",
+    0x300: "Studio Portrait Ex", 0x400: "Velvia/Vivid", 0x500: "Pro Neg. Std", 0x501: "Pro Neg. Hi",
+    0x600: "Classic Chrome", 0x700: "Eterna/Cinema", 0x800: "Classic Negative", 0x900: "Eterna Bleach Bypass",
+    0xA00: "Nostalgic Neg.", 0xB00: "Reala Ace",
+}
+_FUJI_MONO = {
+    0x300: "Monochrome", 0x301: "Monochrome + R Filter", 0x302: "Monochrome + Ye Filter",
+    0x303: "Monochrome + G Filter", 0x310: "Sepia", 0x500: "Acros", 0x501: "Acros + R Filter",
+    0x502: "Acros + Ye Filter", 0x503: "Acros + G Filter",
+}
+
+
+def fuji_profile(film_mode: int | None, saturation: int | None) -> str:
+    """Name der Filmsimulation; Schwarzweiß steht bei Fujifilm in der Sättigung."""
+    if saturation in _FUJI_MONO:
+        return _FUJI_MONO[saturation]
+    return _FUJI_FILM.get(film_mode, "") if film_mode is not None else ""
+
+
+def nikon_profile(data: bytes) -> str:
+    """Name der Picture Control. Ab Version 03xx steht der Name 4 Bytes weiter hinten."""
+    if len(data) < 24 or not data[:4].isdigit():
+        return ""
+    start = 8 if data[:2] == b"03" else 4
+    name = data[start:start + 20].split(b"\0", 1)[0].decode("ascii", "ignore").strip()
+    # Nikon speichert eingebaute Profile in Großbuchstaben, eigene so, wie man sie benannt hat
+    return name.title() if name.isupper() else name
+
+
+def _picture_profile(path, fujifilm: bool) -> str:
+    tags = _exif_tags(path, details=True)
+    if fujifilm:
+        def raw(name):
+            values = getattr(tags.get(name), "values", None)
+            return values[0] if values and isinstance(values[0], int) else None
+        return fuji_profile(raw("MakerNote Tag 0x1401"), raw("MakerNote Saturation"))
+    for name in ("MakerNote PictureControlData", "MakerNote PictureControl"):
+        values = getattr(tags.get(name), "values", None)
+        if values and all(isinstance(v, int) for v in values):
+            if profile := nikon_profile(bytes(v & 0xFF for v in values)):
+                return profile
+    return ""
+
+
+def _exif_tags(path, details: bool = False) -> dict:
     if Path(path).suffix.lower() == ".pdf":
         return {}
     tags = {}
     try:
         with open(path, "rb") as f:
-            tags = exifread.process_file(f, details=False)
+            tags = exifread.process_file(f, details=details)
     except Exception:  # exifread wirft bei defekten Dateien beliebige Fehler
         pass
     if not tags and formats.kind(path) != "raw":
@@ -112,16 +167,17 @@ def _exif_tags(path) -> dict:
             with Image.open(path) as im:
                 block = im.info.get("exif", b"").removeprefix(b"Exif\x00\x00")
             if block:
-                tags = exifread.process_file(io.BytesIO(block), details=False)
+                tags = exifread.process_file(io.BytesIO(block), details=details)
         except Exception:
             pass
-    if formats.kind(path) == "raw" and "EXIF DateTimeOriginal" not in tags:
+    has_notes = not details or any(name.startswith("MakerNote") for name in tags)
+    if formats.kind(path) == "raw" and ("EXIF DateTimeOriginal" not in tags or not has_notes):
         # RAF & Co.: die vollständigen Angaben stehen im eingebetteten JPEG.
         try:
             with rawpy.imread(str(path)) as raw:
                 thumb = raw.extract_thumb()
             if thumb.format == rawpy.ThumbFormat.JPEG:
-                inner = exifread.process_file(io.BytesIO(thumb.data), details=False)
+                inner = exifread.process_file(io.BytesIO(thumb.data), details=details)
                 tags = {**tags, **inner}
         except Exception:
             pass
@@ -137,8 +193,8 @@ def camera_name(make: str, model: str) -> str:
     return f"{first.capitalize()} {rest}" if first == make and first.islower() else name
 
 
-def gear(meta: Metadata) -> tuple[str, str]:
-    """(Kamera, Objektiv) zum Gruppieren.
+def gear(meta: Metadata) -> tuple[str, str, str]:
+    """(Kamera, Objektiv, Bildprofil) zum Gruppieren.
 
     Apple nennt dieselbe Linse je nach Aufnahmeart anders, z. B. „back camera“ und
     „back triple camera“; Brennweite und Lichtstärke sagen, welche es ist.
@@ -149,7 +205,7 @@ def gear(meta: Metadata) -> tuple[str, str]:
         lens = f"{float(match[2]):.1f}".removesuffix(".0").replace(".", ",") + f" mm f/{match[3].replace('.', ',')} ({side})"
     elif not lens.strip("-. 0"):  # Platzhalter wie „----“
         lens = ""
-    return " ".join(meta.fields.get("Kamera", "").split()), lens
+    return " ".join(meta.fields.get("Kamera", "").split()), lens, meta.fields.get("Bildprofil", "")
 
 
 def _number(tag) -> float | None:

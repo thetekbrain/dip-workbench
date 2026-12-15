@@ -3,6 +3,29 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.12.0 (15.12.2026)
+
+### Neu
+
+- **Nachschärfen beim Export:** In der Zeile „Qualität“ wählst du zwischen „Nicht nachschärfen“, „Schwach
+  nachschärfen“, „Normal nachschärfen“ und „Stark nachschärfen“. Geschärft wird nach dem Verkleinern, damit Fotos am
+  Bildschirm nicht weich wirken. Deine Wahl merkt sich die App wie die Qualität.
+- **Bildprofile von Fujifilm und Nikon:** Die App liest die Filmsimulation (zum Beispiel „Classic Chrome“ oder „Acros +
+  R Filter“) und den Namen der Picture Control. Du siehst ihn im Info-Bereich unter „Bildprofil“ und findest die Fotos
+  in der Bibliothek in der neuen Gruppe „Bildprofile“ nach „Kameras“.
+
+### Geändert
+
+- **Vorlagen für Instagram und Facebook:** Sie stellen jetzt Qualität 85 statt 90 und „Normal nachschärfen“ ein. Deine
+  eigenen Einstellungen ändern sie nicht.
+
+**Gut zu wissen**
+
+- Nach dem Update liest die App die Kameradaten deiner Fujifilm- und Nikon-Fotos einmal neu ein. Das geschieht beim
+  nächsten Abgleich im Hintergrund, du musst nichts tun. Bis dahin fehlt die Gruppe „Bildprofile“.
+- In der Datei steht nur der Name des Bildprofils, nicht sein Aussehen. Wie es aussieht, zeigt das Bild der Kamera; mit
+  **R** entwickelt DIP Workbench die Rohdaten neutral. Für Videos liest die App keine Bildprofile.
+
 ## 0.11.1 (15.12.2026)
 
 ### Behoben
