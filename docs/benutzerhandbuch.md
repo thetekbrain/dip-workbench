@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.11.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.11.1. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 

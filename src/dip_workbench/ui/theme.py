@@ -25,6 +25,7 @@ DARK = dict(canvas="#171717", chrome="#202020", raised="#2b2b2b", hover="#303030
 # Maße, Regeln dazu in docs/layout-regeln.md. Andere Werte prüft tests/test_layout.py.
 TIGHT, GAP, ROW, PAD, GROUP = 4, 8, 12, 16, 24  # Symbol zu Text, in einer Gruppe, Zeilen, Rand, Abschnitte
 CONTROL = 32  # Höhe von Knöpfen, Feldern und Symbolknöpfen
+STATUS = 44  # Statusleiste ohne Rahmenlinie: ein Knopf, darüber und darunter je 6 frei
 RADII = dict(r_field=8, r_button=10, r_card=12)
 TITLE, TEXT, SMALL = 17, 13, 12  # Schriftgrößen; kleiner wird nichts
 LABEL_COLORS = {1: "#e5484d", 2: "#f5b800", 3: "#30a46c", 4: "#3b82f6", 5: "#8e4ec6"}
@@ -102,7 +103,7 @@ QMainWindow::separator:hover { background: $select; }
 #card[image="true"] { border-top-left-radius: 0; border-top-right-radius: 0; }
 #message { background: $viewer; color: #c8c8c8; }
 #caption { background: $chrome; padding: 6px; }
-QStatusBar { background: $chrome; border-top: 1px solid $line; min-height: 26px; }
+QStatusBar { background: $chrome; border-top: 1px solid $line; min-height: ${status}px; max-height: ${status}px; }
 QStatusBar::item { border: none; }
 QStatusBar QLabel { color: $muted; font-size: ${small}px; padding-left: 8px; }
 
@@ -237,7 +238,7 @@ class Theme(QObject):
         app = QApplication.instance()
         app.setPalette(palette)
         app.setStyleSheet(_QSS.substitute(
-            self.colors, **RADII, title=TITLE, small=SMALL, viewer=VIEWER, icons=(Path(__file__).parent / "icons").as_posix()))
+            self.colors, **RADII, title=TITLE, small=SMALL, status=STATUS, viewer=VIEWER, icons=(Path(__file__).parent / "icons").as_posix()))
         self.changed.emit()
 
     def pixmap(self, name: str, color: str = "text", size: int = 18, ratio: float = 2.0) -> QPixmap:

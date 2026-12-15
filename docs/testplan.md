@@ -137,6 +137,7 @@ Vor jeder Installation H1, danach die Punkte, deren Bereich sich geändert hat. 
 | H16 | Ein Foto mit Cmd + P drucken: randlos auf 10 × 15 cm, dann zwei Fotos in fester Größe 10 × 15 auf A4. Im Druckfenster von macOS einmal ein anderes Papier wählen | Nichts fehlt am Rand, 10 × 15 ist nachgemessen 10 × 15 cm, Farben wie erwartet, mit anderem Papier stimmt die Aufteilung | |
 | H17 | Ein Querformat mit der Vorlage „Instagram: Hochformat 4:5“ exportieren, Ausschnitt verschieben, auf dem Handy hochladen | Instagram schneidet nichts weiter ab, das Foto zeigt den gewählten Ausschnitt | |
 | H18 | Nach dem Wechsel von Bildwerk auf DIP Workbench zum ersten Mal starten, danach eine alte Sicherung `.bildwerk` auswählen | Alle Fotos, Personen, Alben und Einstellungen sind da, nichts wird neu geladen; die alte Sicherung lässt sich öffnen | |
+| H19 | Einen großen Ordner zur Bibliothek hinzufügen, danach Darstellung hell und dunkel wechseln | Unten sind Fortschrittsbalken und **Anhalten** ganz zu sehen, die Leiste bleibt gleich hoch | |
 
 ## Wann gilt eine Version als gut?
 

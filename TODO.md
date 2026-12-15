@@ -355,8 +355,8 @@ Verteilt wird nur über GitHub, kein App Store (vom Benutzer am 15.12.2026 entsc
 
 - [x] Apple Developer Program: nein, vom Benutzer am 15.12.2026 entschieden (nicht nötig, zu teuer). Die App bleibt
       unbeglaubigt, jeder gibt sie beim ersten Start in den Systemeinstellungen frei, wie die README beschreibt
-- [ ] App als DMG verpacken (`packaging/build_dmg.py` ist fertig), auf einem fremden Mac oder in einem frischen
-      Benutzerkonto testen
+- [x] App als DMG verpacken und auf einem fremden Mac testen: Der Benutzer hat 0.11.0 am 15.12.2026 auf einem zweiten
+      Mac installiert, der Abgleich von gut 20.000 Dateien lief gut. Dabei fiel die abgeschnittene Statusleiste auf (0.11.1)
 - [x] Auf GitHub hochladen, Tests dort automatisch laufen lassen, Version mit der App anlegen: github.com/thetekbrain/dip-workbench,
       Release v0.11.0 am 15.12.2026 (0.11.0)
 - [x] Zweiten Spiegel einrichten: gitlab.com/thetekbrain/dip-workbench, `git push` lädt zu GitHub und GitLab (0.11.0).

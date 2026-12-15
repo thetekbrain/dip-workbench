@@ -3,6 +3,13 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.11.1 (15.12.2026)
+
+### Behoben
+
+- **Statusleiste:** Wenn du einen Ordner zur Bibliothek hinzufügst, siehst du unten den Fortschrittsbalken und den
+  Knopf „Anhalten“ wieder ganz. Die Leiste ist jetzt immer gleich hoch und springt nicht mehr.
+
 ## 0.11.0 (15.12.2026)
 
 Bildwerk heißt jetzt DIP Workbench. Deine Daten übernimmt die App beim ersten Start.

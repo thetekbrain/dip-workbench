@@ -35,7 +35,7 @@ from .print_dialog import PrintDialog
 from .review import ReviewPage
 from .thumbs import Thumbnails
 from .tags_page import TagsPage
-from .theme import GAP, PAD, ROW, TIGHT, draw_app_icon, theme
+from .theme import CONTROL, GAP, PAD, ROW, TIGHT, draw_app_icon, theme
 from .viewer import CompareView, ImageLoader, Viewer
 from .welcome import WelcomePage
 from .widgets import ElidedLabel, FittingComboBox, IconButton, natural_scrolling, role
@@ -577,8 +577,16 @@ class MainWindow(QMainWindow):
         self._stop_button = QPushButton(tr("Anhalten"))
         self._stop_button.clicked.connect(self._index_stop.set)
         self._stop_button.hide()
-        self.statusBar().addPermanentWidget(self._progress)
-        self.statusBar().addPermanentWidget(self._stop_button)
+        # Die Leiste hat feste Höhe (STATUS), damit „Anhalten“ beim Abgleich ganz zu sehen ist und nichts springt.
+        # Der Behälter hält den Platz frei, auch wenn Fortschritt und Knopf verborgen sind.
+        indexing = QWidget()
+        indexing.setFixedHeight(CONTROL)
+        row = QHBoxLayout(indexing)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(GAP)
+        row.addWidget(self._progress)
+        row.addWidget(self._stop_button)
+        self.statusBar().addPermanentWidget(indexing)
         self.statusBar().addPermanentWidget(self._size)
         self.pages.currentChanged.connect(
             lambda _: self._size.setVisible(self.pages.currentWidget() is self._browser))

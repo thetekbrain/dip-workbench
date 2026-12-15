@@ -1485,3 +1485,21 @@ def test_all_media_follow_the_index(window, folder):
     window.close_viewer()
     wait_for(lambda: window.model.rowCount() == 9)
     assert window._sort.currentText() == "Name"
+
+
+def test_status_bar_fits_stop_button(window):
+    """Der Abgleich zeigt Fortschritt und „Anhalten“ unten, beide ganz sichtbar."""
+    window.resize(1280, 800)
+    window._progress.show()
+    window._stop_button.show()
+    QApplication.processEvents()
+    bar = window.statusBar()
+    for widget in (window._progress, window._stop_button):
+        inside = widget.geometry().translated(widget.parentWidget().mapTo(bar, widget.parentWidget().rect().topLeft()))
+        assert inside.top() >= 0 and inside.bottom() < bar.height(), widget
+    window._set_appearance("dark")  # das Stylesheet wird neu gesetzt
+    QApplication.processEvents()
+    assert bar.height() >= window._stop_button.height() + 8
+    window._set_appearance("system")
+    window._progress.hide()
+    window._stop_button.hide()
