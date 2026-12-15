@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.13.1. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.13.2. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -85,8 +85,8 @@ DIP Workbench funktioniert ohne Zusatzdaten. Nur diese fünf Funktionen brauchen
 | Ortsnamen zu GPS-Koordinaten | Länder und Orte in der Bibliothek | 13 MB |
 
 1. Wähle im Menü **Datei → KI-Modelle und Ortsdaten …**.
-2. Hake an, was du brauchst. Anfangs ist nichts angehakt. Schon geladene Pakete sind ausgegraut und mit „vorhanden“ markiert.
-3. Klicke auf **Herunterladen**. Der Knopf lässt sich erst klicken, wenn du mindestens ein Paket angehakt hast. und lass das Fenster offen, bis neben den Einträgen „vorhanden“ steht.
+2. Hake an, was du brauchst. Schon geladene Pakete sind angehakt und ausgegraut und mit „vorhanden“ markiert. Alle anderen sind anfangs leer.
+3. Klicke auf **Herunterladen**. Der Knopf lässt sich erst klicken, wenn du mindestens ein noch nicht geladenes Paket angehakt hast. Lass das Fenster offen, bis neben den Einträgen „vorhanden“ steht.
 4. Klicke auf **Schließen**.
 
 Schließt du das Fenster vorher, bricht der Download ab. Fertig geladene Dateien bleiben erhalten.

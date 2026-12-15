@@ -1519,9 +1519,16 @@ def test_status_bar_fits_stop_button(window):
     window._stop_button.hide()
 
 
-def test_download_dialog_starts_without_ticks(window, tmp_path):
+def test_download_dialog_ticks_only_present(window, tmp_path):
+    from dip_workbench import assets
     from dip_workbench.ui.dialogs import DownloadDialog
-    dialog = DownloadDialog(tmp_path / "modelle", window.tasks, window)
+    models = tmp_path / "modelle"
+    models.mkdir()
+    for asset in assets.BUNDLES["geo"].files:  # schon geladen
+        (models / asset.name).write_bytes(b"x")
+    dialog = DownloadDialog(models, window.tasks, window)
+    geo = dialog._rows.pop("geo")[0]
+    assert geo.isChecked() and not geo.isEnabled()
     checks = [check for check, _ in dialog._rows.values()]
     assert checks and not any(c.isChecked() for c in checks) and not dialog._start.isEnabled()
     dialog._rows["upscale"][0].setChecked(True)

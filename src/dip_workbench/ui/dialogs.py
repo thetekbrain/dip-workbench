@@ -399,7 +399,7 @@ class DownloadDialog(QDialog):
             present = assets.available(directory, key)
             check = QCheckBox(f"{bundle.title} ({bundle.size / 1e6:.0f} MB)"
                               + (tr(" – vorhanden") if present else ""))
-            check.setChecked(False)  # nur laden, was ausdrücklich gewählt ist
+            check.setChecked(present)  # Vorhandenes angehakt und ausgegraut, Neues nur nach ausdrücklicher Wahl
             check.setEnabled(not present)
             detail = QLabel(tr("Dateien: {files}\nQuelle: {source}\nLizenz: {license}",
                                files=', '.join(f.url.rsplit('/', 1)[1] for f in bundle.files), source=bundle.source,

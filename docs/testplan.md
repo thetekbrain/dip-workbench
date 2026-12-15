@@ -54,7 +54,7 @@ Automatische Tests arbeiten mit erzeugten Bildern und Gesichtsdaten. Echte KI-Mo
 | zeigt mit „Nur ohne Album“ nur Dateien, die in keinem Album liegen, auch zusammen mit anderen Filtern | Muss | `test_only_without_album` | |
 | nimmt einen Ordner direkt in die Bibliothek auf | Muss | `test_drives_and_include_folder`, `test_library_folders` | |
 | erfasst die Bibliothek auch ohne KI-Modelle | Muss | `test_index_without_models`, `test_library` | |
-| lädt Modelle nur, wenn sie ausdrücklich angehakt sind | Muss | `test_download_dialog_starts_without_ticks` | H12 |
+| lädt Modelle nur, wenn sie ausdrücklich angehakt sind | Muss | `test_download_dialog_ticks_only_present` | H12 |
 | ordnet nach Ordnern und Laufwerken | Soll | `test_library_folder_tree`, `test_drives_in_library`, `test_folder_in_info_panel` | |
 | ordnet nach Kameras und Objektiven | Soll | `test_camera_name`, `test_gear_in_catalog`, `test_cameras_in_sidebar` | |
 | liest Bildprofile von Fujifilm und Nikon und filtert danach | Soll | `test_fujifilm_film_simulation`, `test_nikon_picture_control`, `test_profiles_in_catalog_and_old_catalogs`, `test_picture_profiles_in_sidebar` | |

@@ -3,6 +3,14 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.13.2 (15.12.2026)
+
+### Behoben
+
+- **KI-Modelle und Ortsdaten:** Schon geladene Pakete sind im Fenster unter Datei → KI-Modelle und Ortsdaten … wieder
+  angehakt und ausgegraut. In 0.13.1 fehlte dort der Haken, obwohl „vorhanden“ dabeistand, und es sah aus, als sei
+  nichts installiert. Noch nicht geladene Pakete bleiben leer, bis du sie anhakst.
+
 ## 0.13.1 (15.12.2026)
 
 ### Geändert
