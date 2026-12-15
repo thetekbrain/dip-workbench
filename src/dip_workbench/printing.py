@@ -149,6 +149,47 @@ def probe(paths: list[str], cancelled=lambda: False) -> tuple[list[list[Item]], 
     return files, unreadable
 
 
+GOOD = 300  # ab hier hält ein Abzug auch der Betrachtung aus der Nähe stand
+# Gängige Größen für Fotoabzüge und Papier, im Hochformat in Millimetern
+FORMATS = (("9 × 13 cm", (89, 127)), ("10 × 15 cm", (100, 150)), ("13 × 18 cm", (130, 180)), ("A4", (210, 297)),
+           ("20 × 30 cm", (200, 300)), ("A3", (297, 420)), ("30 × 45 cm", (300, 450)), ("40 × 60 cm", (400, 600)),
+           ("50 × 75 cm", (500, 750)), ("60 × 90 cm", (600, 900)))
+
+
+@dataclass(frozen=True)
+class Fit:
+    name: str
+    paper: tuple[float, float]  # Millimeter, im Hochformat
+    dpi: int  # Punkte je Zoll, wenn das Foto das Papier ganz füllt
+    cut: float  # Anteil des Fotos, der dabei wegfällt
+
+
+def fits(size: tuple[int, int]) -> list[Fit]:
+    """Wie gut ein Foto mit `size` Pixeln die gängigen Formate randlos füllt."""
+    width, height = size
+    result = []
+    for name, paper in FORMATS:
+        # Das Papier liegt so wie das Foto, quer oder hoch
+        across, down = paper if (width <= height) else paper[::-1]
+        step = max(across / width, down / height)  # Millimeter je Pixel
+        result.append(Fit(name, paper, round(INCH / step), max(0.0, 1 - across * down / (width * height * step ** 2))))
+    return result
+
+
+def fits_on(paper: tuple[float, float], largest: tuple[float, float]) -> bool:
+    """Passt das Format auf das größte Papier eines Druckers (in einer der beiden Lagen)?"""
+    small, big = sorted(paper), sorted(largest)
+    return small[0] <= big[0] + 2 and small[1] <= big[1] + 2
+
+
+def photo_size(path: str) -> tuple[int, int] | None:
+    """Pixel eines Fotos, wie es gedruckt würde; None bei Videos und PDF."""
+    kind = formats.kind(path)
+    if kind == "raw":
+        return _raw_size(path)
+    return None if kind == "video" else formats.pixel_size(path)  # PDF liefert None
+
+
 def _same_shape(a: tuple[int, int], b: tuple[int, int]) -> bool:
     return abs(a[0] * b[1] / (a[1] * b[0]) - 1) < 0.01
 

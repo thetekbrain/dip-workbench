@@ -3,6 +3,33 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.17.0 (15.12.2026)
+
+### Neu
+
+- **Druckgrößen im Info-Bereich:** Wählst du ein Foto aus, zeigt die neue Zeile „Druckgrößen“, welche gängigen
+  Formate es sehr gut (ab 300 Punkten je Zoll) oder gut (ab 150) füllt und ab welcher Größe die Auflösung nicht mehr
+  reicht. Zur Wahl stehen 9 × 13, 10 × 15 und 13 × 18 cm, A4, 20 × 30 cm, A3 sowie 30 × 45, 40 × 60, 50 × 75 und
+  60 × 90 cm.
+- **Genaue Werte im Tooltip:** Zeigst du auf die Zeile, steht für jedes Format da, mit wie vielen Punkten je Zoll
+  gedruckt wird und wie viel Prozent des Fotos beim Zuschnitt wegfallen.
+- **Was dein Drucker schafft:** Ist ein Standarddrucker eingerichtet, steht darunter, bis zu welchem dieser Formate er
+  druckt, zum Beispiel „Canon G600 series druckt bis A4“.
+
+### Behoben
+
+- **Drucker mit Modellnamen:** Drucker, die in macOS nur unter einer Netzadresse wie „192.168.10.106“ eingetragen
+  sind, erscheinen beim Drucken unter **Drucker** jetzt mit ihrem Modell, zum Beispiel „Canon G600 series“.
+
+**Gut zu wissen**
+
+- Gerechnet wird randlos, das Foto füllt das Papier ganz. Passt das Seitenverhältnis nicht, fällt etwas weg, und die
+  Auflösung sinkt entsprechend. Unter 150 Punkten je Zoll warnt auch das Fenster zum Drucken.
+- Die Zeile erscheint bei Fotos, auch bei RAW-Dateien mit voller Auflösung und bei TIFF. Bei Videos und PDF-Dateien
+  fehlt sie.
+- Für den Drucker zählt das größte Papier, das sein Treiber anbietet, ob randlos oder nicht. Gemeint ist immer der
+  Standarddrucker von macOS, nicht der zuletzt beim Drucken gewählte.
+
 ## 0.16.0 (15.12.2026)
 
 ### Neu

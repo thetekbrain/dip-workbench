@@ -11,11 +11,12 @@ from PySide6.QtWidgets import (QAbstractItemView, QCompleter, QFormLayout, QHBox
                                QLineEdit, QListWidget, QListWidgetItem, QPushButton, QScrollArea,
                                QSizePolicy, QStyledItemDelegate, QToolTip, QVBoxLayout, QWidget)
 
-from .. import formats, i18n, keywords, metadata
+from .. import formats, i18n, keywords, metadata, printing
 from ..catalog import LABELS, Catalog, Person
 from ..i18n import tr
 from .common import Tasks, to_qimage
 from .map_view import MiniMap, TileStore
+from .print_dialog import default_paper
 from .theme import GAP, LABEL_COLORS, PAD, ROW, TIGHT, theme
 from .widgets import Chip, FlowLayout, IconButton, SuggestionChip, Swatch, natural_scrolling, role, rule
 
@@ -216,7 +217,7 @@ class InfoPanel(QScrollArea):
         self._clear_details()
         if len(paths) == 1:
             path = paths[0]
-            self._tasks.run(lambda: (metadata.read(path), os.stat(path)),
+            self._tasks.run(lambda: (metadata.read(path), os.stat(path), printing.photo_size(path), default_paper()),
                             lambda result: self._show_details(path, *result))
 
     def _show_loose(self, faces: list[Person]) -> None:
@@ -304,7 +305,7 @@ class InfoPanel(QScrollArea):
         self._form.addRow(role(QLabel(name), "muted"), label)
         return label
 
-    def _show_details(self, path: str, meta: metadata.Metadata, stat) -> None:
+    def _show_details(self, path: str, meta: metadata.Metadata, stat, size=None, printer=None) -> None:
         if self._paths != [path]:
             return
         self._clear_details()
@@ -325,6 +326,9 @@ class InfoPanel(QScrollArea):
             self._add_row(tr("Hinweis"), "\n".join(notes))
         for name, value in meta.fields.items():
             self._add_row(tr(name), value)
+        if size and min(size) > 0:
+            lines, details = print_sizes(size, printer)
+            self._add_row(tr("Druckgrößen"), "\n".join(lines)).setToolTip(details)
         if meta.lat is not None:
             self._add_row(tr("Koordinaten"), f"{meta.lat:.6f}, {meta.lon:.6f}")
             if meta.altitude is not None:
@@ -355,6 +359,28 @@ class InfoPanel(QScrollArea):
     def refresh_details(self) -> None:
         paths, self._paths = self._paths, []
         self.show_paths(paths)
+
+
+def print_sizes(size: tuple[int, int], printer: tuple[str, tuple[float, float]] | None) -> tuple[list[str], str]:
+    """Zeilen für den Info-Bereich und ein Tooltip mit allen Formaten. Gerechnet wird randlos, das Papier gefüllt."""
+    fits = printing.fits(size)
+    name = {f.name: f.name.replace(" ", "\u00a0") for f in fits}  # ein Format bricht nicht mitten um
+    best = [name[f.name] for f in fits if f.dpi >= printing.GOOD]
+    good = [name[f.name] for f in fits if printing.TOO_LOW <= f.dpi < printing.GOOD]
+    low = [name[f.name] for f in fits if f.dpi < printing.TOO_LOW]
+    lines = []
+    if best:
+        lines.append(tr("sehr gut: {sizes}", sizes=", ".join(best)))
+    if good:
+        lines.append(tr("gut: {sizes}", sizes=", ".join(good)))
+    if low:
+        lines.append(tr("zu wenig Auflösung ab {size}", size=low[0]))
+    if printer and (fitting := [f.name for f in fits if printing.fits_on(f.paper, printer[1])]):
+        lines.append(tr("{printer} druckt bis {size}", printer=printer[0], size=name[fitting[-1]]))
+    details = [tr("{size}: {dpi} Punkte je Zoll", size=f.name, dpi=f.dpi)
+               + (tr(", {percent} % fallen weg", percent=round(f.cut * 100)) if f.cut >= 0.01 else "")
+               for f in fits]
+    return lines, "\n".join([tr("Randlos, das Papier ganz gefüllt:"), *details])
 
 
 def _pencil_rect(cell: QRect) -> QRect:

@@ -865,6 +865,9 @@ def test_review_blurry_and_closed_eyes(window, folder):
     form = window.info_panel._form
     wait_for(lambda: any(form.itemAt(i).widget() and form.itemAt(i).widget().text() == "Augen geschlossen: Anna"
                          for i in range(form.count())))
+    # Druckgrößen stehen bei Fotos dabei
+    texts = [form.itemAt(i).widget().text() for i in range(form.count()) if form.itemAt(i).widget()]
+    assert "Druckgrößen" in texts and any(t.startswith("zu wenig Auflösung ab 9\u00a0×") for t in texts)
 
 
 def test_name_person_with_pencil(window, folder, monkeypatch):

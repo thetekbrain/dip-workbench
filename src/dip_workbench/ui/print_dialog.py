@@ -39,6 +39,26 @@ class Paper:
     borderless: QPageSize | None = None
 
 
+def default_paper() -> tuple[str, tuple[float, float]] | None:
+    """Name des Standarddruckers und sein größtes Papier in Millimetern, oder None ohne Drucker."""
+    info = QPrinterInfo.defaultPrinter()
+    if info.isNull():
+        return None
+    sizes = [s.size(_MM) for s in info.supportedPageSizes() if not s.key().startswith("Env")]
+    if not sizes:
+        return None
+    largest = max(sizes, key=lambda s: s.width() * s.height())
+    return printer_label(info), (largest.width(), largest.height())
+
+
+def printer_label(info: QPrinterInfo) -> str:
+    """Lesbarer Name: die Beschreibung, außer sie ist nur eine Netzadresse, dann das Modell."""
+    text = info.description()
+    if not text or re.fullmatch(r"[\d.]+|[\da-fA-F]*:[\da-fA-F:.]*", text):
+        text = re.sub(r"-AirPrint$", "", info.makeAndModel()) or text or info.printerName()
+    return text
+
+
 def printer_names() -> list[str]:
     return QPrinterInfo.availablePrinterNames()
 
@@ -254,7 +274,7 @@ class PrintDialog(QDialog):
 
         self._device = QComboBox()
         for printer in printer_names():
-            self._device.addItem(QPrinterInfo.printerInfo(printer).description() or printer, printer)
+            self._device.addItem(printer_label(QPrinterInfo.printerInfo(printer)), printer)
         wanted = self._device.findData(saved("printer", QPrinterInfo.defaultPrinterName()))
         self._device.setCurrentIndex(max(0, wanted))
         if not self._device.count():

@@ -325,3 +325,57 @@ def test_broken_picture_leaves_its_field_empty(app, make, tmp_path, monkeypatch)
     monkeypatch.setattr(QMessageBox, "exec", lambda self: shown.append(self.text()))
     assert len(save(app, dialog, monkeypatch, tmp_path / "x.pdf")) == 2
     assert shown == ["1 Foto konnte nicht geladen werden, sein Feld bleibt leer."]
+
+
+def test_print_sizes_for_a_photo():
+    fits = {f.name: f for f in printing.fits((6000, 4000))}
+    assert fits["10 × 15 cm"].dpi == 1016 and fits["10 × 15 cm"].cut < 0.01
+    assert fits["A4"].cut == pytest.approx(0.057, abs=0.001)  # 3:2 auf A4: etwas fällt weg
+    assert fits["60 × 90 cm"].dpi == 169
+    # Hochformat liegt auf Hochformat, das Ergebnis ist dasselbe
+    assert printing.fits((4000, 6000)) == printing.fits((6000, 4000))
+    assert printing.fits_on((210, 297), (215.9, 355.6)) and printing.fits_on((297, 210), (210, 297))
+    assert not printing.fits_on((297, 420), (210, 297))
+
+
+def test_print_sizes_text():
+    from dip_workbench.ui.panels import print_sizes
+    lines, details = print_sizes((4032, 3024), ("Canon G600 series", (210, 297)))
+    assert [line.replace("\u00a0", " ") for line in lines] == [
+        "sehr gut: 9 × 13 cm, 10 × 15 cm, 13 × 18 cm, A4, 20 × 30 cm", "gut: A3, 30 × 45 cm, 40 × 60 cm",
+        "zu wenig Auflösung ab 50 × 75 cm", "Canon G600 series druckt bis A4"]
+    assert "10\u00a0×\u00a015\u00a0cm" in lines[0]
+    assert "10 × 15 cm: 683 Punkte je Zoll, 11 % fallen weg" in details
+    assert [line.replace("\u00a0", " ") for line in print_sizes((800, 600), None)[0]] == [
+        "gut: 9 × 13 cm", "zu wenig Auflösung ab 10 × 15 cm"]
+
+
+def test_photo_size_skips_video_and_pdf(tmp_path):
+    from PIL import Image
+    Image.new("RGB", (300, 200)).save(tmp_path / "a.jpg")
+    (tmp_path / "b.mp4").write_bytes(b"")
+    assert printing.photo_size(str(tmp_path / "a.jpg")) == (300, 200)
+    assert printing.photo_size(str(tmp_path / "b.mp4")) is None
+
+
+def test_printer_label():
+    from dip_workbench.ui.print_dialog import printer_label
+
+    class Info:
+        def __init__(self, description, model):
+            self._d, self._m = description, model
+
+        def description(self):
+            return self._d
+
+        def makeAndModel(self):
+            return self._m
+
+        def printerName(self):
+            return "_queue"
+
+    assert printer_label(Info("192.168.10.106", "Canon G600 series-AirPrint")) == "Canon G600 series"
+    assert printer_label(Info("Büro", "Canon G600 series")) == "Büro"
+    assert printer_label(Info("Cafe", "Canon G600 series")) == "Cafe"
+    assert printer_label(Info("fe80::1", "Canon G600 series")) == "Canon G600 series"
+    assert printer_label(Info("", "")) == "_queue"

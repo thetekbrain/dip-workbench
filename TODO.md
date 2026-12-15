@@ -340,6 +340,9 @@ ausgewählte Dateien, mit Format, Qualität, Größe, Dateinamen und Wasserzeich
 - [ ] Farben: Farbprofil des Fotos beachten, Profil für Drucker und Papier prüfen. Das Profil des Fotos wird beachtet,
       es fehlt der Vergleich auf echtem Papier
 - [ ] Als PDF speichern. Testdruck auf echtem Papier. PDF geht (0.9.0), es fehlt der Testdruck (Testplan H16)
+- [ ] Eigene Druckansicht statt Fenster (Wunsch vom 15.12.2026): ausgewählte Fotos auf Fotopapier oder A4 anordnen,
+      jedes Foto einzeln verschieben, drehen und zuschneiden, Vorlagen wie „2 × 10 × 15 auf A4“ speichern. Beim
+      Randlosdruck zeigen, was der Drucker über den Rand hinaus druckt und damit wegfällt
 
 ## Erste öffentliche Version über GitHub
 

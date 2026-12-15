@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.16.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.17.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -103,7 +103,7 @@ Die Gesichtserkennung und das Erkennen geschlossener Augen verwenden Modelle von
 
 - **Links** steht die Navigation. Oben wechselst du zwischen **Ordner** und **Bibliothek**. Die Bilder in der Mitte wechseln mit.
 - **In der Mitte** siehst du die Bilder. Darüber liegen Suche, Filter und Sortierung.
-- **Rechts** zeigt der Info-Bereich Angaben zum ausgewählten Bild.
+- **Rechts** zeigt der Info-Bereich Angaben zum ausgewählten Bild, bei Fotos auch, wie groß du sie drucken kannst (siehe [Reicht die Auflösung?](#reicht-die-auflösung)).
 - **Unten** stehen die Zahl der Dateien und ein Regler für die Größe der Miniaturen.
 
 Auf dem Mac liegen die Menüs **Datei**, **Bearbeiten** und **Ansicht** in der Menüleiste am oberen Bildschirmrand. Die Bildschirmfotos in diesem Handbuch zeigen sie im Fenster.
@@ -799,7 +799,7 @@ Möchtest du Bilder weitergeben, ohne den Aufnahmeort zu verraten, entferne nebe
 DIP Workbench verteilt deine Fotos auf Seiten und zeigt sie vor dem Drucken. Die Originale bleiben unverändert.
 
 1. Wähle die Bilder aus und drücke **Cmd + P** oder wähle **Datei → Drucken …**. Du findest den Befehl auch mit einem Rechtsklick auf die Auswahl.
-2. Wähle **Drucker**, **Papier** und **Ausrichtung**. Zur Wahl stehen die Papiergrößen, die der Drucker anbietet.
+2. Wähle **Drucker**, **Papier** und **Ausrichtung**. Zur Wahl stehen die Papiergrößen, die der Drucker anbietet. Ist ein Drucker in macOS nur unter seiner Netzadresse eingetragen, zeigt DIP Workbench stattdessen sein Modell, zum Beispiel „Canon G600 series“.
 3. Stelle den **Rand** ein oder setze das Häkchen **Randlos**. Es ist ausgegraut, wenn der Drucker dieses Papier nicht randlos anbietet. Braucht er einen breiteren Rand als eingestellt, nimmt DIP Workbench den breiteren und weist darauf hin.
 4. Wähle die [Aufteilung](#fotos-auf-der-seite-aufteilen) und sieh dir die Seiten links an. Mit den Pfeilen darunter blätterst du.
 5. Klicke auf **Drucken …**. Es öffnet sich das Druckfenster von macOS. Dort stellst du Papiersorte, Qualität und Farbprofil ein und startest den Druck.
@@ -829,6 +829,13 @@ Mit dem Häkchen **Fotos drehen, wenn sie so größer werden** dreht DIP Workben
 ### Reicht die Auflösung?
 
 Unter der Vorschau steht rechts, mit wie vielen Punkten je Zoll gedruckt wird. Bei mehreren Fotos zählt das mit dem niedrigsten Wert. Unter 150 Punkten je Zoll warnt DIP Workbench, dass Fotos unscharf werden. Wähle dann eine kleinere Größe. Für PDF-Dateien gibt es keine Angabe, weil DIP Workbench sie in der passenden Größe neu berechnet.
+
+Schon vor dem Drucken siehst du im Info-Bereich, wie groß sich ein Foto drucken lässt. Wähle ein einzelnes Foto aus. In der Zeile **Druckgrößen** steht, welche gängigen Formate es **sehr gut** (ab 300 Punkten je Zoll) oder **gut** (ab 150) füllt und ab welcher Größe es **zu wenig Auflösung** hat. Geprüft werden 9 × 13, 10 × 15 und 13 × 18 cm, A4, 20 × 30 cm, A3 sowie 30 × 45, 40 × 60, 50 × 75 und 60 × 90 cm.
+
+- Gerechnet wird randlos, das Foto füllt das Papier ganz. Hat es ein anderes Seitenverhältnis als das Papier, fällt etwas weg, und die Auflösung sinkt entsprechend.
+- Zeigst du mit der Maus auf die Zeile, steht für jedes Format da, mit wie vielen Punkten je Zoll gedruckt wird und wie viel Prozent des Fotos wegfallen.
+- Ist ein Standarddrucker eingerichtet, steht darunter, bis zu welchem dieser Formate er druckt, zum Beispiel „Canon G600 series druckt bis A4“. Dafür zählt das größte Papier, das sein Treiber anbietet. Gemeint ist der Standarddrucker von macOS, nicht der zuletzt beim Drucken gewählte.
+- Die Zeile gibt es auch bei RAW-Dateien, mit ihrer vollen Auflösung, und bei TIFF. Bei Videos und PDF-Dateien fehlt sie.
 
 ### Als PDF speichern
 
