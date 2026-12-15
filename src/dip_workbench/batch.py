@@ -16,7 +16,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from . import formats, i18n, metadata
+from . import formats, i18n, metadata, ml
 from .i18n import tr
 
 # Anzeigename -> (Pillow-Format, Endung)
@@ -91,6 +91,8 @@ class Options:
     all_pages: bool = False
     camera_image: bool = False  # RAW: eingebettetes Kamerabild statt Entwicklung
     sharpen: str = ""  # Schlüssel aus SHARPEN, leer für nicht schärfen
+    upscale: int = 1  # mit KI vergrößern (2 oder 4), vor dem Anpassen der Größe
+    upscale_model: Path | None = None
     watermark: str = ""
     watermark_position: str = "Unten rechts"
     watermark_opacity: int = 50  # Prozent
@@ -223,9 +225,11 @@ def export(groups: list[tuple[str, list[str]]], options: Options,
                 pages = formats.page_count(path) if options.all_pages else 1
                 for page in range(pages):
                     suffix = f"_S{page + 1:03d}" if pages > 1 else ""
-                    data, _ = render(load(path, options, page), path, options)
+                    data, _ = render(load(path, options, page), path, options, cancelled=cancelled)
                     written.append(_store(target, name + suffix + FORMATS[options.format][1],
                                           lambda part: part.write_bytes(data)))
+            except InterruptedError:  # beim Vergrößern abgebrochen
+                return written, errors
             except Exception as error:
                 errors.append((path, str(error) or type(error).__name__))
     return written, errors
@@ -315,8 +319,12 @@ def sharpen(im: Image.Image, radius: float, percent: int, threshold: int) -> Ima
     return im.filter(unsharp) if im.mode in ("RGB", "L") else im
 
 
-def render(im: Image.Image, path: str, options: Options) -> tuple[bytes, tuple[int, int]]:
-    """Zuschneiden, verkleinern, beschriften und umwandeln. Liefert die fertige Datei und die Bildgröße."""
+def render(im: Image.Image, path: str, options: Options, preview: bool = False,
+           cancelled: Callable[[], bool] = lambda: False) -> tuple[bytes, tuple[int, int]]:
+    """Zuschneiden, verkleinern, beschriften und umwandeln. Liefert die fertige Datei und die Bildgröße.
+
+    `preview` schätzt nur: Statt mit KI zu vergrößern, wird gewöhnlich vergrößert, das geht viel schneller.
+    """
     # Das übergebene Bild bleibt unberührt, die Vorschau im Fenster benutzt es mehrfach.
     crop = options.crop
     if options.ratio:
@@ -327,6 +335,13 @@ def render(im: Image.Image, path: str, options: Options) -> tuple[bytes, tuple[i
             ratio = fit_ratio(im.size, options.ratio)
             crop = centered(im.size, ratio) if ratio else None
     im = im.crop(crop_box(im.size, crop)) if crop else im.copy()
+    if options.upscale > 1 and options.upscale_model:
+        if preview:
+            factor = ml.upscale_factor(im.size, options.upscale)
+            if factor >= 1.05:
+                im = im.resize((round(im.width * factor), round(im.height * factor)), Image.Resampling.LANCZOS)
+        else:
+            im = ml.upscale(im, options.upscale, options.upscale_model, cancelled)
     if (size := target_size(im.size, options)) != im.size:
         im = im.resize(size, Image.Resampling.LANCZOS)
     if options.sharpen in SHARPEN:

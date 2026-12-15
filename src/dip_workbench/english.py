@@ -56,6 +56,15 @@ TEXTS: dict[str, str | tuple[str, str]] = {
     "Auflösung": "Resolution",
     "Kamera": "Camera",
     "Objektiv": "Lens",
+    "Vergrößern mit KI": "AI upscaling",
+    "Nicht vergrößern": "Don't upscale",
+    "KI: 2× größer": "AI: 2× larger",
+    "KI: 4× größer": "AI: 4× larger",
+    "Vergrößert vor dem Anpassen der Größe mit Real-ESRGAN, etwa für kleine Ausschnitte oder alte Handyfotos. Die KI ergänzt dabei Details, die so nicht im Foto waren. Ergebnis höchstens 50 Megapixel.":
+        "Upscales with Real-ESRGAN before resizing, for example small crops or old phone photos. The AI adds detail "
+        "that wasn't in the photo. The result is at most 50 megapixels.",
+    "Dafür fehlt noch das Modell. Du lädst es im Menü Datei unter „KI-Modelle und Ortsdaten …“.":
+        "The model is still missing. Download it from the File menu under “AI Models and Place Data …”.",
     "Bildprofil": "Picture profile",
     "Bildprofile": "Picture Profiles",
     "Belichtung": "Exposure",

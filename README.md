@@ -43,7 +43,7 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 
    ```bash
    cd ~/Downloads
-   shasum -a 256 -c DIP-Workbench-0.12.1.dmg.sha256
+   shasum -a 256 -c DIP-Workbench-0.13.0.dmg.sha256
    ```
 
 3. Steht hinter dem Dateinamen **OK**, stimmt die Datei. Steht dort **FAILED**, öffne sie nicht und lade sie neu.
@@ -60,8 +60,8 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 - **[Aufräumen](docs/benutzerhandbuch.md#duplikate-und-fast-gleiche-bilder):** gleiche und fast gleiche Fotos und Videos
   finden. Gelöscht wird nichts von selbst.
 - **[Umbenennen](docs/benutzerhandbuch.md#dateien-umbenennen):** viele Dateien auf einmal, nach Datum, Kamera oder Nummer
-- **[Exportieren](docs/benutzerhandbuch.md#exportieren):** Format, Größe, Zuschnitt, Nachschärfen und
-  Wasserzeichen, auch ganze Alben und mit Vorlagen für Instagram und Facebook
+- **[Exportieren](docs/benutzerhandbuch.md#exportieren):** Format, Größe, Zuschnitt, Nachschärfen,
+  Vergrößern mit KI und Wasserzeichen, auch ganze Alben und mit Vorlagen für Instagram und Facebook
 - **[Drucken](docs/benutzerhandbuch.md#drucken):** einzelne Fotos, feste Größen oder Kontaktabzug, auch als PDF
 - **[Formate](docs/benutzerhandbuch.md#welche-dateien-dip-workbench-kennt):** die üblichen Bild- und Videoformate, RAW
   vieler Kameras, PSD, TIFF und PDF
@@ -71,8 +71,8 @@ Mit der Leertaste öffnest du ein Bild, mit 0 bis 5 bewertest du es. Alle Tasten
 
 ## Zusatzdaten
 
-Gesichtserkennung, Suche nach Bildinhalten, vorgeschlagene Schlagwörter und Ortsnamen brauchen einen einmaligen Download
-von zusammen etwa 1,6 GB. Jedes Paket lässt sich
+Gesichtserkennung, Suche nach Bildinhalten, vorgeschlagene Schlagwörter, Vergrößern mit KI und Ortsnamen brauchen
+einen einmaligen Download von zusammen etwa 1,6 GB. Jedes Paket lässt sich
 [einzeln abwählen](docs/benutzerhandbuch.md#ki-modelle-und-ortsdaten-laden), alles andere geht ohne. Ausgewertet wird auf
 deinem Mac.
 
@@ -89,7 +89,7 @@ denn von selbst geschieht das nicht. Mehr dazu unter [Datensicherung](docs/benut
 
 | Wann | Was | Woher |
 |---|---|---|
-| Du klickst in der App auf **Herunterladen** | KI-Modelle | huggingface.co |
+| Du klickst in der App auf **Herunterladen** | KI-Modelle, auch das für Vergrößern mit KI | huggingface.co |
 | Du klickst in der App auf **Herunterladen** | Ortsdaten | download.geonames.org |
 | Du hast Kartenbildern zugestimmt und siehst eine Karte | Kartenbilder | tile.openstreetmap.org |
 | Du startest oder baust aus dem Quelltext, vor allem beim ersten Mal | Python-Pakete | pypi.org, files.pythonhosted.org |
@@ -147,8 +147,8 @@ Die direkt verwendeten Pakete stehen in [`pyproject.toml`](pyproject.toml), die 
 [`uv.lock`](uv.lock).
 
 Nicht in der App enthalten sind die Zusatzdaten: Gesichtsmodelle von InsightFace (nur nicht-kommerziell), Modelle für die
-Bildsuche (MIT, Apache 2.0), RAM++ für Schlagwörter (Apache 2.0) und Ortsdaten von GeoNames (CC BY 4.0). Die Kartenbilder
-stammen von OpenStreetMap-Mitwirkenden.
+Bildsuche (MIT, Apache 2.0), RAM++ für Schlagwörter (Apache 2.0), Real-ESRGAN zum Vergrößern (BSD-3-Clause) und
+Ortsdaten von GeoNames (CC BY 4.0). Die Kartenbilder stammen von OpenStreetMap-Mitwirkenden.
 
 Gebaut wird mit Python 3.13 und PyInstaller 6.22. Gebaut und geprüft ist die App auf einem Mac mit Apple-Chip und macOS
 27.2.

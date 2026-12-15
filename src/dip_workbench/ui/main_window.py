@@ -1942,7 +1942,7 @@ class MainWindow(QMainWindow):
     def export(self) -> None:
         """Für die Auswahl, in einem Album ohne Auswahl für das ganze Album."""
         if paths := self.targets():
-            ExportDialog(self.tasks, self.settings, self, paths).exec()
+            ExportDialog(self.tasks, self.settings, self, paths, model_dir=self.model_dir).exec()
         elif self._view[:1] == ("album",) and self.pages.currentWidget() is self._browser:
             self.export_albums(self._view[1])
 
@@ -1954,7 +1954,7 @@ class MainWindow(QMainWindow):
         if album_id is None and self._view[:1] == ("album",):
             album_id = self._view[1]
         ExportDialog(self.tasks, self.settings, self, catalog=self.catalog,
-                     chosen=(album_id,) if album_id else ()).exec()
+                     chosen=(album_id,) if album_id else (), model_dir=self.model_dir).exec()
 
     def print_files(self) -> None:
         """Für die Auswahl, in einem Album ohne Auswahl für das ganze Album."""

@@ -9,6 +9,7 @@ was fehlt. Ist ein ganzer Abschnitt fertig, kommt er ans Ende unter „Erledigt�
 - [ ] **Druckmodul für Fotografen:** eigener Ablauf zum Drucken von Fotos mit den gängigen Formaten und Papieren.
       Einstellungen wie Papiersorte und Qualität kommen vom Druckertreiber; zu prüfen, ob sich Voreinstellungen des
       Treibers (macOS-Druckvorgaben) aus DIP Workbench heraus wählen und speichern lassen
+- [x] Vergrößern mit KI (Real-ESRGAN) beim Export (0.13.0)
 - [ ] **Recherche Bildbearbeitung:** Was lässt sich mit heutigen Bibliotheken und lokalen Modellen sinnvoll
       einbauen, damit weniger andere Programme nötig sind? Zum Beispiel Belichtung und Weißabgleich für RAW,
       Rauschminderung, Objektivkorrektur, Zuschneiden und Ausrichten, KI-Freistellen. Ergebnis als Vorschlag mit

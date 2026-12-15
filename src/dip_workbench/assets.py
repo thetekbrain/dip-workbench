@@ -18,6 +18,7 @@ _CLIP = f"{_HF}/Xenova/clip-vit-base-patch32/resolve/6b7c523703ae26e39be4b037749
 _TEXT = (f"{_HF}/sentence-transformers/clip-ViT-B-32-multilingual-v1/resolve/"
          "58edf8cada9e398793dca955574a48cbb7f18be2")
 _TAGS = f"{_HF}/anakhiu/ram-plus-onnx-int8/resolve/f5226bd4d7667a08fe475b95dcf0be66c86aa4fb"
+_UPSCALE = f"{_HF}/julienkay/Real-ESRGAN-onnx/resolve/1ce5efdac214aba21df96f678ccbb8f823c4ab56"
 _GEO = "https://download.geonames.org/export/dump"
 
 
@@ -77,6 +78,12 @@ BUNDLES = {
                "44836da6724dcbdd7446632599c190426af96bd47d4457d47d876b019e10f8bd"),
          Asset("tags_names.txt", f"{_TAGS}/ram_tag_list.txt", 41904, "5d96d2f7225527480ad773aaac76b6e5c08a18adf6eae9ca7d2ab923d5e7bd8b"),
          Asset("tags_limits.txt", f"{_TAGS}/ram_tag_list_threshold.txt", 22016, "b6f81d0de1bc7f9c251af512c413eae976c77dbfbadf700d4e3d90510f4c6447")),
+    ),
+    "upscale": Bundle(
+        "upscale", tr("Vergrößern mit KI"), "huggingface.co/julienkay/Real-ESRGAN-onnx (Real-ESRGAN x4plus)",
+        "BSD-3-Clause",
+        (Asset("upscale_x4.onnx", f"{_UPSCALE}/onnx/RealESRGAN_x4plus.onnx", 33732421,
+               "249541812cd304f157c230e5019e2710c3ae91204e7f5bb292cd792b4a44cd0d"),),
     ),
     "geo": Bundle(
         "geo", tr("Ortsnamen zu GPS-Koordinaten"), "download.geonames.org", "GeoNames, CC BY 4.0",

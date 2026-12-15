@@ -335,3 +335,69 @@ def group_duplicates(hashes: list[bytes], max_distance: int = 10,
     for i in range(len(hashes)):
         groups.setdefault(root(i), []).append(i)
     return [g for g in groups.values() if len(g) > 1]
+
+
+# --- Vergrößern ----------------------------------------------------------------
+
+UPSCALE_MODEL = "upscale_x4.onnx"
+UPSCALE_LIMIT = 50_000_000  # größtes Ergebnis in Pixeln: mehr dauert lange und braucht viel Speicher
+_TILE, _OVERLAP = 192, 16  # Kacheln halten den Speicher klein, die Überlappung verhindert Nähte
+_upscalers: dict[Path, ort.InferenceSession] = {}
+_upscalers_lock = threading.Lock()
+
+
+def upscale_factor(size: tuple[int, int], factor: float) -> float:
+    """Gewünschter Faktor, so weit verkleinert, dass das Ergebnis unter `UPSCALE_LIMIT` bleibt."""
+    return min(factor, (UPSCALE_LIMIT / (size[0] * size[1])) ** 0.5)
+
+
+def _upscale_session(model: Path) -> ort.InferenceSession:
+    """Auf dem Mac über CoreML (Grafik und Neural Engine), etwa viermal so schnell wie der Prozessor allein."""
+    with _upscalers_lock:
+        if model not in _upscalers:
+            options = ort.SessionOptions()
+            options.log_severity_level = 3
+            try:
+                _upscalers[model] = ort.InferenceSession(str(model), options, providers=[
+                    ("CoreMLExecutionProvider", {"MLComputeUnits": "ALL", "ModelFormat": "MLProgram"}),
+                    "CPUExecutionProvider"])
+            except Exception:  # CoreML fehlt oder kann das Modell nicht
+                _upscalers[model] = _session(model)
+        return _upscalers[model]
+
+
+def upscale(im: Image.Image, factor: float, model: Path,
+            cancelled: Callable[[], bool] = lambda: False) -> Image.Image:
+    """Mit Real-ESRGAN vergrößern. Das Modell rechnet immer vierfach, kleinere Faktoren werden danach verkleinert.
+
+    Transparenz wird nur gewöhnlich vergrößert. Liefert das Bild unverändert, wenn es schon zu groß ist.
+    """
+    factor = upscale_factor(im.size, factor)
+    if factor < 1.05:
+        return im
+    session = _upscale_session(model)
+    name = session.get_inputs()[0].name
+    rgb = np.asarray(im.convert("RGB"), dtype=np.float32) / 255
+    height, width = rgb.shape[:2]
+    # Alle Kacheln gleich groß: CoreML übersetzt das Modell sonst für jede neue Größe noch einmal
+    rows, columns = -(-height // _TILE), -(-width // _TILE)
+    padded = np.pad(rgb, ((_OVERLAP, rows * _TILE - height + _OVERLAP), (_OVERLAP, columns * _TILE - width + _OVERLAP),
+                          (0, 0)), mode="reflect" if min(height, width) > _OVERLAP else "edge")
+    out = np.empty((rows * _TILE * 4, columns * _TILE * 4, 3), np.uint8)
+    edge, inner = _OVERLAP * 4, _TILE * 4
+    for row in range(rows):
+        for column in range(columns):
+            if cancelled():
+                raise InterruptedError
+            y, x = row * _TILE, column * _TILE
+            tile = np.ascontiguousarray(padded[y:y + _TILE + 2 * _OVERLAP, x:x + _TILE + 2 * _OVERLAP]
+                                        .transpose(2, 0, 1)[None])
+            result = session.run(None, {name: tile})[0][0].transpose(1, 2, 0)[edge:edge + inner, edge:edge + inner]
+            out[y * 4:y * 4 + inner, x * 4:x * 4 + inner] = (np.clip(result, 0, 1) * 255 + 0.5).astype(np.uint8)
+    big = Image.fromarray(out[:height * 4, :width * 4])
+    size = (round(width * factor), round(height * factor))
+    if big.size != size:
+        big = big.resize(size, Image.Resampling.LANCZOS)
+    if im.mode == "RGBA":
+        big.putalpha(im.getchannel("A").resize(size, Image.Resampling.LANCZOS))
+    return big

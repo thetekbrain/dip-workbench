@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
                                QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
                                QProgressBar, QPushButton, QSizePolicy, QSlider, QSpinBox, QVBoxLayout, QWidget)
 
-from .. import batch, formats
+from .. import batch, formats, ml
 from ..catalog import Catalog
 from ..i18n import tr
 from .common import Tasks, to_qimage
@@ -190,8 +190,10 @@ class ExportDialog(QDialog):
     _progress = Signal(int, int, str)
 
     def __init__(self, tasks: Tasks, settings, parent=None, paths: list[str] = (),
-                 catalog: Catalog | None = None, chosen: tuple[int, ...] = ()):
+                 catalog: Catalog | None = None, chosen: tuple[int, ...] = (), model_dir: Path | None = None):
         super().__init__(parent)
+        model = model_dir / ml.UPSCALE_MODEL if model_dir else None
+        self._upscale_model = model if model and model.is_file() else None
         self.setWindowTitle(tr("Alben exportieren") if catalog else tr("{n} Dateien exportieren", n=len(paths)))
         self._tasks, self._settings = tasks, settings
         self._cancel = threading.Event()
@@ -260,6 +262,16 @@ class ExportDialog(QDialog):
         self._sharpen.setCurrentIndex(max(0, self._sharpen.findData(settings.value("batch/sharpen", ""))))
         self._sharpen.setToolTip(tr("Verkleinern macht Kanten weich. Leichtes Nachschärfen danach gleicht das für "
                                     "Bildschirme aus."))
+        self._upscale = QComboBox()
+        for factor, text in ((1, tr("Nicht vergrößern")), (2, tr("KI: 2× größer")), (4, tr("KI: 4× größer"))):
+            self._upscale.addItem(text, factor)
+        self._upscale.setAccessibleName(tr("Vergrößern mit KI"))
+        self._upscale.setToolTip(
+            tr("Vergrößert vor dem Anpassen der Größe mit Real-ESRGAN, etwa für kleine Ausschnitte oder alte "
+               "Handyfotos. Die KI ergänzt dabei Details, die so nicht im Foto waren. Ergebnis höchstens 50 Megapixel.")
+            if self._upscale_model else
+            tr("Dafür fehlt noch das Modell. Du lädst es im Menü Datei unter „KI-Modelle und Ortsdaten …“."))
+        self._upscale.setEnabled(self._upscale_model is not None)
         self._limit = QCheckBox(tr("Höchstens"))
         self._limit.setToolTip(tr("DIP Workbench senkt dafür die Qualität. Reicht das nicht, wird das Bild kleiner."))
         self._limit_size = QDoubleSpinBox(minimum=0.1, maximum=500, value=2, decimals=1, singleStep=0.5, suffix=" MB")
@@ -276,7 +288,8 @@ class ExportDialog(QDialog):
         form = _form()
         form.addRow(tr("Vorlage"), self._template)
         form.addRow(tr("Zielordner"), self._row((self._folder, 1), choose))
-        form.addRow(tr("Format"), self._format)
+        # Vergrößern steht hier, weil die Zeile Größe voll ist und das Fenster unter 720 hoch bleiben muss
+        form.addRow(tr("Format"), self._row(self._format, None, self._upscale))
         # Nachschärfen steht hier und nicht in einer eigenen Zeile: Das Fenster muss unter 720 hoch bleiben
         form.addRow(tr("Qualität"), self._row((self._slider, 1), self._quality, self._sharpen))
         form.addRow(tr("Größe"), self._row(self._resize, *(w for group in self._sizes.values() for w in group), None))
@@ -345,7 +358,7 @@ class ExportDialog(QDialog):
         for signal in (self._format.currentIndexChanged, self._resize.currentIndexChanged,
                        self._limit.toggled, self._metadata.toggled, self._gps.toggled, self._mark.toggled):
             signal.connect(self._update_enabled)
-        for signal in (self._sharpen.currentIndexChanged, self._quality.valueChanged, self._limit_size.valueChanged, self._edge.valueChanged,
+        for signal in (self._upscale.currentIndexChanged, self._sharpen.currentIndexChanged, self._quality.valueChanged, self._limit_size.valueChanged, self._edge.valueChanged,
                        self._width.valueChanged, self._height.valueChanged, self._percent.valueChanged,
                        self._megapixels.valueChanged, self._mark_text.textChanged,
                        self._mark_position.currentIndexChanged, self._mark_opacity.valueChanged,
@@ -519,7 +532,7 @@ class ExportDialog(QDialog):
         def work():
             if options.format == batch.ORIGINAL:
                 return os.path.getsize(path), image.size if image else None
-            data, size = batch.render(image, path, options)
+            data, size = batch.render(image, path, options, preview=True)
             return len(data), size
 
         def finish(text):
@@ -605,6 +618,7 @@ class ExportDialog(QDialog):
             for widget in widgets:
                 widget.setVisible(key == self._resize.currentData())
                 widget.setEnabled(not original)
+        self._upscale.setEnabled(not original and self._upscale_model is not None)
         for widget in (self._pages, self._camera, self._mark, self._sharpen):
             widget.setEnabled(not original)
         self._metadata.setEnabled(not original and chosen != "PDF")
@@ -643,6 +657,8 @@ class ExportDialog(QDialog):
                                                   self._ratio.currentData() == "template") else None,
             pattern=self._pattern.text(), all_pages=self._pages.isChecked(),
             camera_image=self._camera.isChecked(), sharpen=self._sharpen.currentData(),
+            upscale=self._upscale.currentData() if self._upscale.isEnabled() else 1,
+            upscale_model=self._upscale_model,
             keep_metadata=self._metadata.isChecked(), keep_gps=self._gps.isChecked(),
             watermark=self._mark_text.text() if self._mark.isChecked() else "",
             watermark_position=self._mark_position.currentData(),

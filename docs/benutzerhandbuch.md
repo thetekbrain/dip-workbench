@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.12.1. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.13.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -74,13 +74,14 @@ Im Hintergrund legt DIP Workbench einen **Katalog** an. Das ist eine Datenbank f
 
 ### KI-Modelle und Ortsdaten laden
 
-DIP Workbench funktioniert ohne Zusatzdaten. Nur diese vier Funktionen brauchen einen einmaligen Download:
+DIP Workbench funktioniert ohne Zusatzdaten. Nur diese fünf Funktionen brauchen einen einmaligen Download:
 
 | Auswahl im Fenster | Wofür | Größe |
 |---|---|---|
 | Gesichtserkennung | Personen finden | 191 MB |
 | Suche nach Bildinhalten | Suchen mit Worten wie „Hund am Strand“, ähnliche Bilder finden | 491 MB |
 | Schlagwörter vorschlagen | Passende Schlagwörter für Fotos und Videos vorschlagen | 873 MB |
+| Vergrößern mit KI | Fotos beim [Export](#mit-ki-vergrößern) vergrößern | 34 MB |
 | Ortsnamen zu GPS-Koordinaten | Länder und Orte in der Bibliothek | 13 MB |
 
 1. Wähle im Menü **Datei → KI-Modelle und Ortsdaten …**.
@@ -614,9 +615,10 @@ Beim Export entstehen neue Dateien. Die Originale bleiben unverändert und vorha
 3. Stelle ein, was du brauchst:
    - **Vorlage**: fertige Einstellungen für Instagram und Facebook, siehe [Vorlagen für Instagram und Facebook](#vorlagen-für-instagram-und-facebook). Sonst bleibt es bei **Eigene Einstellungen**.
    - **Format**: JPEG, PNG, WebP, AVIF, HEIC, TIFF oder PDF. **Original unverändert** kopiert die Dateien, wie sie sind. Dann gelten nur noch Zielordner und Dateiname.
+   - **Vergrößern mit KI**: Rechts neben dem Format wählst du **Nicht vergrößern**, **KI: 2× größer** oder **KI: 4× größer**, siehe [Mit KI vergrößern](#mit-ki-vergrößern).
    - **Qualität**: von 1 bis 100, nicht bei PNG und TIFF.
    - **Nachschärfen**: Rechts neben der Qualität wählst du **Nicht nachschärfen**, **Schwach nachschärfen**, **Normal nachschärfen** oder **Stark nachschärfen**. DIP Workbench schärft nach dem Verkleinern, denn kleinere Bilder wirken am Bildschirm sonst weich. Das gilt für alle Formate außer **Original unverändert**. Transparente Bereiche bleiben, wie sie sind. Deine Wahl merkt sich DIP Workbench wie die Qualität.
-   - **Größe**: **Originalgröße** oder kleiner, nach **Lange Kante**, **Breite × Höhe**, **Prozent** oder **Megapixel**. Das Seitenverhältnis bleibt. Kleine Bilder werden nicht vergrößert.
+   - **Größe**: **Originalgröße** oder kleiner, nach **Lange Kante**, **Breite × Höhe**, **Prozent** oder **Megapixel**. Das Seitenverhältnis bleibt. Kleine Bilder werden nicht vergrößert, außer du wählst [Vergrößern mit KI](#mit-ki-vergrößern).
    - **Dateigröße**: Mit dem Häkchen **Höchstens** legst du fest, wie viele MB eine Datei haben darf. DIP Workbench senkt dafür die Qualität. Reicht das nicht, wird das Bild kleiner. Bei PNG und TIFF geht das nicht.
    - **Dateiname**: dieselben Platzhalter wie beim [Umbenennen](#dateien-umbenennen). Unter dem Feld stehen die wichtigsten. Alle siehst du, wenn du mit der Maus auf das Feld zeigst.
    - **Übernehmen**: **EXIF-Angaben** und **GPS-Koordinaten**, siehe [Aufnahmeort und andere Angaben](#aufnahmeort-und-andere-angaben).
@@ -653,7 +655,7 @@ Eine Vorlage stellt alles passend ein: JPEG mit Qualität 85, **Normal nachschä
 Gut zu wissen:
 
 - Bei mehreren Fotos und ganzen Alben schneidet DIP Workbench aus der Mitte zu, wenn das Seitenverhältnis nicht passt. Möchtest du den Ausschnitt selbst bestimmen, exportiere die Fotos einzeln.
-- Kleinere Fotos werden nicht vergrößert.
+- Kleinere Fotos werden nicht vergrößert. Möchtest du sie größer haben, wähle zusätzlich [Vergrößern mit KI](#mit-ki-vergrößern). Die Vorlage stellt das nicht von selbst ein.
 - **Videos werden auch mit einer Vorlage unverändert kopiert, samt Aufnahmeort.** Sind nur Videos ausgewählt, gibt es keine Vorlagen.
 - Mit **Eigene Einstellungen** gelten wieder Format, Qualität und Nachschärfen deines letzten Exports ohne Vorlage, dazu Originalgröße ohne Zuschnitt. **EXIF-Angaben** und **GPS-Koordinaten** sind dann wieder angehakt.
 - Die Maße sind vom Stand 15.12.2026, die Anbieter können sie ändern. Die Werte für Instagram und das Titelbild stammen von den Hilfeseiten der Anbieter. Für Facebook-Beiträge gibt es keine amtliche Angabe, dort sind es übliche Empfehlungen.
@@ -667,6 +669,25 @@ Hast du genau ein Bild ausgewählt, zeigt das Fenster links eine Vorschau. Darun
 3. Verschiebe den Ausschnitt mit der Maus. Nach einem Klick darauf geht das auch mit den Pfeiltasten.
 
 **Hoch/Quer** wechselt zwischen Hochformat und Querformat. Mit einer [Vorlage](#vorlagen-für-instagram-und-facebook) steht hier **Wie die Vorlage**, wenn das Foto zugeschnitten werden muss. Der Zuschnitt gilt nur für die exportierte Datei. Bei **Original unverändert** ist er nicht möglich.
+
+### Mit KI vergrößern
+
+Kleine Ausschnitte und alte Handyfotos lassen sich mit KI vergrößern, zum Beispiel damit sie mit einer [Vorlage](#vorlagen-für-instagram-und-facebook) die vollen 1080 Pixel Breite erreichen. Dafür brauchst du einmalig das Paket „Vergrößern mit KI“, siehe [KI-Modelle und Ortsdaten laden](#ki-modelle-und-ortsdaten-laden). Fehlt es, ist die Auswahl ausgegraut. Zeigst du mit der Maus darauf, steht dort, wo du es lädst.
+
+1. Wähle im Exportfenster rechts neben **Format** die Einstellung **KI: 2× größer** oder **KI: 4× größer**.
+2. Stelle unter **Größe** ein, wie groß das Bild am Ende sein soll. Bei **Originalgröße** bleibt es bei der doppelten oder vierfachen Größe.
+3. Klicke auf **Exportieren**.
+
+DIP Workbench geht in dieser Reihenfolge vor: zuschneiden, mit KI vergrößern, auf die eingestellte **Größe** bringen, nachschärfen. Das Modell heißt Real-ESRGAN und rechnet auf deinem Mac.
+
+Gut zu wissen:
+
+- **Die KI ergänzt Details, die nicht im Foto waren.** Gesichter und Schrift können danach seltsam aussehen. Sieh dir das Ergebnis an, bevor du es weitergibst.
+- Das braucht Zeit. Auf einem Mac mit Apple-Chip dauert ein Foto mit 0,75 Megapixeln bei **KI: 2× größer** etwa 9 Sekunden, eines mit 3 Megapixeln etwa eine halbe Minute. Größere Fotos und **KI: 4× größer** dauern entsprechend länger.
+- Die ungefähre Dateigröße unter der Vorschau rechnet ohne KI, damit sie sofort erscheint. Mit KI vergrößert wird erst beim Export.
+- Das Ergebnis hat höchstens 50 Megapixel. Größere Fotos vergrößert DIP Workbench nur so weit, wie es passt, oder gar nicht.
+- Die Einstellung gilt nur für dieses Fenster. Beim nächsten Export steht wieder **Nicht vergrößern** da. Bei **Original unverändert** ist sie ausgegraut.
+- Videos vergrößert DIP Workbench nicht, sie werden weiter unverändert kopiert.
 
 ### Ganze Alben exportieren
 
@@ -886,7 +907,7 @@ Der Katalog und die Einstellungen liegen im Ordner `~/Library/Application Suppor
 
 ### Was auf deinem Mac bleibt
 
-Deine Fotos und Videos, alle Angaben im Katalog, die Gesichtserkennung, die Vorschläge für Schlagwörter und die Suche nach Bildinhalten. DIP Workbench hat kein Benutzerkonto und lädt keine Bilder hoch.
+Deine Fotos und Videos, alle Angaben im Katalog, die Gesichtserkennung, die Vorschläge für Schlagwörter, die Suche nach Bildinhalten und das Vergrößern mit KI. DIP Workbench hat kein Benutzerkonto und lädt keine Bilder hoch.
 
 Der Katalog enthält Namen und Merkmale der erkannten Gesichter. Er ist nicht verschlüsselt. Wer deinen Benutzerordner lesen kann, kann auch den Katalog lesen. Dasselbe gilt für jede [Sicherung des Katalogs](#katalog-sichern): Wer die Datei hat, kann Namen und Gesichtsmerkmale lesen.
 

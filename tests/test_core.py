@@ -420,3 +420,41 @@ def test_sharpening_after_resize():
     assert edged.getpixel((10, 50)) == plain.getpixel((10, 50))  # flache Fläche bleibt
     clear = Image.new("RGBA", (40, 40), (200, 0, 0, 0))
     assert batch.sharpen(clear, *batch.SHARPEN["normal"]).getchannel("A").getextrema() == (0, 0)
+
+
+class _FourTimes:
+    """Ersatz für Real-ESRGAN: vergrößert jedes Pixel genau vierfach."""
+    calls = 0
+
+    def get_inputs(self):
+        return [type("Input", (), {"name": "input"})()]
+
+    def run(self, _, feeds):
+        _FourTimes.calls += 1
+        return [feeds["input"].repeat(4, axis=2).repeat(4, axis=3)]
+
+
+def test_upscale_in_tiles_without_seams(tmp_path, monkeypatch):
+    monkeypatch.setattr(ml, "_upscale_session", lambda path: _FourTimes())
+    model = tmp_path / "upscale_x4.onnx"
+    rng = np.random.default_rng(3)
+    im = Image.fromarray(rng.integers(0, 256, (250, 410, 3), dtype=np.uint8))  # mehrere Kacheln mit Rest
+    big = ml.upscale(im, 4, model)
+    assert big.size == (1640, 1000) and _FourTimes.calls == 6
+    assert np.array_equal(np.asarray(big), np.asarray(im.resize((1640, 1000), Image.Resampling.NEAREST)))
+    clear = Image.new("RGBA", (40, 30), (10, 20, 30, 0))
+    half = ml.upscale(clear, 2, model)
+    assert half.size == (80, 60) and half.mode == "RGBA" and half.getchannel("A").getextrema() == (0, 0)
+    huge = Image.new("RGB", (8000, 7000))
+    assert ml.upscale(huge, 4, model) is huge  # schon über dem Limit: unverändert
+
+
+def test_export_upscales_before_resize(tmp_path, monkeypatch):
+    monkeypatch.setattr(ml, "_upscale_session", lambda path: _FourTimes())
+    im = Image.new("RGB", (200, 100), "red")
+    options = batch.Options(tmp_path, format="PNG", upscale=4, upscale_model=tmp_path / "m.onnx", max_edge=600)
+    _FourTimes.calls = 0
+    assert batch.render(im, "x.jpg", options)[1] == (600, 300) and _FourTimes.calls
+    _FourTimes.calls = 0
+    assert batch.render(im, "x.jpg", options, preview=True)[1] == (600, 300) and not _FourTimes.calls
+    assert batch.render(im, "x.jpg", batch.Options(tmp_path, format="PNG", upscale=4))[1] == (200, 100)

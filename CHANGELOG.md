@@ -3,6 +3,27 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.13.0 (15.12.2026)
+
+### Neu
+
+- **Vergrößern mit KI beim Export:** Rechts neben „Format“ wählst du „KI: 2× größer“ oder „KI: 4× größer“. Das hilft bei
+  kleinen Ausschnitten und alten Handyfotos, etwa wenn sie mit einer Instagram-Vorlage auf 1080 Pixel sollen.
+  DIP Workbench schneidet zuerst zu, vergrößert dann mit KI, bringt das Bild auf die gewählte Größe und schärft zuletzt
+  nach.
+- **Neues Paket „Vergrößern mit KI“:** Du lädst es unter Datei → KI-Modelle und Ortsdaten … (34 MB). Ohne das Paket ist
+  die Auswahl im Exportfenster ausgegraut.
+
+**Gut zu wissen**
+
+- Die KI erfindet Details, die nicht im Foto waren. Gesichter und Schrift können danach seltsam aussehen, sieh dir das
+  Ergebnis an.
+- Das dauert: Auf einem Mac mit Apple-Chip braucht ein Foto mit 3 Megapixeln bei doppelter Größe etwa eine halbe
+  Minute, größere entsprechend länger. Die geschätzte Dateigröße im Fenster rechnet ohne KI, vergrößert wird erst beim
+  Export.
+- Das Ergebnis hat höchstens 50 Megapixel. Große Fotos vergrößert die App nur so weit, wie es passt, oder gar nicht.
+- Videos werden weiter unverändert kopiert. Deine Originale bleiben wie immer unberührt.
+
 ## 0.12.1 (15.12.2026)
 
 ### Behoben
