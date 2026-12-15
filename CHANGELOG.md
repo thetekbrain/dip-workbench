@@ -3,6 +3,21 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.13.1 (15.12.2026)
+
+### Geändert
+
+- **KI-Modelle und Ortsdaten:** Im Fenster unter Datei → KI-Modelle und Ortsdaten … ist anfangs nichts mehr angehakt.
+  Hake an, was du brauchst. „Herunterladen“ lässt sich erst klicken, wenn mindestens ein Paket angehakt ist. So lädst
+  du keine Modelle, die du nicht willst.
+- **Vergrößern mit KI wird gemerkt:** Exportierst du ohne Vorlage, steht beim nächsten Mal wieder die zuletzt gewählte
+  Einstellung da, wie bei Qualität und Nachschärfen. Bisher stand jedes Mal „Nicht vergrößern“ da.
+
+**Gut zu wissen**
+
+- Ohne das Paket „Vergrößern mit KI“ bleibt die Auswahl im Exportfenster ausgegraut. Deine frühere Wahl geht dabei
+  nicht verloren.
+
 ## 0.13.0 (15.12.2026)
 
 ### Neu

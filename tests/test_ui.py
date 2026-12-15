@@ -1517,3 +1517,31 @@ def test_status_bar_fits_stop_button(window):
     window._set_appearance("system")
     window._progress.hide()
     window._stop_button.hide()
+
+
+def test_download_dialog_starts_without_ticks(window, tmp_path):
+    from dip_workbench.ui.dialogs import DownloadDialog
+    dialog = DownloadDialog(tmp_path / "modelle", window.tasks, window)
+    checks = [check for check, _ in dialog._rows.values()]
+    assert checks and not any(c.isChecked() for c in checks) and not dialog._start.isEnabled()
+    dialog._rows["upscale"][0].setChecked(True)
+    assert dialog._start.isEnabled()
+
+
+def test_export_remembers_upscaling(window, folder, tmp_path, monkeypatch):
+    from dip_workbench import batch
+    monkeypatch.setattr(batch, "export", lambda *a, **k: ([], []))
+    monkeypatch.setattr(QMessageBox, "exec", lambda self: 0)
+    models = tmp_path / "modelle"
+    models.mkdir()
+    (models / "upscale_x4.onnx").write_bytes(b"x")
+    path = str(folder / "Bild 5.jpg")
+    dialog = ExportDialog(window.tasks, window.settings, paths=[path], model_dir=models)
+    dialog._upscale.setCurrentIndex(dialog._upscale.findData(2))
+    dialog._folder.setText(str(tmp_path / "ziel"))
+    dialog._run()
+    wait_for(lambda: not dialog._running)
+    again = ExportDialog(window.tasks, window.settings, paths=[path], model_dir=models)
+    assert again.options().upscale == 2
+    without = ExportDialog(window.tasks, window.settings, paths=[path], model_dir=tmp_path / "leer")
+    assert without.options().upscale == 1 and not without._upscale.isEnabled()

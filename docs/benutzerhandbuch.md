@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.13.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.13.1. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -85,15 +85,15 @@ DIP Workbench funktioniert ohne Zusatzdaten. Nur diese fünf Funktionen brauchen
 | Ortsnamen zu GPS-Koordinaten | Länder und Orte in der Bibliothek | 13 MB |
 
 1. Wähle im Menü **Datei → KI-Modelle und Ortsdaten …**.
-2. Entferne das Häkchen bei allem, was du nicht brauchst. Anfangs ist alles angekreuzt.
-3. Klicke auf **Herunterladen** und lass das Fenster offen, bis neben den Einträgen „vorhanden“ steht.
+2. Hake an, was du brauchst. Anfangs ist nichts angehakt. Schon geladene Pakete sind ausgegraut und mit „vorhanden“ markiert.
+3. Klicke auf **Herunterladen**. Der Knopf lässt sich erst klicken, wenn du mindestens ein Paket angehakt hast. und lass das Fenster offen, bis neben den Einträgen „vorhanden“ steht.
 4. Klicke auf **Schließen**.
 
 Schließt du das Fenster vorher, bricht der Download ab. Fertig geladene Dateien bleiben erhalten.
 
 Danach untersucht DIP Workbench die Ordner deiner Bibliothek. Hast du noch keine, lies [Ordner zur Bibliothek hinzufügen](#ordner-zur-bibliothek-hinzufügen).
 
-Die Gesichtserkennung verwendet Modelle von InsightFace. Sie sind nur für nicht-kommerzielle Nutzung freigegeben. Setzt du DIP Workbench beruflich ein, entferne das Häkchen bei **Gesichtserkennung**.
+Die Gesichtserkennung verwendet Modelle von InsightFace. Sie sind nur für nicht-kommerzielle Nutzung freigegeben. Setzt du DIP Workbench beruflich ein, hake **Gesichtserkennung** nicht an.
 
 ## Das Fenster im Überblick
 
@@ -318,7 +318,7 @@ DIP Workbench kann erkennen, was auf deinen Fotos und in deinen Videos zu sehen 
 ### Vorschläge einschalten
 
 1. Wähle **Datei → KI-Modelle und Ortsdaten …**.
-2. Lass das Häkchen bei **Schlagwörter vorschlagen** stehen und klicke auf **Herunterladen**. Das Paket ist 873 MB groß.
+2. Hake **Schlagwörter vorschlagen** an und klicke auf **Herunterladen**. Das Paket ist 873 MB groß.
 3. Klicke auf **Schließen**, sobald „vorhanden“ daneben steht.
 
 Danach wertet DIP Workbench deine Bibliothek im Hintergrund aus. Bei großen Bibliotheken dauert das beim ersten Mal: Gemessen wurden gut 1,5 Minuten für 265 Dateien auf einem Mac mit M5 Pro. Unten rechts siehst du den Fortschritt. Du kannst weiterarbeiten oder mit **Anhalten** unterbrechen. Beim nächsten Start macht DIP Workbench dort weiter. Später wertet es nur noch neue und geänderte Dateien aus.
@@ -686,7 +686,7 @@ Gut zu wissen:
 - Das braucht Zeit. Auf einem Mac mit Apple-Chip dauert ein Foto mit 0,75 Megapixeln bei **KI: 2× größer** etwa 9 Sekunden, eines mit 3 Megapixeln etwa eine halbe Minute. Größere Fotos und **KI: 4× größer** dauern entsprechend länger.
 - Die ungefähre Dateigröße unter der Vorschau rechnet ohne KI, damit sie sofort erscheint. Mit KI vergrößert wird erst beim Export.
 - Das Ergebnis hat höchstens 50 Megapixel. Größere Fotos vergrößert DIP Workbench nur so weit, wie es passt, oder gar nicht.
-- Die Einstellung gilt nur für dieses Fenster. Beim nächsten Export steht wieder **Nicht vergrößern** da. Bei **Original unverändert** ist sie ausgegraut.
+- Deine Wahl merkt sich DIP Workbench wie Qualität und Nachschärfen, wenn du ohne Vorlage exportierst. Bei **Original unverändert** und ohne das Paket ist die Auswahl ausgegraut.
 - Videos vergrößert DIP Workbench nicht, sie werden weiter unverändert kopiert.
 
 ### Ganze Alben exportieren

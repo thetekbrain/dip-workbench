@@ -272,6 +272,8 @@ class ExportDialog(QDialog):
             if self._upscale_model else
             tr("Dafür fehlt noch das Modell. Du lädst es im Menü Datei unter „KI-Modelle und Ortsdaten …“."))
         self._upscale.setEnabled(self._upscale_model is not None)
+        if self._upscale_model:
+            self._upscale.setCurrentIndex(max(0, self._upscale.findData(int(settings.value("batch/upscale", 1)))))
         self._limit = QCheckBox(tr("Höchstens"))
         self._limit.setToolTip(tr("DIP Workbench senkt dafür die Qualität. Reicht das nicht, wird das Bild kleiner."))
         self._limit_size = QDoubleSpinBox(minimum=0.1, maximum=500, value=2, decimals=1, singleStep=0.5, suffix=" MB")
@@ -683,6 +685,8 @@ class ExportDialog(QDialog):
         if not self._template.currentData():  # die Werte einer Vorlage sollen nicht die eigenen ersetzen
             self._settings.setValue("batch/quality", options.quality)
             self._settings.setValue("batch/sharpen", options.sharpen)
+            if self._upscale.isEnabled():  # ohne Modell die frühere Wahl nicht überschreiben
+                self._settings.setValue("batch/upscale", options.upscale)
             if self._format.isEnabled():
                 self._settings.setValue("batch/format", options.format)
         self._running = True

@@ -43,7 +43,7 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 
    ```bash
    cd ~/Downloads
-   shasum -a 256 -c DIP-Workbench-0.13.0.dmg.sha256
+   shasum -a 256 -c DIP-Workbench-0.13.1.dmg.sha256
    ```
 
 3. Steht hinter dem Dateinamen **OK**, stimmt die Datei. Steht dort **FAILED**, öffne sie nicht und lade sie neu.
@@ -72,12 +72,12 @@ Mit der Leertaste öffnest du ein Bild, mit 0 bis 5 bewertest du es. Alle Tasten
 ## Zusatzdaten
 
 Gesichtserkennung, Suche nach Bildinhalten, vorgeschlagene Schlagwörter, Vergrößern mit KI und Ortsnamen brauchen
-einen einmaligen Download von zusammen etwa 1,6 GB. Jedes Paket lässt sich
-[einzeln abwählen](docs/benutzerhandbuch.md#ki-modelle-und-ortsdaten-laden), alles andere geht ohne. Ausgewertet wird auf
+einen einmaligen Download von zusammen etwa 1,6 GB. Du wählst jedes Paket
+[einzeln aus](docs/benutzerhandbuch.md#ki-modelle-und-ortsdaten-laden), anfangs ist keines angehakt. Alles andere geht ohne. Ausgewertet wird auf
 deinem Mac.
 
 **Die Gesichtsmodelle von InsightFace sind nur für nicht-kommerzielle Nutzung freigegeben.** Setzt du DIP Workbench
-beruflich ein, wähle das Paket „Gesichtserkennung“ ab.
+beruflich ein, lass das Paket „Gesichtserkennung“ weg.
 
 ## Wo deine Daten liegen
 
