@@ -359,7 +359,8 @@ Verteilt wird nur über GitHub, kein App Store (vom Benutzer am 15.12.2026 entsc
       Benutzerkonto testen
 - [x] Auf GitHub hochladen, Tests dort automatisch laufen lassen, Version mit der App anlegen: github.com/thetekbrain/dip-workbench,
       Release v0.11.0 am 15.12.2026 (0.11.0)
-- [ ] Zweiten Spiegel auf Codeberg einrichten. Offen: unter welchem Konto (das vorhandene zeigt den echten Namen)
+- [ ] Zweiten Spiegel einrichten. Codeberg scheidet aus: Seine Nutzungsbedingungen verbieten seit 2026 Projekte, die
+      überwiegend mit KI-Werkzeugen wie Claude geschrieben sind (§ 2 Abs. 1 Nr. 7, geprüft am 15.12.2026). Offen: anderer Ort
 
 ## Windows und Linux bauen und testen
 
