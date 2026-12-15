@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.15.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.15.1. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -709,7 +709,7 @@ DIP Workbench kann die exportierten Dateien gleich zu einem Speicher im Internet
 
 1. Öffne das Exportfenster wie oben und stelle Format, Größe und alles Weitere ein. Auch Vorlagen, Zuschnitt, Nachschärfen und Vergrößern mit KI gelten.
 2. Klicke neben dem **Zielordner** auf **Wählen …** und wähle **Hochladen nach** mit dem Namen deines Ziels. Mit **Ordner auf dem Mac …** wählst du wie bisher einen Ordner. Ganz unten im Menü öffnet **Ziele zum Hochladen …** das Fenster zum Einrichten.
-3. Im Feld steht jetzt das Ziel mit einem Ordner, etwa `pcloud:DIP Workbench`. Der Ordnername ist markiert, du kannst ihn gleich überschreiben, zum Beispiel mit `Fotos/Urlaub`. Du kannst Ziel und Ordner auch selbst eintippen.
+3. Vor dem Feld steht jetzt fest das Ziel, etwa `pcloud:`. Im Feld steht nur der Ordner beim Anbieter, etwa `DIP Workbench`. Er ist markiert, du kannst ihn gleich überschreiben, zum Beispiel mit `Fotos/Urlaub`. Unterordner trennst du mit /, fehlende Ordner legt DIP Workbench an. Lässt du das Feld leer, landen die Dateien in der obersten Ebene beim Anbieter. Ein anderes Ziel oder wieder einen Ordner auf dem Mac wählst du über **Wählen …**.
 4. Klicke auf **Exportieren**.
 
 DIP Workbench exportiert zuerst in einen Zwischenordner auf deinem Mac, lädt dann alles hoch und löscht den Zwischenordner danach wieder. Der Balken zählt erst die Dateien, dann zeigt er zum Beispiel „Hochladen: 12 MB von 30 MB“. **Abbrechen** beendet auch das Hochladen. Dann steht dort „Abgebrochen. Nichts wurde vollständig hochgeladen.“
@@ -719,7 +719,8 @@ Am Ende kannst du auf **Link kopieren** klicken. DIP Workbench holt dann über r
 Gut zu wissen:
 
 - **Wer den Link hat, sieht den ganzen Ordner**, auch Dateien, die schon vorher darin lagen. Nimm zum Teilen einen eigenen Ordner.
-- Für jedes Ziel merkt sich DIP Workbench den zuletzt benutzten Ordner. Beim ersten Mal schlägt es „DIP Workbench“ vor.
+- Für jedes Ziel merkt sich DIP Workbench den zuletzt benutzten Ordner. Beim ersten Mal schlägt es „DIP Workbench“ vor. Beim nächsten Öffnen des Exportfensters steht das zuletzt benutzte Ziel wieder vor dem Feld.
+- Tippst du bei einem Ordner auf dem Mac Ziel und Ordner zusammen ins Feld, etwa `pcloud:Fotos`, teilt DIP Workbench das selbst in Ziel und Ordner auf.
 - Bei [ganzen Alben](#ganze-alben-exportieren) bekommt jedes Album im Zielordner einen Unterordner.
 - Videos werden unverändert hochgeladen, samt Aufnahmeort, siehe [Aufnahmeort und andere Angaben](#aufnahmeort-und-andere-angaben).
 - Am Ziel ersetzt DIP Workbench nichts. Liegt dort schon eine Datei mit demselben Namen, bekommt die neue „(2)“ angehängt, wie bei Ordnern auf dem Mac.

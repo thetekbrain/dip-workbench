@@ -218,10 +218,18 @@ class ExportDialog(QDialog):
 
         standard = Path.home() / "Pictures" / "Export" if catalog else Path(self._paths[0]).parent / "Export"
         self._folder = QLineEdit(settings.value("batch/folder", str(standard)))
-        self._folder.setToolTip(tr("Ein Ordner auf dem Mac oder ein Ziel aus rclone wie pcloud:Fotos. "
-                                   "Dorthin lädt DIP Workbench nach dem Export hoch."))
+        self._folder.editingFinished.connect(self._typed_target)
+        # Gewähltes Ziel aus rclone steht fest vor dem Feld, nur der Ordner darin lässt sich ändern
+        self._remote, self._prefix = "", QLabel()
+        self._prefix.setToolTip(tr("Ziel aus rclone. Ändern kannst du es über „Wählen …“."))
+        self._prefix.hide()
         self._rclone, self._remotes = cloud.find(), []
+        self._standard = str(standard)
         if self._rclone:  # Ziele im Hintergrund abfragen, rclone kann einen Moment brauchen
+            self._folder.setToolTip(tr("Ordner auf dem Mac. Zum Hochladen wählst du unter „Wählen …“ ein Ziel."))
+            saved = self._folder.text()
+            if not saved.startswith(("/", "~")) and (target := cloud.split(saved, [saved.split(":", 1)[0]])):
+                self._set_remote(*target)  # vom letzten Mal; Ordner auf dem Mac stehen immer mit vollem Pfad
             tasks.run(lambda: cloud.remotes(self._rclone), self._found_remotes)
         self._choose = choose = QPushButton(tr("Wählen …"))
         choose.clicked.connect(self._choose_folder)
@@ -298,7 +306,7 @@ class ExportDialog(QDialog):
 
         form = _form()
         form.addRow(tr("Vorlage"), self._template)
-        form.addRow(tr("Zielordner"), self._row((self._folder, 1), choose))
+        form.addRow(tr("Zielordner"), self._row(self._prefix, (self._folder, 1), choose))
         # Vergrößern steht hier, weil die Zeile Größe voll ist und das Fenster unter 720 hoch bleiben muss
         form.addRow(tr("Format"), self._row(self._format, None, self._upscale))
         # Nachschärfen steht hier und nicht in einer eigenen Zeile: Das Fenster muss unter 720 hoch bleiben
@@ -653,10 +661,35 @@ class ExportDialog(QDialog):
     def _found_remotes(self, names: list[str]) -> None:
         if self._open:
             self._remotes = names
+            if self._remote and self._remote not in names:  # inzwischen aus rclone entfernt
+                self._set_remote("", self._standard)
+            self._typed_target()
+
+    def _set_remote(self, name: str, folder: str = "") -> None:
+        """Auf ein Ziel aus rclone umstellen, oder mit "" zurück auf einen Ordner auf dem Mac."""
+        self._remote = name
+        self._prefix.setText(f"{name}:")
+        self._prefix.setVisible(bool(name))
+        self._folder.setPlaceholderText(tr("Ordner bei {name}, leer für die oberste Ebene", name=name) if name
+                                        else "")
+        self._folder.setToolTip(tr("Ordner bei {name}. Gibt es ihn noch nicht, wird er angelegt. Unterordner "
+                                   "trennst du mit /.", name=name) if name
+                                else tr("Ordner auf dem Mac. Zum Hochladen wählst du unter „Wählen …“ ein Ziel."))
+        self._folder.setText(folder)
+
+    def _typed_target(self) -> None:
+        """Eingetipptes „pcloud:Fotos“ in Ziel und Ordner aufteilen, wenn es das Ziel gibt."""
+        if not self._remote and (target := cloud.split(self._folder.text(), self._remotes)):
+            self._set_remote(*target)
 
     def _target(self) -> tuple[str, str] | None:
-        """(Ziel, Ordner), wenn ein rclone-Ziel eingetragen ist."""
-        return cloud.split(self._folder.text(), self._remotes)
+        """(Ziel, Ordner), wenn ein Ziel aus rclone gewählt ist."""
+        self._typed_target()
+        if not self._remote:
+            return None
+        folder = self._folder.text().strip()
+        folder = folder.removeprefix(f"{self._remote}:")  # „pcloud:“ noch einmal eingetippt
+        return self._remote, folder.strip("/")
 
     def _choose_folder(self) -> None:
         if self._rclone:  # mit rclone: Ordner auf dem Mac oder ein Ziel zum Hochladen
@@ -679,15 +712,14 @@ class ExportDialog(QDialog):
             self._remotes = cloud.remotes(self._rclone)
 
     def _choose_local(self) -> None:
-        start = "" if self._target() else self._folder.text()
+        start = "" if self._remote else self._folder.text()
         if folder := QFileDialog.getExistingDirectory(self, tr("Zielordner"), start):
-            self._folder.setText(folder)
+            self._set_remote("", folder)
 
     def _choose_remote(self, name: str) -> None:
-        folder = self._settings.value(f"batch/remote/{name}", "DIP Workbench")
-        self._folder.setText(f"{name}:{folder}")
+        self._set_remote(name, self._settings.value(f"batch/remote/{name}", "DIP Workbench"))
         self._folder.setFocus()
-        self._folder.setSelection(len(name) + 1, len(folder))  # Ordner gleich überschreibbar
+        self._folder.selectAll()  # Ordner gleich überschreibbar
 
     def options(self) -> batch.Options:
         crop, template = self._view.crop if self._single else None, self._template.currentData()
@@ -717,7 +749,8 @@ class ExportDialog(QDialog):
         if not any(paths for _, paths in groups):
             return
         target = self._target()
-        if not target and self._rclone and ":" in self._folder.text() and not self._folder.text().startswith("/"):
+        if not target and self._rclone and ":" in self._folder.text() and not self._folder.text().startswith("/") \
+                and not self._remotes:
             self._remotes = cloud.remotes(self._rclone)  # Abfrage im Hintergrund noch nicht fertig
             target = self._target()
         if not target and not Path(self._folder.text()).expanduser().is_absolute():
@@ -729,7 +762,8 @@ class ExportDialog(QDialog):
         except (ValueError, OSError) as error:
             QMessageBox.warning(self, tr("Dateiname"), str(error))
             return
-        for key, value in (("folder", self._folder.text()), ("watermark", self._mark_text.text())):
+        folder = f"{target[0]}:{target[1]}" if target else self._folder.text()
+        for key, value in (("folder", folder), ("watermark", self._mark_text.text())):
             self._settings.setValue(f"batch/{key}", value)
         if not self._template.currentData():  # die Werte einer Vorlage sollen nicht die eigenen ersetzen
             self._settings.setValue("batch/quality", options.quality)

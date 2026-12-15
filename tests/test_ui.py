@@ -1581,15 +1581,30 @@ def test_export_uploads_with_rclone(window, folder, tmp_path, monkeypatch):
     wait_for(lambda: not dialog._running, 15)
     assert (cloud_dir / "pcloud" / "Schnell").is_dir()
     dialog = ExportDialog(window.tasks, window.settings, paths=[str(folder / "Bild 5.jpg"), str(folder / "Bild 10.jpg")])
+    # Vom letzten Mal: Ziel fest vor dem Feld, im Feld nur der Ordner, schon bevor rclone geantwortet hat
+    assert dialog._remote == "pcloud" and dialog._prefix.text() == "pcloud:" and dialog._folder.text() == "Schnell"
     wait_for(lambda: dialog._remotes == ["pcloud"])
+    assert dialog._remote == "pcloud"
+    dialog._choose_local = lambda: dialog._set_remote("", str(tmp_path))  # statt des Ordnerdialogs
+    dialog._choose_local()
+    assert dialog._prefix.isHidden() and dialog._target() is None
     dialog._choose_remote("pcloud")
-    assert dialog._folder.text() == "pcloud:Schnell"  # zuletzt benutzter Ordner
-    dialog._folder.setText("pcloud:Fotos/Urlaub")
+    assert dialog._folder.text() == "Schnell" and dialog._folder.selectedText() == "Schnell"  # zuletzt benutzt
+    dialog._folder.setText("")
+    assert dialog._target() == ("pcloud", "")  # oberste Ebene
+    dialog._folder.setText("pcloud:Fotos")
+    assert dialog._target() == ("pcloud", "Fotos")  # Ziel versehentlich noch einmal eingetippt
+    dialog._folder.setText("Fotos/Urlaub/")
     dialog._run()
     wait_for(lambda: not dialog._running, 15)
     assert sorted(p.name for p in (cloud_dir / "pcloud" / "Fotos" / "Urlaub").iterdir()) == ["Bild 10.jpg", "Bild 5.jpg"]
     assert not list(scratch.iterdir())  # Zwischenordner aufgeräumt
     assert window.settings.value("batch/remote/pcloud") == "Fotos/Urlaub"
+    window.settings.setValue("batch/folder", "weg:Fotos")  # Ziel inzwischen aus rclone entfernt
+    gone = ExportDialog(window.tasks, window.settings, paths=[str(folder / "Bild 5.jpg")])
+    assert gone._remote == "weg"
+    wait_for(lambda: gone._remotes == ["pcloud"])
+    assert gone._remote == "" and gone._prefix.isHidden() and os.path.isabs(gone._folder.text())
 
 
 def test_remotes_dialog_set_up_check_remove(window, tmp_path, monkeypatch):

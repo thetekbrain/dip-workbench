@@ -57,8 +57,10 @@ TEXTS: dict[str, str | tuple[str, str]] = {
     "Kamera": "Camera",
     "Objektiv": "Lens",
     "Vergrößern mit KI": "AI upscaling",
-    "Ein Ordner auf dem Mac oder ein Ziel aus rclone wie pcloud:Fotos. Dorthin lädt DIP Workbench nach dem Export hoch.":
-        "A folder on this Mac or an rclone remote such as pcloud:Photos. DIP Workbench uploads there after exporting.",
+    "Ziel aus rclone. Ändern kannst du es über „Wählen …“.": "Remote from rclone. Change it with “Choose …”.",
+    "Ordner bei {name}, leer für die oberste Ebene": "Folder on {name}, empty for the top level",
+    "Ordner bei {name}. Gibt es ihn noch nicht, wird er angelegt. Unterordner trennst du mit /.": "Folder on {name}. It is created if it doesn't exist yet. Separate subfolders with /.",
+    "Ordner auf dem Mac. Zum Hochladen wählst du unter „Wählen …“ ein Ziel.": "Folder on this Mac. To upload, choose a remote under “Choose …”.",
     "Ordner auf dem Mac …": "Folder on this Mac …",
     "Hochladen nach {name}": "Upload to {name}",
     "Hochladen: {done} von {total}": "Uploading: {done} of {total}",

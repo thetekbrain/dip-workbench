@@ -3,6 +3,20 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.15.1 (15.12.2026)
+
+### Geändert
+
+- **Ziel und Ordner beim Hochladen getrennt:** Wählst du im Exportfenster unter „Wählen …“ ein Ziel aus rclone, steht
+  es jetzt fest vor dem Feld „Zielordner“, etwa „pcloud:“. Im Feld steht nur noch der Ordner beim Anbieter, so kannst
+  du den Namen des Ziels nicht mehr versehentlich ändern.
+- **Ordner beim Anbieter:** Vorgeschlagen wird „DIP Workbench“ oder der zuletzt benutzte Ordner. Lässt du das Feld
+  leer, landen die Dateien in der obersten Ebene. Unterordner trennst du mit /, fehlende Ordner werden angelegt.
+- **Ziel wechseln:** Ein anderes Ziel oder wieder einen Ordner auf dem Mac wählst du über „Wählen …“.
+- **Eintippen geht weiter:** Tippst du wie bisher etwa „pcloud:Fotos“ ins Feld, teilt DIP Workbench das in Ziel und
+  Ordner auf. Beim nächsten Öffnen steht das zuletzt benutzte Ziel wieder fest vor dem Feld. Hast du es inzwischen
+  aus rclone entfernt, schlägt die App wieder einen Ordner auf dem Mac vor.
+
 ## 0.15.0 (15.12.2026)
 
 ### Neu
