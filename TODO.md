@@ -330,10 +330,10 @@ Verteilt wird nur über GitHub, kein App Store (vom Benutzer am 15.12.2026 entsc
 
 - [x] Lizenz festlegen und als `LICENSE` ablegen: GPL 3.0 oder neuer, vom Benutzer am 14.12.2026 entschieden. Die App
       enthält x264 und x265 (über `av` und `pillow-heif`), die unter der GPL stehen
-- [ ] Lizenzen aller mitgelieferten Teile der App beilegen und unter „Über DIP Workbench“ zugänglich machen. Gebaut, es
-      fehlen noch die Texte von JasPer und libunibreak (Download nur nach Zustimmung)
-- [ ] Quelltexte der GPL- und LGPL-Teile (x264, x265, FFmpeg, libheif, libde265, Qt) zur veröffentlichten Version
-      zugänglich machen, das verlangen ihre Lizenzen
+- [x] Lizenzen aller mitgelieferten Teile der App beilegen und unter „Über DIP Workbench“ zugänglich machen (0.11.0)
+- [x] Quelltexte der GPL- und LGPL-Teile (x264, x265, FFmpeg, libheif, libde265, Qt) zur veröffentlichten Version
+      zugänglich machen: `packaging/quelltexte.txt` nennt die genauen Fassungen, steht im Lizenzfenster und im DMG (0.11.0).
+      Verweist auf die Server der Projekte; fällt einer weg, muss der Quelltext im Repo nachgereicht werden
 - [ ] Handbuchbilder neu aufnehmen und danach den Ausschluss in `.gitignore` aufheben. Die jetzigen in `docs/bilder/`
       zeigen gezeichnete Beispiele, nichts Privates (geprüft am 15.12.2026), aber einen alten Stand mit „In Bildwerk“.
       Ein Bild davon gehört auch oben in die README

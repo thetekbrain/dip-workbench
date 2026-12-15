@@ -943,6 +943,8 @@ Nein. Zwei gleichzeitig laufende Programme würden in denselben Katalog schreibe
 
 DIP Workbench ist freie Software unter der GNU GPL, Version 3 oder neuer, ohne jede Gewährleistung. Den Text und die Lizenzen aller mitgelieferten Teile zeigt **DIP Workbench → Über DIP Workbench** mit dem Knopf **Lizenzen …**. KI-Modelle, Ortsdaten und Karten haben eigene Lizenzen.
 
+Einige mitgelieferte Teile stehen unter der GPL oder LGPL. Wo es ihren Quelltext gibt, steht oben im selben Fenster und in der Datei `Quelltexte.txt` im DMG.
+
 ### Wie viel Platz braucht DIP Workbench?
 
 Alle Zusatzdaten zusammen belegen etwa 1,6 GB, mehr als die Hälfte davon das Paket „Schlagwörter vorschlagen“. Dazu kommen der Katalog, bis zu 5 Sicherungen aus der Zeit vor einem Zurückspielen und der Zwischenspeicher für Miniaturen. Wird der Zwischenspeicher größer als 2 GB, löscht DIP Workbench beim Start die ältesten Miniaturen.

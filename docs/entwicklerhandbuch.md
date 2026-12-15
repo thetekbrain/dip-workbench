@@ -553,6 +553,8 @@ DIP Workbench steht unter der GPL 3.0 oder neuer (`LICENSE`). Der Grund: Die fer
 
 `packaging/licenses.py` stellt beim Bauen die Lizenzen aller Pakete und Bibliotheken zusammen und legt sie als `dip_workbench/licenses.txt` in die App. Kommt eine unbekannte Bibliothek dazu, bricht der Bau ab: in `_LIBRARIES` eintragen und den Text in `packaging/licenses/` ablegen, falls ihn kein Paket mitbringt. Fehlt nur der Text, nennt der Bau das am Ende.
 
+GPL und LGPL verlangen, dass es zu den mitgelieferten Teilen den Quelltext gibt. `packaging/quelltexte.txt` nennt dafür die genauen Fassungen mit Adressen, abgelesen aus den Bauskripten von PyAV (`pyav-ffmpeg`), pillow-heif und rawpy. `licenses.sources` setzt die Versionen ein, die Angaben stehen vorne im Lizenzfenster und als `Quelltexte.txt` im DMG neben der App. Ändert sich die Version von PySide6, PyAV, pillow-heif oder rawpy, bricht der Bau ab: Adressen neu nachsehen und `SOURCE_VERSIONS` anpassen.
+
 ## Anleitungen
 
 Die drei Beispiele sind an einer Kopie des Projekts erprobt, aber nicht Teil des Programms.

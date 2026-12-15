@@ -106,7 +106,27 @@ def collect(app: Path, modules: set[str]) -> tuple[str, list[str]]:
     blocks = [f"{'=' * 80}\nDIP Workbench\n{'=' * 80}\n\n{(root / 'LICENSE').read_text().strip()}"]
     blocks += [f"{'=' * 80}\n{', '.join(dict.fromkeys(names))}\n{'=' * 80}\n\n{text.strip()}"
                for names, text in texts.values()]
+    version = distribution("dip-workbench").version
+    blocks.insert(0, sources(version).strip())
     return f"{_INTRO}\n{listing}\n\n\n" + "\n\n\n".join(blocks) + "\n", sorted(set(missing))
+
+
+# Für diese Fassungen stimmen die Adressen in quelltexte.txt. Ändert sich eine, die Adressen dort neu nachsehen
+SOURCE_VERSIONS = {"PySide6": "6.12.1", "av": "19.1.0", "pillow-heif": "1.9.0", "rawpy": "0.28.0"}
+_FFMPEG = {"av": ("9.1", "9.1-2")}  # FFmpeg und die Marke der Bauanleitung pyav-ffmpeg je PyAV-Fassung
+
+
+def sources(version: str) -> str:
+    """Wo es den Quelltext der GPL- und LGPL-Teile gibt. Bricht ab, wenn sich ein Paket geändert hat."""
+    changed = [f"{name} {distribution(name).version} statt {wanted}" for name, wanted in SOURCE_VERSIONS.items()
+               if distribution(name).version != wanted]
+    if changed:
+        raise SystemExit("Quellangaben veraltet: " + ", ".join(changed) + ". packaging/quelltexte.txt anpassen.")
+    qt = SOURCE_VERSIONS["PySide6"]
+    ffmpeg, build = _FFMPEG["av"]
+    return (root / "packaging" / "quelltexte.txt").read_text().format(
+        version=version, qt=qt, qt_minor=qt.rsplit(".", 1)[0], av=SOURCE_VERSIONS["av"], ffmpeg=ffmpeg,
+        ffmpeg_build=build, heif=SOURCE_VERSIONS["pillow-heif"], rawpy=SOURCE_VERSIONS["rawpy"])
 
 
 def modules(table: Path) -> set[str]:

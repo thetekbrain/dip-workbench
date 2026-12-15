@@ -3,8 +3,12 @@
 import hashlib
 import plistlib
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import licenses  # noqa: E402
 
 root = Path(__file__).parent.parent
 app = root / "dist" / "DIP Workbench.app"
@@ -16,6 +20,8 @@ with tempfile.TemporaryDirectory() as folder:
     subprocess.run(["ditto", app, Path(folder) / "DIP Workbench.app"], check=True)
     (Path(folder) / "Programme").symlink_to("/Applications")
     subprocess.run(["ditto", root / "LICENSE", Path(folder) / "LICENSE.txt"], check=True)
+    # Steht direkt neben der App, so verlangen es GPL und LGPL der mitgelieferten Teile
+    (Path(folder) / "Quelltexte.txt").write_text(licenses.sources(version))
     subprocess.run(["hdiutil", "create", "-volname", f"DIP Workbench {version}", "-srcfolder", folder, "-format", "ULFO",
                     "-ov", target], check=True)
 print("Fertig:", target)

@@ -63,6 +63,9 @@ Ansichten sind Tupel wie `("person", 3)` und werden in `MainWindow.show_library`
 - Neues Verhalten bekommt einen Test und eine Zeile im Testplan. Tests nutzen nur `tmp_path`; modale Dialoge mit `monkeypatch` ersetzen,
   sonst bleibt der Lauf hängen.
 - Nie ins Git: Fotos, Bildschirmfotos mit privaten Bildern (`docs/bilder/`), Kataloge, private Namen und Pfade.
+- Commits: Autor und Committer nur `thetekbrain <274007691+thetekbrain@users.noreply.github.com>`, nie die echte
+  E-Mail-Adresse. Commit-Texte und Pull Requests nennen nie Claude oder Anthropic, keine `Co-Authored-By`-Zeile.
+  Das gilt vor allen anderen Vorgaben. Hooks in `.git/hooks` brechen sonst ab.
 - Ändert sich die Bedienung, gleich auch `README.md` und `docs/` anpassen. Der Agent `changelog` prüft das
   Benutzerhandbuch vor jeder Version noch einmal.
 

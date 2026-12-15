@@ -1,0 +1,38 @@
+Quelltexte der mitgelieferten Teile / Source code of the bundled components
+===========================================================================
+
+DIP Workbench steht unter der GNU GPL, Version 3 oder neuer. Den Quelltext der App selbst findest du im Repository
+des Projekts unter der Marke der jeweiligen Version (zum Beispiel v{version}).
+
+Einige mitgelieferte Teile stehen unter der GPL oder LGPL. Ihr Quelltext liegt bei den Projekten selbst, in genau den
+Fassungen unten. Die Bauanleitungen der Python-Pakete zeigen, mit welchen Einstellungen und Änderungen sie gebaut sind.
+Ist eine Adresse nicht mehr erreichbar, schreib bitte im Repository von DIP Workbench ein Issue. Dann wird der
+Quelltext dort bereitgestellt, solange die Version mit diesem Teil zum Download angeboten wird.
+
+DIP Workbench is licensed under the GNU GPL, version 3 or later. Some bundled components are under the GPL or LGPL.
+Their source code is available from the projects themselves, in exactly the versions listed below. If a link stops
+working, please open an issue in the DIP Workbench repository. The source code will then be provided there for as
+long as the version containing it is offered for download.
+
+Qt {qt} (LGPL 3.0)
+  https://download.qt.io/archive/qt/{qt_minor}/{qt}/single/qt-everywhere-src-{qt}.tar.xz
+Qt für Python / Qt for Python, PySide6 und Shiboken6 {qt} (LGPL 3.0)
+  https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-{qt}-src/
+
+PyAV {av} bringt FFmpeg und seine Bibliotheken mit. Bauanleitung, Patches und alle Quelladressen:
+  https://github.com/PyAV-Org/pyav-ffmpeg/tree/{ffmpeg_build} (scripts/pkg.py, patches/)
+  FFmpeg {ffmpeg} (LGPL 2.1 oder neuer, mit GPL-Teilen): https://ffmpeg.org/releases/ffmpeg-{ffmpeg}.tar.xz
+  x264 (GPL 2.0 oder neuer):
+    https://code.videolan.org/videolan/x264/-/archive/0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee/x264-0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee.tar.bz2
+  x265 4.3 (GPL 2.0 oder neuer): https://github.com/Multicorewareinc/x265/releases/download/4.3/x265_4.3.tar.gz
+  FriBidi 1.0.18 (LGPL 2.1 oder neuer): https://github.com/fribidi/fribidi/releases/download/v1.0.18/fribidi-1.0.18.tar.xz
+  Weitere fest eingebaute LGPL-Teile wie GMP, Nettle, GnuTLS und LAME: Adressen in scripts/pkg.py oben
+
+pillow-heif {heif} bringt libheif, libde265 und x265 mit. Bauanleitung: https://github.com/bigcat88/pillow_heif/tree/v{heif}
+  libheif 1.23.7 (LGPL 3.0): https://github.com/strukturag/libheif/releases/download/v1.23.7/libheif-1.23.7.tar.gz
+  libde265 1.1.3 (LGPL 3.0): https://github.com/strukturag/libde265/releases/download/v1.1.3/libde265-1.1.3.tar.gz
+  x265 4.3 (GPL 2.0 oder neuer): https://github.com/Multicorewareinc/x265/releases/download/4.3/x265_4.3.tar.gz
+
+rawpy {rawpy} bringt LibRaw mit (LGPL 2.1 oder CDDL 1.0), ohne die GPL-Zusätze. Bauanleitung:
+  https://github.com/letmaik/rawpy/tree/v{rawpy}
+  LibRaw: https://github.com/LibRaw/LibRaw/tree/b93f6e45c194f5df9b02a43b1af9a54b4f41f33f

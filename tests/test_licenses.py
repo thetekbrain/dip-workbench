@@ -29,3 +29,9 @@ def test_license_window(app):
     dialog = LicenseDialog()
     text = dialog.findChild(QPlainTextEdit)
     assert text.isReadOnly() and "GNU GENERAL PUBLIC LICENSE" in text.toPlainText()
+
+
+def test_sources_name_exact_versions():
+    text = licenses.sources("9.9.9")
+    assert "v9.9.9" in text and "qt-everywhere-src-6.12.1.tar.xz" in text and "{" not in text
+    assert "ffmpeg-9.1.tar.xz" in text and "pyav-ffmpeg/tree/9.1-2" in text and "pillow_heif/tree/v1.9.0" in text
