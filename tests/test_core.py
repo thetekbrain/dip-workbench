@@ -230,6 +230,25 @@ def test_index_without_models(tmp_path, catalog):
     assert ml.group_duplicates([h for _, h in rows]) == [[0, 1]]
 
 
+def test_index_counts_only_pending_files(tmp_path, catalog):
+    """Erst prüfen, dann nur zählen, was Arbeit braucht. Ein zweiter Lauf hat nichts mehr zu zählen."""
+    library = tmp_path / "lib"
+    library.mkdir()
+    for name in "abc":
+        photo(library / f"{name}.jpg")
+    catalog.add_root(str(library))
+    calls = []
+    indexer.run(catalog, tmp_path / "models", lambda *a: calls.append(a[:2]), lambda: False)
+    assert calls[0] == (0, 0) and calls[1:] == [(1, 3), (2, 3), (3, 3)]
+    calls.clear()
+    photo(library / "d.jpg")  # nur die neue Datei braucht Arbeit
+    indexer.run(catalog, tmp_path / "models", lambda *a: calls.append(a[:2]), lambda: False)
+    assert calls == [(0, 0), (1, 1)]
+    calls.clear()
+    indexer.run(catalog, tmp_path / "models", lambda *a: calls.append(a[:2]), lambda: False)
+    assert calls == [(0, 0)] and catalog.count_files() == 4
+
+
 def test_persons(tmp_path, catalog):
     rng = np.random.default_rng(1)
     centers = ml.normalize(rng.normal(size=(2, 512)))

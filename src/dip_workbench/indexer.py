@@ -30,7 +30,8 @@ def run(catalog: Catalog, model_dir: Path, progress: Callable[[int, int, str], N
         cancelled: Callable[[], bool], clip: ClipModel | None = None) -> bool:
     """Alle Bibliotheksordner abgleichen. Läuft bei Wiederholung nur über Neues.
 
-    Liefert, ob der Abgleich vollständig durchlief.
+    Erst werden alle Dateien geprüft (`progress(0, 0, "")`), dann nur die eingelesen, die noch Arbeit brauchen. So
+    zählt die Anzeige nur, was wirklich zu tun ist. Liefert, ob der Abgleich vollständig durchlief.
     """
     paths = list(dict.fromkeys(p for root in catalog.roots() for p in scan(root)))
     cleanup.mark(catalog, known=paths)
@@ -38,10 +39,20 @@ def run(catalog: Catalog, model_dir: Path, progress: Callable[[int, int, str], N
     if clip is None and assets.available(model_dir, "clip"):
         clip = ClipModel(model_dir)
     tagger = TagModel(model_dir) if assets.available(model_dir, "tags") else None
-    for number, path in enumerate(paths, 1):
+    progress(0, 0, "")
+    pending = []
+    for path in paths:
         if cancelled():
             break
-        progress(number, len(paths), path)
+        try:
+            if _needs_work(catalog, path, faces, clip, tagger):
+                pending.append(path)
+        except Exception as error:
+            log.warning("%s nicht geprüft: %s", path, error)
+    for number, path in enumerate(pending, 1):
+        if cancelled():
+            break
+        progress(number, len(pending), path)
         try:
             _index_file(catalog, path, faces, clip, tagger)
         except Exception as error:  # eine defekte Datei darf den Lauf nicht beenden
@@ -57,6 +68,16 @@ def run(catalog: Catalog, model_dir: Path, progress: Callable[[int, int, str], N
     if removed := cleanup.purge_expired(catalog):
         log.info("%d Einträge gelöschter Dateien entfernt", removed)
     return True
+
+
+def _needs_work(catalog: Catalog, path: str, faces, clip, tagger) -> bool:
+    """Trägt die Datei ein und sagt, ob noch etwas zu lesen oder zu berechnen ist (wie `_index_file`)."""
+    file_id = catalog.ensure(path)
+    meta_done, faces_done, clip_done, gear_done, tags_done = catalog.index_state(file_id)
+    kind = formats.kind(path)
+    want_faces = bool(faces) and not faces_done and kind in ("image", "raw")
+    return (not (meta_done and gear_done) or want_faces or (bool(clip) and not clip_done)
+            or (bool(tagger) and (not tags_done or want_faces) and kind in ("image", "raw", "video")))
 
 
 def _index_file(catalog: Catalog, path: str, faces, clip, tagger=None) -> None:

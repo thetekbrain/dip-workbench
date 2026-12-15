@@ -1664,13 +1664,18 @@ class MainWindow(QMainWindow):
             lambda complete: self._index_finished(complete=complete), self._index_finished)
 
     def _show_index_progress(self, number: int, total: int, path: str) -> None:
-        self._progress.setMaximum(total)
+        if not total:  # erst prüfen, was zu tun ist
+            self._progress.setRange(0, 1)
+            self._progress.setValue(0)
+            self._progress.setFormat(tr("Prüfe Bibliothek …"))
+            return
+        self._progress.setRange(0, total)
         self._progress.setValue(number)
-        self._progress.setFormat(tr("Bibliothek: {number} von {total}", number=number, total=total))
-        # Neues schon während des Erfassens zeigen, aber nicht unter der Hand wegziehen
-        shown = len(self.model.items)
-        if (self._view == ("all",) and total > shown and self.pages.currentWidget() is self._browser
-                and time.monotonic() - self._last_refresh > (3 if shown else 0.5)
+        self._progress.setFormat(tr("Einlesen: {number} von {total}", number=self.locale().toString(number), total=self.locale().toString(total)))
+        # Neue Dateien stehen nach dem Prüfen schon im Katalog: zeigen, aber nicht unter der Hand wegziehen
+        if (self._view == ("all",) and self.pages.currentWidget() is self._browser
+                and time.monotonic() - self._last_refresh > (3 if self.model.items else 0.5)
+                and len(self.model.items) < self.catalog.count_files()
                 and not self.grid.verticalScrollBar().value() and not self.grid.selected_paths()):
             self._last_refresh = time.monotonic()
             self._refresh_all()

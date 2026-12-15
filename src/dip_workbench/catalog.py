@@ -487,6 +487,11 @@ class Catalog:
             return not text, float(number[0].replace(",", ".")) if number else 0, text.casefold()
         return sorted(rows, key=lambda row: (order(row[0]), order(row[1])))
 
+    def count_files(self) -> int:
+        """Wie viele Dateien „Alle Medien“ zeigt."""
+        scope, args = self._library()
+        return self._all(f"SELECT COUNT(*) FROM files WHERE {scope}", args)[0][0]
+
     def profiles(self) -> list[tuple[str, int]]:
         """[(Bildprofil der Kamera, Anzahl), …], etwa Filmsimulationen von Fujifilm."""
         scope, args = self._library()

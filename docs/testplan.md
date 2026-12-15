@@ -50,6 +50,7 @@ Automatische Tests arbeiten mit erzeugten Bildern und Gesichtsdaten. Echte KI-Mo
 | zeigt Laufwerke und öffnet ihre Ordner | Muss | `test_browsable_drives`, `test_mac_volumes`, `test_other_systems`, `test_drives_and_include_folder` | H4 |
 | startet mit „Alle Medien“, ohne Bibliothek mit einer Begrüßung, und zeigt beim Wechsel zu „Ordner“ den letzten Ordner | Muss | `test_start_shows_welcome_then_library` | |
 | zeigt beim Abgleich Gefundenes in „Alle Medien“ von selbst, Auswahl und Sortierung bleiben | Soll | `test_all_media_follow_the_index` | |
+| prüft beim Abgleich zuerst und zählt dann nur Dateien, die noch Arbeit brauchen | Soll | `test_index_counts_only_pending_files` | |
 | zeigt mit „Nur ohne Album“ nur Dateien, die in keinem Album liegen, auch zusammen mit anderen Filtern | Muss | `test_only_without_album` | |
 | nimmt einen Ordner direkt in die Bibliothek auf | Muss | `test_drives_and_include_folder`, `test_library_folders` | |
 | erfasst die Bibliothek auch ohne KI-Modelle | Muss | `test_index_without_models`, `test_library` | |

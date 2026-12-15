@@ -372,7 +372,8 @@ TEXTS: dict[str, str | tuple[str, str]] = {
     "Suche läuft …": "Searching …",
     "Ähnlich wie {name}": "Similar to {name}",
     "Katalog zurückgespielt": "Catalog restored",
-    "Bibliothek: {number} von {total}": "Library: {number} of {total}",
+    "Prüfe Bibliothek …": "Checking library …",
+    "Einlesen: {number} von {total}": "Reading: {number} of {total}",
     "Bereinigen": "Clean Up",
     "{n:n} Dateien gibt es nicht mehr.": ("1 file no longer exists.", "{n:n} files no longer exist."),
     "\n\n{noted:n} davon mit Bewertung, Farbe, Schlagwörtern oder Alben. Diese Angaben gehen verloren.":

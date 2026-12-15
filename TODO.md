@@ -13,6 +13,9 @@ was fehlt. Ist ein ganzer Abschnitt fertig, kommt er ans Ende unter „Erledigt�
       einbauen, damit weniger andere Programme nötig sind? Zum Beispiel Belichtung und Weißabgleich für RAW,
       Rauschminderung, Objektivkorrektur, Zuschneiden und Ausrichten, KI-Freistellen. Ergebnis als Vorschlag mit
       Aufwand, Lizenzen und Reihenfolge, vor dem Umsetzen mit dem Benutzer abstimmen
+- [ ] **Vorschaubilder für große Bibliotheken (über 100.000 Fotos):** Der Zwischenspeicher ist auf 2 GB begrenzt, bei
+      rund 48 KB je Bild reicht das nur für etwa 40.000. Grenze an die Bibliothek anpassen, Vorschaubilder schon beim
+      Abgleich erzeugen (das Bild ist dafür ohnehin geladen), RAW im Betrachter erst beim Hineinzoomen entwickeln
 - [ ] Filmsimulation (Fujifilm) und Picture Control (Nikon) im Info-Bereich anzeigen und danach filtern. Die Profile
       selbst stehen nicht in der RAW-Datei, nur ihre Namen und Regler
 

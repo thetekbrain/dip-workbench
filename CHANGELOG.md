@@ -3,6 +3,16 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.12.1 (15.12.2026)
+
+### Behoben
+
+- **Fortschritt beim Abgleich:** Unten rechts steht zuerst kurz „Prüfe Bibliothek …“, danach zählt die Anzeige nur
+  Dateien, die neu oder verändert sind oder noch ausgewertet werden müssen, etwa „Einlesen: 312 von 1.250“. Bisher
+  zählte sie jedes Mal alle Dateien durch, als würde alles neu eingelesen. Ist nichts zu tun, verschwindet die Anzeige
+  nach der Prüfung.
+- **Neue Dateien:** Sie erscheinen in „Alle Medien“ schon nach der Prüfung, nicht erst beim Einlesen.
+
 ## 0.12.0 (15.12.2026)
 
 ### Neu
