@@ -1,0 +1,332 @@
+"""Metadaten lesen (EXIF, IPTC, XMP, Video) und für Exporte bereinigen."""
+
+from __future__ import annotations
+
+import io
+import logging
+import os
+import re
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from xml.etree import ElementTree
+
+import av
+import exifread
+import rawpy
+from PIL import Image, IptcImagePlugin
+
+from . import formats, i18n
+from .i18n import tr
+
+logging.getLogger("exifread").setLevel(logging.CRITICAL)
+
+_EXIF_IFD, _GPS_IFD = 0x8769, 0x8825
+# IFD0-Einträge, die unabhängig vom Dateiaufbau gültig bleiben.
+_PORTABLE_TAGS = (0x010E, 0x010F, 0x0110, 0x0131, 0x0132, 0x013B, 0x8298)
+# Nullpunkte von Unix und MP4: So steht „kein Datum“ in vielen Dateien.
+_NO_DATE = (date(1970, 1, 1), date(1904, 1, 1))
+_NAME_DATE = re.compile(
+    r"(?<!\d)((?:19|20)\d\d)([-_.]?)(\d\d)\2(\d\d)"
+    r"(?:(?:[-_ T.]+|\s(?:at|um)\s)?(\d\d)([-_.:]?)(\d\d)\6(\d\d)(?:[-_.]?\d{3})?(?!\d|\s?[AaPp][Mm]))?"
+    r"(?!\d)")
+_MAKER_NOTE, _INTEROP = 0x927C, 0xA005
+
+
+@dataclass
+class Metadata:
+    taken: datetime | None = None
+    lat: float | None = None
+    lon: float | None = None
+    altitude: float | None = None
+    duration: float | None = None  # Sekunden, nur bei Videos
+    keywords: list[str] = field(default_factory=list)
+    # Anzeigename -> Wert, in Anzeigereihenfolge
+    fields: dict[str, str] = field(default_factory=dict)
+
+
+def read(path: str | Path) -> Metadata:
+    """Metadaten lesen. Unlesbare oder fehlende Angaben bleiben einfach leer."""
+    meta = Metadata()
+    if formats.kind(path) == "video":
+        _read_video(path, meta)
+        return meta
+    try:
+        if size := formats.pixel_size(path):
+            meta.fields["Auflösung"] = f"{size[0]} × {size[1]}"
+    except Exception:
+        pass
+    tags = _exif_tags(path)
+    _fill_from_exif(tags, meta)
+    if formats.kind(path) != "raw" and Path(path).suffix.lower() != ".pdf":
+        _read_embedded_keywords(path, meta)
+    return meta
+
+
+def date_from_name(path: str | Path) -> tuple[datetime, bool] | None:
+    """(Datum, Uhrzeit bekannt) aus Namen wie 20240920_142550 oder IMG-20240820-WA0000.
+
+    Ohne Uhrzeit steht 12 Uhr, damit andere Programme beim Umrechnen von Zeitzonen nicht
+    auf den Nachbartag rutschen.
+    """
+    for match in _NAME_DATE.finditer(Path(path).stem):
+        year, _, month, day, hour, _, minute, second = match.groups()
+        try:
+            found = datetime(int(year), int(month), int(day), 12)
+        except ValueError:
+            continue
+        if not 1990 <= found.year or found > datetime.now() + timedelta(days=1):
+            continue
+        try:
+            return found.replace(hour=int(hour), minute=int(minute), second=int(second)), True
+        except (TypeError, ValueError):
+            return found, False
+    return None
+
+
+def capture(path: str | Path, meta: Metadata | None = None) -> tuple[datetime, bool]:
+    """(Aufnahmedatum, Uhrzeit bekannt): aus der Datei, dem Namen oder dem Änderungsdatum."""
+    taken, named = (meta or read(path)).taken, date_from_name(path)
+    if taken:
+        # 12:00:00 bei einem Namen mit nur dem Datum: von „Datum aus Dateinamen schreiben“
+        return taken, not (named and named == (taken, False))
+    return named or (datetime.fromtimestamp(os.path.getmtime(path)), True)
+
+
+def capture_date(path: str | Path, meta: Metadata | None = None) -> datetime:
+    return capture(path, meta)[0]
+
+
+def _exif_tags(path) -> dict:
+    if Path(path).suffix.lower() == ".pdf":
+        return {}
+    tags = {}
+    try:
+        with open(path, "rb") as f:
+            tags = exifread.process_file(f, details=False)
+    except Exception:  # exifread wirft bei defekten Dateien beliebige Fehler
+        pass
+    if not tags and formats.kind(path) != "raw":
+        # exifread kennt nicht jeden Container (WebP, AVIF, manche HEIC); Pillow schon.
+        try:
+            with Image.open(path) as im:
+                block = im.info.get("exif", b"").removeprefix(b"Exif\x00\x00")
+            if block:
+                tags = exifread.process_file(io.BytesIO(block), details=False)
+        except Exception:
+            pass
+    if formats.kind(path) == "raw" and "EXIF DateTimeOriginal" not in tags:
+        # RAF & Co.: die vollständigen Angaben stehen im eingebetteten JPEG.
+        try:
+            with rawpy.imread(str(path)) as raw:
+                thumb = raw.extract_thumb()
+            if thumb.format == rawpy.ThumbFormat.JPEG:
+                inner = exifread.process_file(io.BytesIO(thumb.data), details=False)
+                tags = {**tags, **inner}
+        except Exception:
+            pass
+    return tags
+
+
+def camera_name(make: str, model: str) -> str:
+    """„NIKON CORPORATION“ und „NIKON Z 6“ ergeben „NIKON Z 6“, „samsung“ wird groß."""
+    if not model:
+        return ""
+    name = model if not make or model.lower().startswith(make.split()[0].lower()) else f"{make} {model}"
+    first, _, rest = name.partition(" ")
+    return f"{first.capitalize()} {rest}" if first == make and first.islower() else name
+
+
+def gear(meta: Metadata) -> tuple[str, str]:
+    """(Kamera, Objektiv) zum Gruppieren.
+
+    Apple nennt dieselbe Linse je nach Aufnahmeart anders, z. B. „back camera“ und
+    „back triple camera“; Brennweite und Lichtstärke sagen, welche es ist.
+    """
+    lens = " ".join(meta.fields.get("Objektiv", "").split())
+    if match := re.fullmatch(r"(?:iPhone|iPad|iPod).* (back|front)\b.*camera (\d+\.?\d*)mm f/(\d+\.?\d*)", lens):
+        side = "hinten" if match[1] == "back" else "vorne"
+        lens = f"{float(match[2]):.1f}".removesuffix(".0").replace(".", ",") + f" mm f/{match[3].replace('.', ',')} ({side})"
+    elif not lens.strip("-. 0"):  # Platzhalter wie „----“
+        lens = ""
+    return " ".join(meta.fields.get("Kamera", "").split()), lens
+
+
+def _number(tag) -> float | None:
+    try:
+        value = tag.values[0]
+        return float(value.num) / float(value.den) if hasattr(value, "num") else float(value)
+    except (AttributeError, IndexError, TypeError, ValueError, ZeroDivisionError):
+        return None
+
+
+def _text(tags, name) -> str:
+    return str(tags[name]).strip("\x00 ") if name in tags else ""
+
+
+def _format_number(value: float) -> str:
+    return i18n.decimal(f"{value:.1f}".removesuffix(".0"))
+
+
+def _fill_from_exif(tags: dict, meta: Metadata) -> None:
+    for name in ("EXIF DateTimeOriginal", "EXIF DateTimeDigitized", "Image DateTime"):
+        try:
+            taken = datetime.strptime(_text(tags, name)[:19], "%Y:%m:%d %H:%M:%S")
+            if taken.date() not in _NO_DATE:
+                meta.taken = taken
+                break
+        except ValueError:
+            continue
+
+    meta.lat = _coordinate(tags, "Latitude", "S", 90)
+    meta.lon = _coordinate(tags, "Longitude", "W", 180)
+    if meta.lat is None or meta.lon is None or (meta.lat == 0 and meta.lon == 0):
+        meta.lat = meta.lon = None
+    altitude = _number(tags.get("GPS GPSAltitude"))
+    if altitude is not None and meta.lat is not None:
+        below = _number(tags.get("GPS GPSAltitudeRef")) == 1
+        meta.altitude = -altitude if below else altitude
+
+    out = meta.fields
+    make, model = _text(tags, "Image Make"), _text(tags, "Image Model")
+    if camera := camera_name(make, model):
+        out["Kamera"] = camera
+    if lens := _text(tags, "EXIF LensModel"):
+        out["Objektiv"] = lens
+    if (exposure := _number(tags.get("EXIF ExposureTime"))):
+        out["Belichtung"] = (
+            f"1/{round(1 / exposure)} s" if exposure < 0.3 else f"{_format_number(exposure)} s"
+        )
+    if (aperture := _number(tags.get("EXIF FNumber"))):
+        out["Blende"] = f"f/{_format_number(aperture)}"
+    if iso := _text(tags, "EXIF ISOSpeedRatings"):
+        out["ISO"] = iso
+    if (focal := _number(tags.get("EXIF FocalLength"))):
+        out["Brennweite"] = f"{_format_number(focal)} mm"
+    for label, name in (("Beschreibung", "Image ImageDescription"),
+                        ("Fotograf", "Image Artist"), ("Copyright", "Image Copyright")):
+        if value := _text(tags, name):
+            out[label] = value
+
+
+def _coordinate(tags, name, negative_ref, limit) -> float | None:
+    tag = tags.get(f"GPS GPS{name}")
+    try:
+        degrees, minutes, seconds = (float(v.num) / float(v.den or 1) for v in tag.values)
+    except (AttributeError, TypeError, ValueError):
+        return None
+    value = degrees + minutes / 60 + seconds / 3600
+    if _text(tags, f"GPS GPS{name}Ref").upper().startswith(negative_ref):
+        value = -value
+    return value if abs(value) <= limit else None
+
+
+def _read_embedded_keywords(path, meta: Metadata) -> None:
+    found: list[str] = []
+    try:
+        with Image.open(path) as im:
+            iptc = IptcImagePlugin.getiptcinfo(im) or {}
+            xmp = im.info.get("xmp") or im.info.get("XML:com.adobe.xmp") or b""
+    except Exception:
+        return
+    values = iptc.get((2, 25), [])
+    for raw in values if isinstance(values, list) else [values]:
+        try:
+            found.append(raw.decode("utf-8"))
+        except UnicodeDecodeError:
+            found.append(raw.decode("latin-1"))
+    found += _xmp_subjects(xmp)
+    meta.keywords = list(dict.fromkeys(k.strip() for k in found if k.strip()))
+
+
+def _xmp_subjects(xmp: bytes | str) -> list[str]:
+    text = xmp.decode("utf-8", "ignore") if isinstance(xmp, bytes) else xmp
+    match = re.search(r"<rdf:RDF.*</rdf:RDF>", text, re.S)
+    # Entitäten braucht XMP nicht; ohne DTD ist das Parsen unkritisch.
+    if not match or "<!ENTITY" in text:
+        return []
+    try:
+        root = ElementTree.fromstring(match.group(0))
+    except ElementTree.ParseError:
+        return []
+    dc = "{http://purl.org/dc/elements/1.1/}"
+    rdf = "{http://www.w3.org/1999/02/22-rdf-syntax-ns#}"
+    return [li.text or "" for subject in root.iter(f"{dc}subject") for li in subject.iter(f"{rdf}li")]
+
+
+def _read_video(path, meta: Metadata) -> None:
+    try:
+        with av.open(str(path)) as container:
+            info = {k.lower(): v for k, v in container.metadata.items()}
+            if container.duration:
+                meta.duration = container.duration / av.time_base
+                seconds = round(meta.duration)
+                meta.fields["Dauer"] = f"{seconds // 60}:{seconds % 60:02d}"
+            if container.streams.video:
+                video = container.streams.video[0]
+                meta.fields["Auflösung"] = f"{video.codec_context.width} × {video.codec_context.height}"
+                meta.fields["Codec"] = video.codec_context.name
+                if video.average_rate:
+                    meta.fields["Bildrate"] = f"{_format_number(float(video.average_rate))} {tr('B/s')}"
+    except (av.FFmpegError, OSError):
+        return
+    apple = "com.apple.quicktime."
+    if camera := camera_name(info.get(apple + "make", ""), info.get(apple + "model", "")):
+        meta.fields["Kamera"] = camera
+    if lens := info.get(apple + "camera.lens_model"):
+        meta.fields["Objektiv"] = lens
+    created = info.get("com.apple.quicktime.creationdate") or info.get("creation_time")
+    if created:
+        try:
+            parsed = datetime.fromisoformat(created)
+            if parsed.tzinfo and parsed.astimezone(timezone.utc).date() in _NO_DATE:
+                pass
+            elif info.get("com.apple.quicktime.creationdate"):
+                meta.taken = parsed.replace(tzinfo=None)  # Ortszeit der Aufnahme
+            else:
+                meta.taken = parsed.astimezone().replace(tzinfo=None)
+        except ValueError:
+            pass
+    # ISO 6709, z. B. "+48.1372+011.5756+519.000/"
+    location = info.get("com.apple.quicktime.location.iso6709") or info.get("location") or ""
+    if match := re.match(r"([+-]\d+\.?\d*)([+-]\d+\.?\d*)([+-]\d+\.?\d*)?", location):
+        meta.lat, meta.lon = float(match[1]), float(match[2])
+        meta.altitude = float(match[3]) if match[3] else None
+
+
+def portable_exif(path: str | Path, keep_gps: bool = True) -> Image.Exif:
+    """EXIF, das sich gefahrlos in eine neu geschriebene Datei übernehmen lässt.
+
+    Verweise auf den alten Dateiaufbau, Herstellerdaten und die Drehung
+    (die Pixel sind schon aufrecht) fallen weg.
+    """
+    result = Image.Exif()
+    source = None
+    try:
+        with Image.open(path) as im:
+            source = im.getexif()
+            source.get_ifd(_EXIF_IFD), source.get_ifd(_GPS_IFD)
+    except Exception:
+        pass
+    if formats.kind(path) == "raw" and not (source and source.get_ifd(_EXIF_IFD)):
+        try:
+            with rawpy.imread(str(path)) as raw:
+                thumb = raw.extract_thumb()
+            if thumb.format == rawpy.ThumbFormat.JPEG:
+                with Image.open(io.BytesIO(thumb.data)) as im:
+                    source = im.getexif()
+                    source.get_ifd(_EXIF_IFD), source.get_ifd(_GPS_IFD)
+        except Exception:
+            pass
+    if source is None:
+        return result
+    for tag in _PORTABLE_TAGS:
+        if tag in source:
+            result[tag] = source[tag]
+    exif = {k: v for k, v in source.get_ifd(_EXIF_IFD).items() if k not in (_MAKER_NOTE, _INTEROP)}
+    if exif:
+        result[_EXIF_IFD] = exif
+    gps = dict(source.get_ifd(_GPS_IFD))
+    if gps and keep_gps:
+        result[_GPS_IFD] = gps
+    return result

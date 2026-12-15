@@ -1,0 +1,346 @@
+# Änderungen
+
+Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
+Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
+
+## 0.11.0 (15.12.2026)
+
+Bildwerk heißt jetzt DIP Workbench. Deine Daten übernimmt die App beim ersten Start.
+
+### Geändert
+
+- **Neuer Name:** Aus Bildwerk wird DIP Workbench. An der Bedienung ändert sich nichts.
+- **Deine Daten ziehen mit um:** Katalog, Einstellungen, KI-Modelle und Vorschaubilder sind nach dem ersten Start wieder
+  da. Du musst nichts neu laden oder analysieren.
+- **Neue Endung für Sicherungen:** Sie enden jetzt auf `.dipcat`. Ältere Sicherungen mit der Endung `.bildwerk`
+  kannst du weiter zurückspielen.
+
+**Gut zu wissen**
+
+- **Beende Bildwerk, bevor du DIP Workbench zum ersten Mal öffnest.** Lege die alte App danach in den Papierkorb und
+  benutze sie nicht mehr: Sie würde mit einem leeren Katalog starten.
+- macOS fragt wahrscheinlich noch einmal, ob die App auf deine Ordner und Laufwerke zugreifen darf. Erlaube es, sonst
+  siehst du die Bilder dort nicht.
+
+## 0.10.0 (15.12.2026)
+
+Du kannst Fotos jetzt mit einer Vorlage passend für Instagram und Facebook exportieren.
+
+### Neu
+
+- **Vorlagen für Instagram und Facebook:** Wähle im Exportfenster unter „Vorlage“ zum Beispiel „Instagram: Hochformat
+  4:5“ oder „Facebook: Titelbild einer Seite“. Bildwerk stellt Format, Qualität, Größe und Zuschnitt ein, danach kannst
+  du alles noch ändern.
+- **Ausschnitt wählen:** Bei einem einzelnen Foto verschiebst du den Ausschnitt in der Vorschau. Bei mehreren Fotos und
+  ganzen Alben schneidet Bildwerk aus der Mitte zu, wenn das Seitenverhältnis nicht passt.
+- **Ohne Aufnahmeort:** Die Vorlagen lassen bei Fotos EXIF-Angaben und GPS-Koordinaten weg.
+- **Lizenzen ansehen:** Unter „Über Bildwerk“ zeigt der Knopf „Lizenzen …“ die Lizenzen von Bildwerk und allen
+  mitgelieferten Teilen.
+
+### Geändert
+
+- **Freie Software:** Bildwerk steht jetzt unter der GNU GPL, Version 3 oder neuer.
+- **Kürzere Liste der Platzhalter:** Unter dem Dateinamen stehen im Exportfenster nur noch die wichtigsten. Alle siehst
+  du, wenn du mit der Maus auf das Feld zeigst.
+
+**Gut zu wissen**
+
+- Bildwerk lädt nichts hoch. Die exportierten Dateien stellst du selbst bei Instagram oder Facebook ein.
+- **Videos behalten ihren Aufnahmeort:** Sie werden auch mit einer Vorlage unverändert kopiert, samt allen Angaben.
+- Fotos, die kleiner als die Vorlage sind, werden nicht vergrößert.
+- Die Maße sind vom Stand 15.12.2026, die Anbieter können sie ändern. Für Facebook-Beiträge gibt es keine amtliche
+  Angabe, dort sind es übliche Empfehlungen.
+
+## 0.9.0 (14.12.2026)
+
+Du kannst Fotos jetzt direkt aus Bildwerk drucken oder als PDF speichern.
+
+### Neu
+
+- **Drucken:** Wähle Bilder aus und dann „Datei → Drucken …“ (Cmd + P), auch nach einem Rechtsklick auf die Auswahl. Das
+  Fenster zeigt vorher jede Seite mit Papier, Ausrichtung und Rand.
+- **Ganze Alben drucken:** Klicke mit der rechten Maustaste auf ein Album und wähle „Album drucken …“. In einem geöffneten
+  Album genügt Cmd + P, wenn nichts ausgewählt ist.
+- **Vier Aufteilungen:** ein Foto je Seite, mehrere je Seite, feste Größen wie 10 × 15 cm oder ein Kontaktabzug mit
+  Dateinamen.
+- **Ausschnitt wählen:** „Ganzes Foto zeigen“ lässt nichts weg, „Fläche füllen“ schneidet ab, was übersteht. Den Ausschnitt
+  verschiebst du in der Vorschau mit der Maus oder den Pfeiltasten.
+- **Warnung bei zu wenig Auflösung:** Bildwerk sagt dir vor dem Drucken, wie viele Fotos in der gewählten Größe unscharf
+  werden.
+- **Als PDF speichern:** Die fertigen Seiten lassen sich auch als PDF-Datei sichern. Das geht ohne Drucker.
+
+**Gut zu wissen**
+
+- **Noch nicht auf Papier geprüft:** Getestet sind bisher die PDF-Datei und die Ausgabe des Druckertreibers in eine Datei.
+  Drucke zuerst eine einzelne Seite zur Probe, bevor du viel Fotopapier verwendest.
+- Papiersorte, Qualität und Farbprofil stellst du im Druckfenster von macOS ein. Es öffnet sich nach einem Klick auf
+  „Drucken …“.
+- „Randlos“ geht nur mit Papier, das dein Drucker randlos anbietet.
+- Von Videos wird ein Standbild gedruckt.
+- Ein ganzes Album wird immer vollständig gedruckt, auch wenn gerade ein Filter eingestellt ist.
+
+## 0.8.0 (14.12.2026)
+
+Du kannst jetzt ganze Alben exportieren und siehst bei einem einzelnen Bild vorher, was herauskommt.
+
+### Neu
+
+- **Ganze Alben exportieren:** Wähle „Bearbeiten → Alben exportieren …“ oder nach einem Rechtsklick auf ein Album „Album
+  exportieren …“. Jedes Album bekommt einen eigenen Unterordner. Sind Dateien nicht zu finden, steht das schon vor dem
+  Export im Fenster, und Bildwerk überspringt sie.
+- **Vorschau und Zuschnitt:** Exportierst du ein einzelnes Bild, siehst du es im Fenster, dazu die voraussichtliche
+  Dateigröße. Du kannst es frei oder in einem festen Verhältnis zuschneiden, das Original bleibt ganz.
+- **Größe nach Wunsch:** Verkleinern geht jetzt nach langer Kante, Breite × Höhe, Prozent oder Megapixeln.
+- **Höchstens so viele MB:** Unter „Dateigröße“ legst du fest, wie groß eine Datei werden darf. Bildwerk senkt dafür die
+  Qualität und verkleinert das Bild, wenn das nicht reicht. Bei PNG und TIFF geht das nicht.
+- **Neue Formate:** „PDF“ macht aus jedem Bild eine PDF-Datei. „Original unverändert“ kopiert die Dateien, wie sie sind.
+
+### Geändert
+
+- **Videos:** Sie werden beim Export jetzt unverändert kopiert. Bisher lehnte Bildwerk sie ab.
+- **Cmd + E in einem Album:** Ist nichts ausgewählt, exportierst du damit das ganze Album.
+- **Neue Beschriftungen:** Die Häkchen für EXIF und GPS heißen jetzt „EXIF-Angaben“ und „GPS-Koordinaten“ und stehen
+  neben „Übernehmen“. Für RAW-Dateien heißt es „RAW: Bild der Kamera nehmen statt zu entwickeln“.
+
+**Gut zu wissen**
+
+- **Aufnahmeort:** Videos und mit „Original unverändert“ kopierte Dateien behalten alle Angaben samt Aufnahmeort, auch
+  wenn „GPS-Koordinaten“ nicht angehakt ist. Das Fenster weist darauf hin.
+- Ein ganzes Album wird immer vollständig exportiert, auch wenn gerade ein Filter eingestellt ist.
+
+## 0.7.0 (14.12.2026)
+
+Bildwerk gibt es jetzt auf Deutsch und auf Englisch.
+
+### Neu
+
+- **Sprache wählen:** Unter „Ansicht → Sprache“ stellst du „Wie das System“, „Deutsch“ oder „English“ ein. Die Änderung
+  gilt, sobald du Bildwerk neu startest. Auch Datum, Monate, Länder, Kameraangaben und vorgeschlagene Schlagwörter
+  erscheinen dann in dieser Sprache.
+- **Platzhalter in beiden Sprachen:** In Namensmustern gelten `{datum}` und `{date}` gleichermaßen. Eigene Vorlagen
+  funktionieren nach einem Wechsel weiter.
+
+### Behoben
+
+- **Abgeschnittene Texte:** Im Fenster „KI-Modelle und Ortsdaten“ und im Suchfeld ist der Text jetzt ganz zu lesen. Im
+  Suchfeld steht nun kürzer „Suche, z. B. „Hund am Strand““.
+- **Einzahl:** Überall steht jetzt richtig „1 Datei“ oder „1 Foto“ statt der Mehrzahl.
+
+**Gut zu wissen**
+
+- Benutzt du Bildwerk schon, bleibt es deutsch, bis du umstellst. Neu installiert richtet es sich nach dem System. Ist
+  dort weder Deutsch noch Englisch eingestellt, erscheint es auf Englisch.
+- Deine Schlagwörter, Alben und Namen werden nicht übersetzt, auch übernommene Vorschläge nicht. Städte heißen weiter so,
+  wie sie in den Ortsdaten stehen.
+- Spielst du eine Sicherung zurück, bleibt die Sprache dieses Mac eingestellt.
+- Das Benutzerhandbuch gibt es vorerst nur auf Deutsch.
+
+## 0.6.0 (14.12.2026)
+
+Du siehst jetzt auf einen Blick, welche Bilder und Videos noch in keinem Album liegen.
+
+### Neu
+
+- **„Nur ohne Album“:** Das Häkchen unten in der Seitenleiste zeigt nur Dateien, die in keinem Album liegen, unter
+  „Ordner“ und unter „Bibliothek“. Es wirkt zusammen mit den anderen Filtern. Nimmst du etwas in ein Album auf,
+  verschwindet es gleich aus der Ansicht. In einem Album selbst ist das Häkchen ausgegraut.
+
+### Geändert
+
+- **Leeres Album:** Dort steht jetzt, wie Bilder und Videos hineinkommen: mit einem Rechtsklick und „Zu Album
+  hinzufügen“.
+- **Seitenleiste unter „Ordner“:** „Zur Bibliothek hinzufügen“ steht jetzt über „Unterordner einbeziehen“.
+
+## 0.5.4 (14.12.2026)
+
+Bildwerk startet jetzt mit deiner Bibliothek statt mit dem zuletzt geöffneten Ordner.
+
+### Geändert
+
+- **Start mit „Alle Medien“:** Nach dem Öffnen siehst du alle Fotos und Videos der Bibliothek. Deinen zuletzt
+  geöffneten Ordner findest du mit einem Klick auf „Ordner“.
+- **Begrüßung:** Ist noch kein Ordner in der Bibliothek, hilft dir eine Startseite weiter. Mit „Ordner hinzufügen …“
+  legst du los, mit „Nur Ordner ansehen“ geht es ohne Bibliothek. Die bisherige Nachfrage entfällt.
+- **Wechsel zwischen „Ordner“ und „Bibliothek“:** Er ändert jetzt auch die Bilder in der Mitte. „Ordner“ zeigt den
+  zuletzt geöffneten Ordner, „Bibliothek“ die links markierte Ansicht, sonst „Alle Medien“.
+- **„Alle Medien“ aktualisiert sich selbst:** Was Bildwerk beim Abgleich findet, erscheint von allein, auch schon während
+  des ersten Erfassens. Auswahl und Sortierung bleiben dabei erhalten.
+
+## 0.5.3 (14.12.2026)
+
+### Behoben
+
+- **Abgeschnittene Einträge in der Filterleiste:** „Aufnahmedatum“, „Änderungsdatum“, „ab ★★★★★“ und „PSD, TIFF, PDF“
+  sind jetzt ganz zu lesen. Jedes Auswahlfeld wird so breit, wie der gewählte Eintrag es braucht.
+
+## 0.5.2 (14.12.2026)
+
+Aus der Suche nach Bildinhalten kommst du jetzt wieder zurück.
+
+### Behoben
+
+- **Suche beenden:** Über den Suchergebnissen und bei „Ähnliche Bilder finden“ steht jetzt der Knopf „Zurück“. Er führt
+  zu dem Ordner oder der Ansicht von vor der Suche, auch nach mehreren Suchen hintereinander. Die
+  Sortierung bleibt dabei erhalten.
+- **X im Suchfeld:** Bei Suchergebnissen beendet es jetzt ebenfalls die Suche. Bisher löschte es nur den Text.
+- **Text im Suchfeld:** Das Feld zeigt, wonach du gerade suchst. Wechselst du von den Suchergebnissen in eine andere
+  Ansicht, leert es sich.
+- **Ansicht wechseln während der Suche:** Öffnest du inzwischen ein Foto, einen Ordner oder eine andere Ansicht,
+  erscheinen die Suchergebnisse nicht mehr dazwischen.
+
+## 0.5.1 (14.12.2026)
+
+Das Textfeld in der Filterleiste findet jetzt genauer, was du suchst.
+
+### Geändert
+
+- **Neuer Hinweis im Feld:** Statt „Filtern“ steht dort jetzt „Name, Ort, Schlagwort“. Genau darin sucht das Feld.
+- **Suche ab dem Wortanfang:** „himmel“ findet „Blauer Himmel“, „immel“ nicht mehr. In Dateinamen beginnt ein Wort auch
+  nach einem Unterstrich und zwischen Buchstaben und Ziffern: „1345“ findet `20240906_134529`, „123“ findet `DSCF1234`.
+  Nullen am Anfang einer Zahl darfst du weglassen.
+- **Dateiendung nur noch mit Punkt:** „.jpg“ zeigt alle JPG-Dateien. Ohne Punkt zählt die Endung nicht mehr mit, sonst
+  würde schon „j“ fast jedes Foto finden.
+
+### Behoben
+
+- **Umlaute in Dateinamen:** Dateien wie „Bär im Wald“ werden jetzt immer gefunden. Bisher fehlten manche, weil macOS
+  Umlaute auf zwei Arten speichert.
+
+## 0.5.0 (14.12.2026)
+
+Bildwerk schlägt jetzt auch vor, ob Menschen zu sehen sind und wie der Himmel aussieht.
+
+### Neu
+
+- **Menschen:** „Person“ steht für einen Menschen, „Personen“ für mehrere, auch von hinten oder weit weg. Das gilt für
+  Fotos und Videos.
+- **Himmel:** Die neuen Vorschläge heißen „Blauer Himmel“, „Himmel mit Wolken“ und „Bewölkter Himmel“. Bei
+  Sonnenuntergang, Sonnenaufgang und Nacht soll keiner davon erscheinen.
+
+### Geändert
+
+- **Mehr Vorschläge:** Je Datei sind es jetzt höchstens zehn statt acht, davon höchstens einer zu Menschen und einer
+  zum Himmel.
+- **„Wolken“ entfällt:** Den Begriff schlägt Bildwerk nicht mehr vor. Hast du ihn schon als Schlagwort übernommen,
+  bleibt er.
+
+**Gut zu wissen**
+
+- Nach dem Update wertet Bildwerk beim nächsten Abgleich alle Dateien einmal neu aus, wenn das Paket „Schlagwörter
+  vorschlagen“ geladen ist. Das dauert bei großen Bibliotheken. Offene Vorschläge werden dabei ersetzt, Übernommenes
+  und Verworfenes bleibt.
+- „Person“ und „Personen“ sagen nicht, wer zu sehen ist. Namen kommen weiter von der Personenerkennung.
+- Auch diese Vorschläge können falsch sein, vor allem die Unterscheidung zwischen einer und mehreren Personen.
+
+## 0.4.0 (14.12.2026)
+
+Bildwerk schlägt dir jetzt Schlagwörter für deine Fotos und Videos vor. Vergeben wird keines von selbst.
+
+### Neu
+
+- **Vorschläge im Info-Bereich:** Unter „Schlagwörter“ stehen bis zu acht Vorschläge je Datei, zum Beispiel „Hund“ oder
+  „Strand“. Das Plus übernimmt einen Vorschlag, das Kreuz verwirft ihn.
+- **Viele Dateien auf einmal:** „Schlagwörter → Vorschläge“ in der Bibliothek zeigt alle vorgeschlagenen Begriffe. Öffne
+  einen und übernimm oder verwirf ihn für die ausgewählten oder für alle angezeigten Dateien.
+- **Verworfenes bleibt weg:** Was du verwirfst oder als Schlagwort wieder entfernst, schlägt Bildwerk für diese Datei
+  nicht noch einmal vor.
+
+**Gut zu wissen**
+
+- Dafür lädst du einmalig das Paket „Schlagwörter vorschlagen“ (873 MB) über „Datei → KI-Modelle und Ortsdaten …“. Ohne
+  das Paket bleibt alles wie bisher.
+- Vorschläge gibt es nur für Fotos, RAW-Dateien und Videos in der Bibliothek, nicht für PDF, TIFF und PSD.
+- Das Modell kann sich irren. Sieh dir die Bilder an, bevor du einen Vorschlag für viele übernimmst.
+- Die erste Auswertung dauert bei großen Bibliotheken. Gemessen: 265 Dateien in gut 1,5 Minuten auf einem Mac mit M5 Pro.
+- Ausgewertet wird auf deinem Mac. Deine Fotos und Videos werden nicht hochgeladen.
+
+## 0.3.0 (noch nicht veröffentlicht)
+
+Du kannst deinen Katalog jetzt in eine einzelne Datei sichern und zurückspielen, auch auf einem neuen Mac.
+
+### Neu
+
+- **Katalog sichern:** „Datei → Katalog sichern …“ speichert Personen, Gesichter, Sterne, Farben, Schlagwörter, Alben,
+  Bibliotheksordner und Einstellungen. Das geht, während Bildwerk läuft, und die Datei wird danach geprüft.
+- **Katalog zurückspielen:** „Datei → Katalog zurückspielen …“ zeigt dir zuerst, was in der Sicherung steckt. Deinen
+  jetzigen Katalog sichert Bildwerk vorher von selbst, du kannst also wieder zurück.
+- **Fotos an einem neuen Ort:** Beim Zurückspielen wählst du, wo ein Ordner jetzt liegt. Andere fehlende Ordner stellt
+  Bildwerk nach Möglichkeit genauso um. Unveränderte Fotos werden nicht neu analysiert.
+
+**Gut zu wissen**
+
+- Fotos und Videos sind nicht in der Sicherung. Sichere sie getrennt. Auch KI-Modelle und Ortsdaten fehlen, du lädst
+  sie auf einem neuen Mac noch einmal.
+- Die Sicherung enthält Namen und Gesichtsmerkmale und ist nicht verschlüsselt. Gib sie nicht weiter.
+- Bildwerk sichert nicht regelmäßig von selbst. Denk also selbst daran.
+- Fehlen nach dem Zurückspielen noch Fotos, kopiere sie innerhalb von 30 Tagen nach. So lange bleiben ihre Angaben
+  mindestens erhalten.
+- Sicherungen aus einer neueren Version von Bildwerk werden abgelehnt. Aktualisiere dann zuerst die App.
+
+## 0.2.1 (noch nicht veröffentlicht)
+
+### Behoben
+
+- **Scrollen mit dem Trackpad:** Der Inhalt folgt jetzt genau deinem Finger. Bisher lief er viel zu schnell, je nach
+  Größe der Kacheln um ein Vielfaches. Das gilt im Raster, bei Personen und Schlagwörtern, in der Seitenleiste und in
+  den Listen der Dialoge.
+
+## 0.2.0 (noch nicht veröffentlicht)
+
+„Fast gleiche Bilder“ vergleicht Videos jetzt über ihre ganze Länge. Bisher zählte nur ein einziges Bild daraus.
+
+### Neu
+
+- **Gekürzte Videos:** Bildwerk erkennt auch Fassungen, bei denen am Anfang oder Ende etwas fehlt. Es schlägt vor, das
+  längere Video zu behalten.
+- **Mehr Angaben in der Gegenüberstellung:** Bei Videos siehst du die Bildrate, und bei gekürzten Fassungen steht neben
+  der Dauer „kürzer“.
+
+### Geändert
+
+- **Weniger falsche Treffer:** Videos, die nur gleich anfangen, werden nicht mehr gemeldet. Fotos und Videos stehen nie
+  zusammen in einer Gruppe.
+- **Längere erste Suche:** Mit Videos dauert sie jetzt länger, bei 21 Videos, einige davon in 4K, etwa 50 Sekunden.
+  Danach sind die Ergebnisse gespeichert, und nur neue oder geänderte Videos werden noch gelesen.
+
+**Gut zu wissen**
+
+- Nicht erkannt werden Ausschnitte, die kürzer sind als die Hälfte des Originals. Auch zwei verschieden gekürzte
+  Fassungen können fehlen, wenn das Original nicht in der Bibliothek ist.
+- Videos über 10 Minuten vergleicht Bildwerk gröber, dabei kann eine gekürzte Fassung durchrutschen.
+- Die Gegenüberstellung zeigt von Videos nur ein Standbild. Spiel sie ab, bevor du eines löschst.
+
+## 0.1.0 (noch nicht veröffentlicht)
+
+Erste Version. Bildwerk zeigt und sortiert deine Fotos und Videos. Die Dateien bleiben in ihren Ordnern, und Bildwerk
+lädt keine Bilder hoch.
+
+- **Ordner und Laufwerke:** Du siehst Fotos, RAW-Dateien, Videos, PSD, TIFF und PDF und kannst sie filtern und
+  sortieren. Das geht auch auf externen Festplatten und Netzlaufwerken.
+- **Einzelansicht:** Du kannst zoomen, ins Vollbild wechseln, eine Diashow starten und Videos abspielen. Beim Vergleich
+  von 2 bis 4 Bildern zoomen alle gemeinsam.
+- **Sterne, Farben, Schlagwörter und Alben:** Sie stehen im Katalog von Bildwerk, nicht in den Bilddateien. Nimm
+  den Katalog deshalb in deine Datensicherung auf.
+- **Bibliothek:** Sie fasst mehrere Ordner zusammen und zeigt sie nach Zeitleiste, Orten, Kameras und Objektiven. Du
+  nimmst einen Ordner mit „Zur Bibliothek hinzufügen“ auf. Die folgenden vier Punkte brauchen das.
+- **Suche nach Bildinhalten:** Du findest Bilder mit Worten wie „Hund am Strand“ oder suchst ähnliche Bilder.
+- **Personen:** Bildwerk erkennt Gesichter auf Fotos und fasst ähnliche zusammen. Du kannst sie benennen,
+  zusammenlegen oder Fremde ignorieren.
+- **Karte:** Fotos mit GPS-Daten erscheinen auf einer Weltkarte. Die Kartenbilder kommen von OpenStreetMap und werden
+  erst geladen, wenn du zustimmst.
+- **Duplikate:** Bildwerk findet bitgleiche Dateien und fast gleiche Bilder. Bei fast gleichen schlägt es vor, welches
+  bleiben soll. Gelöscht wird nichts von selbst, und was du löschst, landet im Papierkorb.
+- **Umbenennen:** Du benennst viele Dateien auf einmal um, zum Beispiel nach Datum und Uhrzeit. Prüfe die Vorschau,
+  denn rückgängig machen lässt es sich nicht.
+- **Exportieren:** Du wandelst viele Bilder auf einmal um, verkleinerst sie oder versiehst sie mit einem
+  Wasserzeichen, auf Wunsch ohne GPS-Koordinaten. Die Originale bleiben unverändert.
+- **Datum aus Dateinamen schreiben:** Fehlt in JPEG-, MP4- oder MOV-Dateien das Aufnahmedatum, kannst du es aus dem
+  Namen eintragen. Nur dieser Befehl ändert den Inhalt deiner Originale, und erst nach einer Vorschau.
+- **Darstellung:** Du wählst hell, dunkel oder wie das System.
+
+**Gut zu wissen**
+
+- Die App braucht einen Mac mit Apple-Chip und macOS 26 oder neuer. Die Oberfläche gibt es nur auf Deutsch.
+- Für Personen, die Suche nach Bildinhalten und Ortsnamen lädst du einmalig Zusatzdaten über „Datei → KI-Modelle und
+  Ortsdaten …“, zusammen etwa 700 MB. Danach arbeiten diese Funktionen ohne Internet.
+- Die Modelle für die Gesichtserkennung sind nur für nicht-kommerzielle Nutzung freigegeben.

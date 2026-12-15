@@ -1,0 +1,181 @@
+"""Druckseiten aufteilen: welches Bild wohin kommt, wie viel davon zu sehen ist und ob die Auflösung reicht.
+
+Alle Maße in Millimetern, gerechnet ab der linken oberen Ecke des Papiers.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+from PIL import Image
+
+from . import formats
+
+SINGLE, GRID, FIXED, CONTACT = "single", "grid", "fixed", "contact"
+RESOLUTION = 360  # mehr Punkte je Zoll sieht man auf Papier nicht
+TOO_LOW = 150  # darunter wirkt ein Foto aus normalem Abstand unscharf
+NAME_HEIGHT = 5.0  # Zeile für den Dateinamen im Kontaktabzug
+INCH = 25.4
+
+Box = tuple[float, float, float, float]  # x, y, Breite, Höhe
+
+
+@dataclass(frozen=True)
+class Item:
+    """Ein zu druckendes Bild: eine Datei oder eine Seite eines PDF oder TIFF."""
+    path: str
+    page: int = 0
+    size: tuple[int, int] = (1, 1)  # aufrecht
+    sharp: bool = False  # PDF wird in jeder Größe scharf
+
+
+@dataclass(frozen=True)
+class Setup:
+    paper: tuple[float, float] = (210, 297)  # wie es im Hochformat liegt
+    landscape: bool = False
+    margins: Box = (10, 10, 10, 10)  # links, oben, rechts, unten auf der fertigen Seite
+    mode: str = SINGLE
+    gap: float = 5
+    columns: int = 2
+    rows: int = 2
+    size: tuple[float, float] = (100, 150)  # Bildgröße bei FIXED
+    fill: bool = False  # Feld ganz füllen, Überstehendes fällt weg
+    turn: bool = True  # Bilder drehen, wenn sie so besser ins Feld passen
+
+    @property
+    def page(self) -> tuple[float, float]:
+        return self.paper[::-1] if self.landscape else self.paper
+
+
+@dataclass(frozen=True)
+class Placement:
+    box: Box  # bedruckte Fläche auf der Seite
+    crop: Box  # sichtbarer Teil des aufrechten Bilds, als Anteile
+    turned: bool  # um 90 Grad im Uhrzeigersinn gedreht
+
+
+def safe_margins(wanted: float, least: Box, landscape: bool) -> Box:
+    """Gewünschter Rand, aber nie kleiner als der des Druckers (`least` gilt für das Hochformat).
+
+    Quer gilt an gegenüberliegenden Seiten der größere Wert, weil Drucker in beide Richtungen drehen.
+    """
+    left, top, right, bottom = least
+    if landscape:
+        left = right = max(least[1], least[3])
+        top = bottom = max(least[0], least[2])
+    return tuple(max(wanted, side) for side in (left, top, right, bottom))
+
+
+def cells(setup: Setup) -> list[Box]:
+    """Felder einer Seite, zeilenweise. Leer, wenn auf das Papier keines passt."""
+    (left, top, right, bottom), (width, height) = setup.margins, setup.page
+    width, height = width - left - right, height - top - bottom
+    if setup.mode == FIXED:
+        def fitting(size):
+            # Ein Hundertstel Spielraum, weil Papiergrößen in Punkten gerundet sind
+            return tuple(max(0, math.floor((space + setup.gap + 0.5) / (side + setup.gap)))
+                         for space, side in zip((width, height), size))
+        size = max((setup.size, setup.size[::-1]), key=lambda s: math.prod(fitting(s)))
+        columns, rows = fitting(size)
+    else:
+        columns, rows = (1, 1) if setup.mode == SINGLE else (setup.columns, setup.rows)
+        size = (width - (columns - 1) * setup.gap) / columns, (height - (rows - 1) * setup.gap) / rows
+        if min(size) < (NAME_HEIGHT * 2 if setup.mode == CONTACT else 5):
+            return []
+    x = left + (width - columns * size[0] - (columns - 1) * setup.gap) / 2
+    y = top + (height - rows * size[1] - (rows - 1) * setup.gap) / 2
+    return [(x + column * (size[0] + setup.gap), y + row * (size[1] + setup.gap), *size)
+            for row in range(rows) for column in range(columns)]
+
+
+def page_count(number: int, setup: Setup) -> int:
+    per_page = len(cells(setup))
+    return math.ceil(number / per_page) if per_page else 0
+
+
+def place(size: tuple[int, int], cell: Box, setup: Setup, focus: tuple[float, float] = (0.5, 0.5)) -> Placement:
+    """Bild in ein Feld legen.
+
+    `focus` verschiebt beim Füllen den Ausschnitt: 0 ist links oder oben, 1 rechts oder unten.
+    """
+    x, y, width, height = cell
+    if setup.mode == CONTACT:
+        height -= NAME_HEIGHT
+    turned = setup.turn and setup.mode != CONTACT and (size[0] - size[1]) * (width - height) < 0
+    # Ab hier aus Sicht des aufrechten Bilds
+    space = (height, width) if turned else (width, height)
+    image, room = size[0] / size[1], space[0] / space[1]
+    crop = (0.0, 0.0, 1.0, 1.0)
+    if setup.fill and setup.mode != CONTACT:
+        part = (min(1, room / image), min(1, image / room))
+        crop = ((1 - part[0]) * focus[0], (1 - part[1]) * focus[1], *part)
+        used = space
+    else:
+        used = (space[0], space[0] / image) if image > room else (space[1] * image, space[1])
+    if turned:
+        used = used[::-1]
+    return Placement((x + (width - used[0]) / 2, y + (height - used[1]) / 2, *used), crop, turned)
+
+
+def full_size(placement: Placement) -> tuple[float, float]:
+    """Breite und Höhe, die das ganze aufrechte Bild ohne Zuschnitt auf dem Papier hätte."""
+    used = placement.box[2:][::-1] if placement.turned else placement.box[2:]
+    return used[0] / placement.crop[2], used[1] / placement.crop[3]
+
+
+def dpi(item: Item, placement: Placement) -> int | None:
+    """Bildpunkte je Zoll auf dem Papier, None bei PDF."""
+    return None if item.sharp else round(item.size[0] / full_size(placement)[0] * INCH)
+
+
+def pixels(placement: Placement, resolution: int = RESOLUTION) -> int:
+    """Lange Kante, in der das Bild für den Druck geladen werden muss."""
+    return max(1, math.ceil(max(full_size(placement)) / INCH * resolution))
+
+
+def probe(paths: list[str], cancelled=lambda: False) -> tuple[list[list[Item]], list[str]]:
+    """Alle Seiten jeder Datei mit ihrer Größe und die Dateien, die sich nicht lesen lassen."""
+    files, unreadable = [], []
+    for path in paths:
+        if cancelled():
+            break
+        try:
+            sharp = path.lower().endswith(".pdf")
+            sizes = [_raw_size(path)] if formats.kind(path) == "raw" else formats.page_sizes(path)
+            files.append([Item(path, page, size, sharp) for page, size in enumerate(sizes)])
+        except Exception:  # die Lesebibliotheken werfen je nach Format Verschiedenes
+            unreadable.append(path)
+    return files, unreadable
+
+
+def _same_shape(a: tuple[int, int], b: tuple[int, int]) -> bool:
+    return abs(a[0] * b[1] / (a[1] * b[0]) - 1) < 0.01
+
+
+def _raw_size(path: str) -> tuple[int, int]:
+    """Größe der Rohdaten. War an der Kamera 1:1 oder 16:9 eingestellt, zählt ihr Bild, denn so zeigt es DIP Workbench."""
+    size, preview = formats.pixel_size(path), formats.raw_preview(path)
+    if preview and max(preview.size) >= 1000 and not _same_shape(preview.size, size):
+        return preview.size
+    return size
+
+
+def load(item: Item, edge: int) -> Image.Image:
+    """Bild mit höchstens `edge` Pixeln langer Kante, Durchsichtiges auf Weiß.
+
+    RAW: das Bild der Kamera wie in der Ansicht, entwickelt wird nur, wenn es für die Größe nicht reicht.
+    """
+    if formats.kind(item.path) == "raw":
+        im = formats.raw_preview(item.path)
+        # Ein Bild in anderem Seitenverhältnis würde im Feld verzerrt
+        if im is None or max(im.size) < min(edge, max(item.size)) or not _same_shape(im.size, item.size):
+            im = formats.load(item.path)
+        im.thumbnail((edge, edge), Image.Resampling.LANCZOS)
+    else:
+        im = formats.load(item.path, edge, item.page)
+    if im.mode == "RGBA":
+        background = Image.new("RGB", im.size, "white")
+        background.paste(im, mask=im.getchannel("A"))
+        im = background
+    return im

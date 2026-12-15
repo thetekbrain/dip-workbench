@@ -1,0 +1,948 @@
+# DIP Workbench: Benutzerhandbuch
+
+Dieses Handbuch gilt für Version 0.11.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+
+DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
+
+Dieses Handbuch beschreibt die Bedienung auf dem Mac und nennt die deutschen Namen der Menüs und Knöpfe. Ein englisches Handbuch gibt es noch nicht. Wer am Programm selbst arbeiten möchte, liest das [Entwicklerhandbuch](entwicklerhandbuch.md).
+
+## Inhalt
+
+- [Installation und erster Start](#installation-und-erster-start)
+- [Das Fenster im Überblick](#das-fenster-im-überblick)
+- [Ordner und Laufwerke ansehen](#ordner-und-laufwerke-ansehen)
+- [Ordner zur Bibliothek hinzufügen](#ordner-zur-bibliothek-hinzufügen)
+- [Die Bibliothek benutzen](#die-bibliothek-benutzen)
+- [Suchen, filtern und sortieren](#suchen-filtern-und-sortieren)
+- [Bewerten, markieren und Alben anlegen](#bewerten-markieren-und-alben-anlegen)
+- [Schlagwörter vorschlagen lassen](#schlagwörter-vorschlagen-lassen)
+- [Personen](#personen)
+- [Ein Bild groß ansehen](#ein-bild-groß-ansehen)
+- [Bilder vergleichen](#bilder-vergleichen)
+- [Duplikate und fast gleiche Bilder](#duplikate-und-fast-gleiche-bilder)
+- [Karte und Orte](#karte-und-orte)
+- [Kameras und Objektive](#kameras-und-objektive)
+- [Dateien umbenennen](#dateien-umbenennen)
+- [Datum aus dem Dateinamen eintragen](#datum-aus-dem-dateinamen-eintragen)
+- [Exportieren](#exportieren)
+- [Drucken](#drucken)
+- [Kopieren, verschieben und löschen](#kopieren-verschieben-und-löschen)
+- [Gelöschte Dateien und Bereinigung](#gelöschte-dateien-und-bereinigung)
+- [RAW-Dateien](#raw-dateien)
+- [Videos](#videos)
+- [Tastenkürzel](#tastenkürzel)
+- [Datensicherung](#datensicherung)
+- [Datenschutz](#datenschutz)
+- [Häufige Fragen](#häufige-fragen)
+
+## Installation und erster Start
+
+### Voraussetzungen
+
+Die fertige App braucht einen Mac mit Apple-Chip und macOS 26 oder neuer.
+
+### Installieren
+
+1. Ziehe `DIP Workbench.app` in den Ordner „Programme“.
+2. Öffne die App mit einem Doppelklick.
+
+Die App ist nicht bei Apple beglaubigt. Hast du sie aus dem Internet oder von einem anderen Mac bekommen, kann macOS das erste Öffnen verhindern. Öffne sie nur, wenn du weißt, woher sie stammt.
+
+macOS fragt möglicherweise, ob DIP Workbench auf Ordner wie „Dokumente“ oder auf externe Laufwerke zugreifen darf. Ohne diese Erlaubnis kann DIP Workbench die Bilder dort nicht zeigen.
+
+### Von Bildwerk umsteigen
+
+Hast du die App schon unter ihrem früheren Namen Bildwerk benutzt, übernimmt DIP Workbench beim ersten Start deinen Katalog, die Einstellungen, die KI-Modelle und Ortsdaten und die Miniaturen. Deine Fotos und Videos bleiben, wo sie sind.
+
+1. **Beende Bildwerk.** Es darf beim ersten Start von DIP Workbench nicht laufen.
+2. Installiere DIP Workbench und öffne es. Du siehst gleich deine Bibliothek.
+3. Fragt macOS erneut nach dem Zugriff auf Ordner oder Laufwerke, erlaube ihn. Für macOS ist DIP Workbench eine neue App.
+4. Lege Bildwerk in den Papierkorb und benutze es nicht mehr. Es würde mit einem leeren Katalog starten.
+
+Alte Sicherungen mit der Endung `.bildwerk` kannst du weiter [zurückspielen](#katalog-zurückspielen).
+
+### Was beim ersten Start passiert
+
+DIP Workbench fragt: „Welcher Ordner soll in die Bibliothek?“ Du hast zwei Möglichkeiten:
+
+- **Ordner hinzufügen …**: Wähle den Ordner mit deinen Fotos und Videos. Alle Unterordner gehören dazu. Die Dateien bleiben, wo sie sind. Nach und nach erscheinen sie unter **Alle Medien**.
+- **Nur Ordner ansehen**: Du blätterst ohne Bibliothek durch deine Ordner. Beim ersten Mal öffnet DIP Workbench den Ordner „Bilder“. Einen Ordner kannst du auch später [zur Bibliothek hinzufügen](#ordner-zur-bibliothek-hinzufügen).
+
+Später startet DIP Workbench immer mit **Bibliothek** und **Alle Medien**. Solange kein Ordner in der Bibliothek ist, siehst du dort wieder die Begrüßung.
+
+Im Hintergrund legt DIP Workbench einen **Katalog** an. Das ist eine Datenbank für deine Bewertungen, Schlagwörter, Alben und Personen. Du musst dafür nichts einstellen. Wo er liegt, steht unter [Datensicherung](#datensicherung).
+
+### KI-Modelle und Ortsdaten laden
+
+DIP Workbench funktioniert ohne Zusatzdaten. Nur diese vier Funktionen brauchen einen einmaligen Download:
+
+| Auswahl im Fenster | Wofür | Größe |
+|---|---|---|
+| Gesichtserkennung | Personen finden | 191 MB |
+| Suche nach Bildinhalten | Suchen mit Worten wie „Hund am Strand“, ähnliche Bilder finden | 491 MB |
+| Schlagwörter vorschlagen | Passende Schlagwörter für Fotos und Videos vorschlagen | 873 MB |
+| Ortsnamen zu GPS-Koordinaten | Länder und Orte in der Bibliothek | 13 MB |
+
+1. Wähle im Menü **Datei → KI-Modelle und Ortsdaten …**.
+2. Entferne das Häkchen bei allem, was du nicht brauchst. Anfangs ist alles angekreuzt.
+3. Klicke auf **Herunterladen** und lass das Fenster offen, bis neben den Einträgen „vorhanden“ steht.
+4. Klicke auf **Schließen**.
+
+Schließt du das Fenster vorher, bricht der Download ab. Fertig geladene Dateien bleiben erhalten.
+
+Danach untersucht DIP Workbench die Ordner deiner Bibliothek. Hast du noch keine, lies [Ordner zur Bibliothek hinzufügen](#ordner-zur-bibliothek-hinzufügen).
+
+Die Gesichtserkennung verwendet Modelle von InsightFace. Sie sind nur für nicht-kommerzielle Nutzung freigegeben. Setzt du DIP Workbench beruflich ein, entferne das Häkchen bei **Gesichtserkennung**.
+
+## Das Fenster im Überblick
+
+![Ordneransicht mit Laufwerken links, Miniaturen in der Mitte und Info-Bereich rechts](bilder/ordneransicht.png)
+
+- **Links** steht die Navigation. Oben wechselst du zwischen **Ordner** und **Bibliothek**. Die Bilder in der Mitte wechseln mit.
+- **In der Mitte** siehst du die Bilder. Darüber liegen Suche, Filter und Sortierung.
+- **Rechts** zeigt der Info-Bereich Angaben zum ausgewählten Bild.
+- **Unten** stehen die Zahl der Dateien und ein Regler für die Größe der Miniaturen.
+
+Auf dem Mac liegen die Menüs **Datei**, **Bearbeiten** und **Ansicht** in der Menüleiste am oberen Bildschirmrand. Die Bildschirmfotos in diesem Handbuch zeigen sie im Fenster.
+
+Die beiden Seitenbereiche blendest du mit den Knöpfen links neben dem Titel und ganz rechts oben ein oder aus. Dasselbe tun **Ansicht → Navigation anzeigen** und **Ansicht → Infos anzeigen**.
+
+Unter **Ansicht → Darstellung** wählst du **Wie das System**, **Hell** oder **Dunkel**.
+
+### Sprache wählen
+
+DIP Workbench gibt es auf Deutsch und Englisch.
+
+1. Wähle **Ansicht → Sprache** und dann **Wie das System**, **Deutsch** oder **English**.
+2. Beende DIP Workbench und öffne es wieder. Erst dann gilt die neue Sprache.
+
+Neu installiert richtet sich DIP Workbench nach dem System. Ist dort weder Deutsch noch Englisch eingestellt, erscheint es auf Englisch. Hast du schon eine Version bis 0.6.0 benutzt, damals noch Bildwerk, bleibt es deutsch, bis du umstellst.
+
+- Auch Datum, Monate, Länder, Kameraangaben und [vorgeschlagene Schlagwörter](#schlagwörter-vorschlagen-lassen) erscheinen in der gewählten Sprache.
+- Deine eigenen Schlagwörter, Alben und Namen bleiben, wie sie sind.
+- Städte heißen so, wie sie in den Ortsdaten stehen.
+
+### Dateien auswählen
+
+- Ein Klick wählt ein Bild aus.
+- Mit gedrückter Cmd-Taste wählst du weitere Bilder dazu oder wieder ab.
+- Mit gedrückter Umschalttaste wählst du alles bis zum angeklickten Bild.
+- Ein Rechtsklick auf die Auswahl zeigt, was du damit tun kannst.
+
+Ausgewählte Bilder kannst du mit der Maus in andere Programme ziehen.
+
+### Den Speicherort finden
+
+Rechts unter **Speicherort** steht der Ordner des ausgewählten Bildes. **Im Finder** zeigt die Datei im Finder, **In DIP Workbench** öffnet ihren Ordner in der Ordneransicht.
+
+## Ordner und Laufwerke ansehen
+
+Unter **Ordner** siehst du die Dateien so, wie sie auf der Festplatte liegen.
+
+1. Klicke links oben auf **Ordner**. DIP Workbench zeigt den Ordner, den du zuletzt geöffnet hattest.
+2. Klicke unter **Laufwerke** auf ein Laufwerk. Externe Festplatten und Netzlaufwerke erscheinen, solange sie verbunden sind. Beim Startlaufwerk öffnet DIP Workbench deinen Benutzerordner.
+3. Klicke im Baum darunter auf einen Ordner.
+
+Mit **Datei → Ordner öffnen …** wählst du einen Ordner über das gewohnte Fenster des Mac aus. Im Finder kannst du Bilder, Videos und Ordner auch mit einem Rechtsklick und **Öffnen mit** in DIP Workbench öffnen.
+
+Das Häkchen **Unterordner einbeziehen** zeigt auch die Bilder aller Unterordner. Wechselst du das Laufwerk, wird es wieder entfernt, damit DIP Workbench nicht die ganze Platte durchsucht.
+
+Versteckte Dateien und Dateien, die DIP Workbench nicht kennt, werden nicht angezeigt.
+
+### Welche Dateien DIP Workbench kennt
+
+- **Bilder:** unter anderem JPEG, PNG, HEIC, AVIF, WebP, GIF und BMP
+- **Dokumente:** PSD, TIFF und PDF
+- **RAW:** die Formate vieler Kameras, siehe [RAW-Dateien](#raw-dateien)
+- **Videos:** unter anderem MP4 und MOV, siehe [Videos](#videos)
+
+## Ordner zur Bibliothek hinzufügen
+
+In der Ordneransicht siehst du immer einen Ordner. Die **Bibliothek** fasst mehrere Ordner zusammen. Erst dort gibt es Zeitleiste, Personen, Orte, Karte, Duplikate, vorgeschlagene Schlagwörter und die Suche nach Bildinhalten.
+
+Ist die Bibliothek noch leer, klicke links oben auf **Bibliothek** und dann auf **Ordner hinzufügen …**. Weitere Ordner nimmst du so auf:
+
+1. Öffne den Ordner unter **Ordner**.
+2. Klicke unten links auf **Zur Bibliothek hinzufügen**. Du findest den Befehl auch mit einem Rechtsklick auf den Ordner.
+
+Alle Unterordner gehören automatisch dazu. Lag ein Unterordner schon in der Bibliothek, geht er im neuen Ordner auf. Nimmst du ein ganzes Laufwerk oder deinen Benutzerordner auf, fragt DIP Workbench vorher nach.
+
+Danach erfasst DIP Workbench die Bilder im Hintergrund. Unten rechts siehst du den Fortschritt. Mit **Anhalten** unterbrichst du. Beim nächsten Start geht es dort weiter, wo noch etwas fehlt.
+
+Unter **Alle Medien** erscheinen die Bilder schon während des Erfassens. Hast du dort etwas ausgewählt oder nach unten gescrollt, wartet DIP Workbench damit bis zum Ende, damit sich nichts verschiebt.
+
+### Ordner verwalten oder entfernen
+
+1. Wähle **Datei → Bibliotheksordner …**.
+2. Mit **Ordner hinzufügen …** nimmst du einen Ordner auf. Mit **Entfernen** nimmst du den markierten Ordner heraus.
+3. Klicke auf **Fertig**.
+
+Entfernst du einen Ordner, bleiben die Dateien und deine Angaben dazu erhalten. Sie erscheinen nur nicht mehr in den meisten Bereichen der Bibliothek.
+
+### Neue Bilder erfassen
+
+DIP Workbench gleicht die Bibliothek bei jedem Start ab. Hast du während der Arbeit Bilder in einen Bibliotheksordner kopiert, wähle **Datei → Bibliothek neu abgleichen**.
+
+Neu gefundene Bilder erscheinen unter **Alle Medien** von allein. Deine Auswahl und die Sortierung bleiben dabei erhalten.
+
+## Die Bibliothek benutzen
+
+DIP Workbench startet mit der Bibliothek. Aus der Ordneransicht kommst du mit einem Klick links oben auf **Bibliothek** zurück. Du siehst dann die Ansicht, die links markiert ist, sonst **Alle Medien**.
+
+![Bibliothek mit Navigation links und den Angaben zu einem ausgewählten Foto rechts](bilder/bibliothek.png)
+
+| Eintrag | Inhalt |
+|---|---|
+| Alle Medien | Alle Bilder und Videos der Bibliothek, neueste zuerst |
+| Favoriten | Alles mit 4 oder 5 Sternen |
+| An diesem Tag | Aufnahmen vom heutigen Datum aus früheren Jahren |
+| Personen | Erkannte Personen, darunter **Unbekannte** |
+| Schlagwörter | Alle Schlagwörter als Kacheln, darunter **Vorschläge** |
+| Karte | Fotos mit GPS-Daten auf der Weltkarte |
+| Duplikate | **Bitgleiche Dateien** und **Fast gleiche Bilder** |
+| Ordner | Deine Bibliotheksordner nach Laufwerk |
+| Alben | Deine Alben |
+| Orte | Länder und Orte |
+| Kameras | Kameras und Objektive |
+| Zeitleiste | Jahre und Monate |
+
+Einträge mit einem kleinen Pfeil lassen sich aufklappen. Neben vielen Einträgen steht, wie viele Dateien dazugehören.
+
+Ein Laufwerk mit dem Zusatz „(nicht verbunden)“ oder ein Ordner mit „(nicht erreichbar)“ ist gerade nicht da. Schließe das Laufwerk an. Deine Angaben bleiben erhalten.
+
+## Suchen, filtern und sortieren
+
+Über den Bildern gibt es zwei Textfelder:
+
+| Feld | Was es durchsucht |
+|---|---|
+| **Suche** (oben) | Die ganze Bibliothek nach dem, was auf den Bildern zu sehen ist |
+| **Name, Ort, Schlagwort** (darunter) | Nur die gerade angezeigten Dateien nach Dateiname, Ort und Schlagwörtern |
+
+### Nach Bildinhalten suchen
+
+Diese Suche braucht das Paket „Suche nach Bildinhalten“ und eine erfasste Bibliothek.
+
+1. Tippe oben in das Feld **Suche**, was auf dem Bild zu sehen ist, zum Beispiel „Hund am Strand“.
+2. Drücke Enter.
+
+DIP Workbench zeigt bis zu 200 Bilder, die besten Treffer zuerst. Weil es immer die ähnlichsten Bilder zeigt, passen die hinteren Treffer oft nicht mehr.
+
+Um die Suche zu beenden, klicke oben auf **Zurück** oder auf das X im Suchfeld. Du siehst dann wieder den Ordner oder die Ansicht von vor der Suche, auch wenn du mehrmals hintereinander gesucht hast. Auch die Sortierung ist wie vorher. Solange die Suche noch läuft, bricht das X sie ab.
+
+### Ähnliche Bilder finden
+
+Wähle ein Bild aus und klicke auf **Ansicht → Ähnliche Bilder finden**. Du bekommst bis zu 60 Bilder aus der Bibliothek. **Zurück** führt auch hier zur vorherigen Ansicht.
+
+### Die angezeigten Bilder filtern
+
+Die Filter wirken auf das, was gerade im Raster steht:
+
+- **Name, Ort, Schlagwort** ist ein Textfeld und filtert schon beim Tippen. Bei mehreren Wörtern müssen alle vorkommen.
+- **Bewertung** zeigt Bilder ab einer bestimmten Zahl von Sternen.
+- **Farbe** zeigt Bilder mit dieser Farbe.
+- **Typ** unterscheidet **Bilder**, **RAW**, **Videos** und **PSD, TIFF, PDF**.
+- **Nur ohne Album** zeigt nur Dateien, die in keinem Album liegen. Das Häkchen steht unten in der Seitenleiste, unter **Ordner** und unter **Bibliothek**.
+
+Alle Filter wirken zusammen. In einem Album ist **Nur ohne Album** ausgegraut und gilt dort nicht.
+
+Das Textfeld sucht ab dem Wortanfang. Groß- und Kleinschreibung spielt keine Rolle. In Dateinamen beginnt ein Wort auch nach einem Unterstrich oder Satzzeichen und dort, wo Buchstaben und Ziffern aneinanderstoßen:
+
+| Eingabe | Findet | Findet nicht |
+|---|---|---|
+| `himmel` | Schlagwort „Blauer Himmel“ | |
+| `immel` | | Schlagwort „Blauer Himmel“ |
+| `1345` | `20240906_134529.jpg` | |
+| `529` | | `20240906_134529.jpg` |
+| `123` | `DSCF1234.RAF` | |
+| `45` | `IMG0045.jpg`, Nullen am Anfang darfst du weglassen | |
+
+Die Dateiendung zählt nur mit Punkt: „.jpg“ zeigt alle JPG-Dateien, „jpg“ nicht. Auch ein vollständiger Dateiname wie `DSCF1234.RAF` wird gefunden.
+
+Die Filter bleiben eingestellt, wenn du den Ordner oder die Ansicht wechselst. Steht dort „Keine Datei passt zu den Filtern.“, leere das Textfeld, stelle die Auswahlfelder wieder auf den obersten Eintrag und entferne das Häkchen bei **Nur ohne Album**.
+
+### Sortieren
+
+Rechts wählst du zwischen **Reihenfolge**, **Name**, **Aufnahmedatum**, **Änderungsdatum**, **Größe**, **Bewertung** und **Typ**. Der Pfeil daneben kehrt die Richtung um.
+
+**Reihenfolge** ist die Vorgabe der jeweiligen Ansicht, bei der Suche also die besten Treffer zuerst.
+
+### Welches Datum zählt
+
+DIP Workbench nimmt das Aufnahmedatum aus der Datei. Fehlt es, nimmt es das Datum aus dem Dateinamen, zum Beispiel bei `IMG-20240820-WA0000.jpg`. Steht auch dort keines, zählt das Änderungsdatum der Datei.
+
+## Bewerten, markieren und Alben anlegen
+
+Wähle ein oder mehrere Bilder aus. Alle Angaben gelten für die ganze Auswahl. Du kannst das auch mit Bildern tun, die nicht in der Bibliothek liegen.
+
+DIP Workbench speichert diese Angaben im Katalog und nicht in den Bilddateien. Andere Programme sehen sie deshalb nicht.
+
+### Sterne und Farben
+
+- Drücke eine Taste von 1 bis 5 oder klicke rechts auf einen Stern. 0 entfernt die Bewertung.
+- Drücke Cmd und eine Taste von 1 bis 5 oder klicke rechts auf einen Farbpunkt. Cmd und 0 entfernt die Farbe.
+
+Die Farben sind **Rot**, **Gelb**, **Grün**, **Blau** und **Violett**. Was sie bedeuten, bestimmst du selbst. Ein zweiter Klick auf den gesetzten Stern oder Farbpunkt nimmt ihn zurück.
+
+### Schlagwörter
+
+1. Tippe rechts unter **Schlagwörter** in das Feld, zum Beispiel „Urlaub, Meer“. Das Komma trennt mehrere Schlagwörter.
+2. Drücke Enter.
+
+Das kleine Kreuz entfernt ein Schlagwort von allen ausgewählten Bildern. Enthält die Datei schon Schlagwörter aus einem anderen Programm, bietet DIP Workbench einen Knopf wie „3 Schlagwörter aus der Datei übernehmen“ an.
+
+Unter **Bibliothek → Schlagwörter** öffnet ein Klick auf eine Kachel alle zugehörigen Bilder.
+
+DIP Workbench kann dir auch passende Schlagwörter [vorschlagen](#schlagwörter-vorschlagen-lassen).
+
+### Alben
+
+1. Wähle Bilder aus und klicke mit der rechten Maustaste darauf.
+2. Wähle **Zu Album hinzufügen** und dann ein Album oder **Neues Album …**.
+
+Ein leeres Album legst du mit einem Rechtsklick in der Bibliothek und **Neues Album …** an. Ein Bild kann in mehreren Alben liegen. Mit Videos geht alles genauso.
+
+Möchtest du nach und nach alles einsortieren, setze unten in der Seitenleiste das Häkchen **Nur ohne Album**. Du siehst dann nur, was noch in keinem Album liegt. Was du in ein Album aufnimmst, verschwindet gleich aus der Ansicht.
+
+- Bild herausnehmen: Album öffnen, Rechtsklick auf das Bild, **Aus Album entfernen**.
+- Album exportieren: Rechtsklick auf das Album, **Album exportieren …**, siehe [Ganze Alben exportieren](#ganze-alben-exportieren).
+- Album drucken: Rechtsklick auf das Album, **Album drucken …**, siehe [Drucken](#drucken).
+- Album löschen: Rechtsklick auf das Album, **Album löschen (Bilder bleiben)**. Das geschieht ohne Rückfrage.
+
+## Schlagwörter vorschlagen lassen
+
+DIP Workbench kann erkennen, was auf deinen Fotos und in deinen Videos zu sehen ist, und dafür Schlagwörter vorschlagen, zum Beispiel „Hund“, „Strand“ oder „Geburtstag“. **Es vergibt nie eines von selbst.** Ein Schlagwort entsteht erst, wenn du einen Vorschlag übernimmst.
+
+### Vorschläge einschalten
+
+1. Wähle **Datei → KI-Modelle und Ortsdaten …**.
+2. Lass das Häkchen bei **Schlagwörter vorschlagen** stehen und klicke auf **Herunterladen**. Das Paket ist 873 MB groß.
+3. Klicke auf **Schließen**, sobald „vorhanden“ daneben steht.
+
+Danach wertet DIP Workbench deine Bibliothek im Hintergrund aus. Bei großen Bibliotheken dauert das beim ersten Mal: Gemessen wurden gut 1,5 Minuten für 265 Dateien auf einem Mac mit M5 Pro. Unten rechts siehst du den Fortschritt. Du kannst weiterarbeiten oder mit **Anhalten** unterbrechen. Beim nächsten Start macht DIP Workbench dort weiter. Später wertet es nur noch neue und geänderte Dateien aus.
+
+Bringt ein Update neue Begriffe mit, wie Version 0.5.0, wertet der nächste Abgleich alle Dateien einmal neu aus. Offene Vorschläge werden dabei ersetzt. Was du übernommen oder verworfen hast, bleibt.
+
+Vorschläge gibt es nur für Dateien in der Bibliothek, und zwar für Fotos, RAW-Dateien und Videos. PDF, TIFF und PSD wertet DIP Workbench nicht aus. Bei Videos sieht es sich fünf Bilder an, die über die Länge verteilt sind.
+
+### Vorschläge am einzelnen Bild
+
+Wähle ein Bild aus. Rechts unter **Schlagwörter** stehen die **Vorschläge**, höchstens zehn je Datei.
+
+- Das **Plus** übernimmt einen Vorschlag. Er ist dann ein gewöhnliches Schlagwort. Gespeichert wird er in der eingestellten [Sprache](#sprache-wählen).
+- Das **Kreuz** verwirft ihn.
+
+Sind mehrere Bilder ausgewählt, gilt der Klick für alle, bei denen dieser Vorschlag offen ist. Zeige mit der Maus auf das Wort, um zu sehen, wie viele das sind. Bei mehreren Bildern erscheinen nur die 12 häufigsten Vorschläge.
+
+### Menschen und Himmel
+
+Zu Menschen und zum Himmel gibt es je Datei höchstens einen dieser Vorschläge:
+
+| Vorschlag | Bedeutung |
+|---|---|
+| Person | Ein Mensch ist zu sehen |
+| Personen | Mehrere Menschen sind zu sehen, auch von hinten oder weit weg |
+| Blauer Himmel | Der Himmel ist fast nur blau |
+| Himmel mit Wolken | Der Himmel ist teils blau, teils bewölkt |
+| Bewölkter Himmel | Vom Blau ist wenig oder nichts zu sehen |
+
+**Person** und **Personen** sagen nicht, wer zu sehen ist. Namen kommen weiter von der [Personenerkennung](#personen). Hast du das Paket „Gesichtserkennung“ geladen, zählt DIP Workbench auf Fotos auch die gefundenen Gesichter mit. Bei Videos verlässt es sich allein auf das Modell. Eine und mehrere Personen kann es verwechseln.
+
+Bei Sonnenuntergang, Sonnenaufgang und Nacht soll keine der drei Angaben zum Himmel erscheinen. Auch wenn nur wenig Himmel im Bild ist, fehlt sie.
+
+### Viele Bilder auf einmal
+
+1. Klicke auf **Bibliothek → Schlagwörter → Vorschläge**. Jede Kachel steht für einen Begriff, die häufigsten zuerst.
+2. Klicke auf eine Kachel. Du siehst alle Bilder und Videos mit diesem Vorschlag. Vorne stehen die, bei denen sich das Modell am sichersten ist.
+3. Wähle aus, was nicht passt, und klicke oben zum Beispiel auf **3 verwerfen**.
+4. Klicke danach ohne Auswahl auf **Alle übernehmen** und bestätige die Rückfrage.
+
+Beide Knöpfe gelten für die ausgewählten Dateien. Ist nichts ausgewählt, heißen sie **Alle verwerfen** und **Alle übernehmen** und gelten für alle angezeigten. Ist ein Filter eingestellt, bleiben die ausgeblendeten Dateien unberührt.
+
+### Gut zu wissen
+
+- **Das Modell kann sich irren.** Sieh dir die Bilder an, bevor du einen Vorschlag für viele übernimmst.
+- Verworfenes kommt für dieselbe Datei nicht wieder, auch nicht, wenn sich die Datei ändert. Dasselbe gilt für Schlagwörter, die du übernommen und später entfernt hast. Möchtest du ein verworfenes doch, tippe es von Hand ein.
+- DIP Workbench schlägt nur aus einer festen Liste von rund 350 Begriffen vor. Eigene Schlagwörter lernt es nicht.
+- Wechselst du die Sprache, werden übernommene Schlagwörter nicht übersetzt. Auf Deutsch übernommen heißt es weiter „Hund“, neue Vorschläge heißen auf Englisch „Dog“. Das sind zwei verschiedene Schlagwörter.
+- Solange ein Vorschlag offen ist, findet ihn das Feld **Name, Ort, Schlagwort** nicht.
+- Die Auswertung läuft auf deinem Mac. Deine Fotos und Videos werden nicht hochgeladen.
+- Einen Schalter zum Abschalten gibt es zurzeit nicht. Ohne das Paket wertet DIP Workbench nichts aus.
+
+## Personen
+
+Die Personenerkennung braucht das Paket „Gesichtserkennung“ und mindestens einen Bibliotheksordner. Gesichter sucht DIP Workbench in Fotos und RAW-Dateien, nicht in Videos, TIFF, PSD und PDF.
+
+### Wie eine Person entsteht
+
+Findet DIP Workbench **mindestens drei ähnliche Gesichter**, legt es daraus von allein eine Person an. Sie heißt zunächst „Unbenannt“. Alle übrigen Gesichter stehen unter **Personen → Unbekannte**. Auch sie kannst du benennen, selbst wenn es nur ein Bild gibt.
+
+### Personen benennen
+
+1. Klicke in der Bibliothek auf **Personen** oder **Unbekannte**.
+2. Klicke auf den **Stift** am Gesicht.
+3. Tippe den Namen ein oder wähle einen vorhandenen aus und bestätige.
+
+Hast du ein unbekanntes Gesicht benannt, ordnet DIP Workbench ähnliche freie Gesichter gleich mit zu. Ein Doppelklick auf eine Person zeigt ihre Bilder. Dort kannst du sie mit **Person benennen …** ebenfalls benennen.
+
+### Dieselbe Person steht zweimal da
+
+Gib beiden denselben Namen. **Derselbe Name legt sie zusammen.** Achte auf die genaue Schreibweise, auch bei Groß- und Kleinbuchstaben.
+
+Du kannst auch mehrere Personen mit gedrückter Cmd-Taste auswählen und nach einem Rechtsklick zum Beispiel **2 Personen zusammenlegen** wählen. Das lässt sich nicht mit einem Klick rückgängig machen.
+
+### Fremde ignorieren
+
+![Unbekannte Gesichter, zwei davon sind zum Ignorieren ausgewählt](bilder/unbekannte.png)
+
+1. Klicke auf **Personen → Unbekannte**.
+2. Klicke nacheinander auf die Gesichter, die dich nicht interessieren. Du brauchst keine Zusatztaste. Ein zweiter Klick wählt ein Gesicht wieder ab.
+3. Klicke oben auf den Knopf mit der Anzahl, zum Beispiel **2 ignorieren**.
+
+**Alle ignorieren …** blendet nach einer Rückfrage alle übrigen Unbekannten aus. Benenne vorher, wen du kennst. DIP Workbench zeigt höchstens 200 unbekannte Gesichter auf einmal, der Befehl gilt aber für alle.
+
+Ignorierte bleiben auch auf neuen Fotos ausgeblendet, wenn DIP Workbench sie dort wiedererkennt.
+
+### Ignorierte zurückholen
+
+1. Klicke unter **Unbekannte** oben rechts auf **Ignorierte** mit der Anzahl dahinter.
+2. Wähle die Gesichter durch Anklicken aus.
+3. Klicke auf den Knopf, der nun zum Beispiel **2 zurückholen** heißt.
+
+Sie stehen danach wieder bei den Unbekannten. Kennst du jemanden doch, kannst du ihn auch gleich mit dem Stift benennen. **Zu den Unbekannten** führt zurück.
+
+### Jemanden von Hand eintragen
+
+Manche Gesichter erkennt DIP Workbench nicht, etwa von hinten oder sehr klein.
+
+1. Wähle genau ein Bild aus.
+2. Klicke rechts unter **Personen** auf **Person hinzufügen …**. Gibt es auf dem Bild schon Personen oder erkannte Gesichter, heißt der Knopf **Weitere Person hinzufügen …**.
+3. Gib den Namen ein.
+
+Für ein erkanntes, noch unbekanntes Gesicht steht dort außerdem der Knopf **Wer ist das?**.
+
+### Eine falsche Zuordnung lösen
+
+- In der Einzelansicht: Klicke auf den Rahmen und wähle zum Beispiel **Das ist nicht Mia**.
+- In den Bildern einer Person: Wähle die falschen Bilder aus und wähle nach einem Rechtsklick **Das ist nicht diese Person**.
+
+Das Gesicht steht danach bei den Unbekannten. DIP Workbench ordnet es nicht mehr von allein zu. Du kannst es selbst richtig benennen. Hattest du die Person von Hand eingetragen, entfernt der zweite Weg nur diesen Eintrag.
+
+### Eine Person ausblenden
+
+Klicke unter **Personen** mit der rechten Maustaste auf die Person und wähle **Ausblenden**. **Ausgeblendete wieder zeigen** im selben Menü holt alle ausgeblendeten Personen zurück.
+
+Gibst du einem Gesicht den Namen einer ausgeblendeten Person, gehört es zu ihr, und die Person ist wieder zu sehen.
+
+## Ein Bild groß ansehen
+
+Öffne ein Bild mit einem Doppelklick, mit Enter oder mit der Leertaste.
+
+![Einzelansicht mit Rahmen um drei Gesichter](bilder/einzelansicht.png)
+
+- Mit den Pfeiltasten blätterst du.
+- Mit dem Mausrad, der Zoomgeste oder den Tasten + und − zoomst du. Z oder ein Doppelklick wechselt zwischen eingepasst und 100 %.
+- Ein vergrößertes Bild verschiebst du mit gedrückter Maustaste.
+- In PDF- und TIFF-Dateien mit mehreren Seiten blätterst du mit Bild ↑ und Bild ↓ oder mit den Pfeilen neben der Seitenzahl.
+- Esc oder Enter führt zurück zur Übersicht.
+
+### Gesichtsrahmen
+
+Jedes erkannte Gesicht bekommt einen Rahmen mit dem Namen oder der Frage „Wer ist das?“. Bei sehr kleinen Gesichtern erscheint der Name erst, wenn die Maus darauf zeigt. Die Taste **G** blendet die Rahmen ein und aus. DIP Workbench merkt sich die Einstellung.
+
+Ein Klick auf den Rahmen öffnet ein Menü:
+
+- Bei unbenannten Gesichtern: **Benennen …** und **Ignorieren**.
+- Bei benannten Personen, zum Beispiel: **Fotos von Mia zeigen** und **Das ist nicht Mia**.
+
+Hast du stark hineingezoomt, klicke auf das Namensschild statt in den Rahmen. Ignorierte und ausgeblendete Personen bekommen keinen Rahmen. Während der Diashow und bei einem selbst entwickelten RAW-Bild sind die Rahmen ebenfalls aus.
+
+### Vollbild und Diashow
+
+- **F** schaltet das Vollbild ein und aus. Im Raster musst du vorher ein Bild auswählen.
+- **Ansicht → Diashow** zeigt alle 4 Sekunden das nächste Bild. Hast du im Raster ein Bild ausgewählt, beginnt die Diashow dort. Sie läuft durch alle angezeigten Bilder und beginnt danach von vorn. Derselbe Befehl hält sie an.
+
+## Bilder vergleichen
+
+1. Wähle im Raster 2 bis 4 Bilder aus. Videos lassen sich nicht vergleichen.
+2. Drücke **C** oder wähle **Ansicht → Vergleichen (2 bis 4 Bilder)**.
+
+Zoomst oder verschiebst du ein Bild, machen die anderen mit. So siehst du überall dieselbe Stelle. Esc führt zurück.
+
+## Duplikate und fast gleiche Bilder
+
+DIP Workbench sucht in den Bibliotheksordnern. Es löscht nichts von selbst.
+
+### Bitgleiche Dateien
+
+Das sind echte Kopien: Der Inhalt stimmt vollständig überein, auch wenn der Name anders ist. Die Suche umfasst Bilder und Videos.
+
+1. Klicke auf **Duplikate → Bitgleiche Dateien**. Beim ersten Mal kann der Vergleich dauern.
+2. Klicke auf **Kopien markieren**. DIP Workbench wählt in jeder Gruppe alle Dateien außer der ersten aus.
+3. Sieh dir die Auswahl an.
+4. Wähle **Bearbeiten → In den Papierkorb**.
+
+Hat eine Kopie eine Bewertung, Farbe, ein Schlagwort oder ein Album, das der ersten Datei fehlt, wird sie nicht markiert. Unten steht dann, wie viele das sind.
+
+### Fast gleiche Bilder
+
+Hier geht es um das Aussehen, zum Beispiel um ein Foto und seine verkleinerte Fassung aus einem Messenger. Auch Videos werden verglichen, aber nie mit Fotos in eine Gruppe gelegt.
+
+![Zwei fast gleiche Bilder nebeneinander, das bessere ist als Vorschlag markiert](bilder/fast-gleiche-bilder.png)
+
+1. Klicke auf **Duplikate → Fast gleiche Bilder**.
+2. Vergleiche die Bilder. Das linke trägt die Marke **Vorschlag**. Der Grund steht unten. Die besseren Werte sind fett gedruckt.
+3. Setze bei allem, was bleiben soll, das Häkchen **Behalten**.
+4. Klicke auf den Knopf unten rechts, zum Beispiel **1 Datei in den Papierkorb**. Hier fragt DIP Workbench nicht noch einmal nach.
+
+Bewertung, Farbe, Schlagwörter und Alben der gelöschten Dateien gehen auf die erste behaltene Datei über, ohne dort etwas zu ersetzen.
+
+- **Alle behalten** löscht nichts. DIP Workbench schlägt diese Gruppe nicht mehr vor.
+- Behältst du mehrere Dateien einer Gruppe, schlägt DIP Workbench auch diese nicht mehr gemeinsam vor.
+- Mit den Pfeilen oben oder den Tasten ← und → wechselst du die Gruppe.
+- **Alle als Raster** zeigt alle Gruppen auf einmal. **Gegenüberstellen** führt zurück.
+
+Möchtest du behaltene Gruppen noch einmal prüfen, klicke mit der rechten Maustaste auf **Fast gleiche Bilder** und wähle **Behaltene Gruppen wieder vorschlagen**.
+
+Liegt neben einer RAW-Datei dieselbe Aufnahme als JPG mit gleichem Namen, gilt das nicht als Duplikat.
+
+#### Fast gleiche Videos
+
+Videos vergleicht DIP Workbench über ihre ganze Länge. Es findet kleiner gerechnete und umgewandelte Fassungen und solche, bei denen am Anfang oder Ende etwas fehlt. Videos, die nur gleich anfangen, meldet es nicht.
+
+Sind die Videos verschieden lang, schlägt DIP Workbench das längere vor. Bei den anderen steht neben der Dauer „kürzer“. Auch die Bildrate wird angezeigt.
+
+Die erste Suche dauert mit Videos länger, bei 21 Videos, einige davon in 4K, etwa 50 Sekunden. Unten siehst du den Fortschritt. Danach sind die Ergebnisse gespeichert, und DIP Workbench liest nur noch neue oder geänderte Videos.
+
+Die Gegenüberstellung zeigt von jedem Video nur ein Standbild und spielt es nicht ab. Sieh dir die Videos deshalb in der Einzelansicht an, bevor du eines löschst.
+
+Nicht alles wird gefunden:
+
+- Ausschnitte, die kürzer sind als die Hälfte des Originals, erkennt DIP Workbench nicht.
+- Videos über 10 Minuten vergleicht es gröber. Eine gekürzte Fassung kann dabei durchrutschen.
+- Zwei verschieden gekürzte Fassungen können fehlen, wenn das Original nicht in der Bibliothek ist.
+
+## Karte und Orte
+
+### Karte
+
+Die Karte zeigt alle Fotos der Bibliothek, in denen GPS-Daten stehen.
+
+1. Klicke auf **Bibliothek → Karte** oder auf den Kartenknopf oben rechts.
+2. Beim ersten Mal erklärt DIP Workbench, dass es Kartenbilder von openstreetmap.org lädt. Klicke auf **Kartenbilder laden**, wenn du einverstanden bist. Ohne Zustimmung siehst du deine Fotos auf leerem Hintergrund.
+
+Nahe Fotos stehen als Gruppe mit einer Zahl zusammen. Ein Klick zieht die Gruppe auseinander. Liegen alle Fotos am selben Ort, öffnet der Klick sie als Raster. Mit **Zurück zur Karte** kommst du wieder zum selben Ausschnitt.
+
+- Zoomen: Mausrad, Zoomgeste oder die Knöpfe rechts.
+- Einen einzelnen Bibliotheksordner zeigen: Auswahlfeld oben, sonst steht dort **Alle Ordner**. Oder klicke in der Bibliothek mit der rechten Maustaste auf einen Ordner und wähle **Auf der Karte zeigen**.
+- Alle Fotos im sichtbaren Ausschnitt öffnen: Knopf oben rechts, zum Beispiel **12 Fotos anzeigen**.
+- Karte schließen: Esc.
+
+Im Info-Bereich zeigt eine kleine Karte, wo das ausgewählte Bild entstand. Ein Klick darauf öffnet die große Karte.
+
+### Orte
+
+Unter **Orte** stehen Länder und darunter Städte und Dörfer. Dafür brauchst du das Paket „Ortsnamen zu GPS-Koordinaten“. DIP Workbench nimmt den nächstgelegenen Ort im Umkreis von 50 km. Weit draußen auf See bleibt der Ort leer.
+
+## Kameras und Objektive
+
+Unter **Kameras** findest du jede Kamera, mit der Bilder in der Bibliothek entstanden sind. Klappe sie auf, um die Objektive zu sehen. Ein Klick zeigt die Bilder.
+
+Bilder ohne diese Angabe stehen unter **Ohne Kameraangabe** und **Ohne Objektivangabe**. Das betrifft oft Bildschirmfotos und Bilder aus Messengern.
+
+## Dateien umbenennen
+
+![Fenster zum Umbenennen mit Vorlage, Bausteinen und Vorschau](bilder/umbenennen.png)
+
+1. Wähle die Dateien aus und drücke **F2** oder wähle **Bearbeiten → Umbenennen …**.
+2. Wähle eine **Vorlage**, zum Beispiel **Datum und Uhrzeit**, oder stelle den Namen selbst zusammen. Ein Klick auf einen Baustein fügt ihn im Feld **Neuer Name** ein. Eigenen Text kannst du dazuschreiben.
+3. Prüfe die Vorschau.
+4. Klicke auf **Umbenennen**.
+
+Umbenennen lässt sich nicht rückgängig machen. Deine Angaben wie Sterne und Alben wandern mit.
+
+### Beispiele
+
+| Muster | Ergebnis |
+|---|---|
+| `{datum}_{zeit}` | `2024-07-12_10-20-05.jpg` |
+| `{datum:kurz}_{zeit:kurz}` | `20240712_102005.jpg` |
+| `Ostsee_{n:3}` | `Ostsee_001.jpg` |
+| `{datum}_{tagnr:3}` | `2024-07-12_001.jpg` |
+
+### Gut zu wissen
+
+- Ist die Uhrzeit unbekannt, steht statt ihr eine Nummer, die jeden Tag bei 001 beginnt.
+- Wäre ein Name doppelt, hängt DIP Workbench „-2“, „-3“ und so weiter an.
+- Wähle RAW-Datei und JPG einer Aufnahme zusammen aus. Dann bekommen beide denselben neuen Namen.
+- Bei mehreren Dateien bestimmst du unter **Nummerieren nach** die Reihenfolge und die erste Nummer.
+- **Speichern …** sichert dein Muster als eigene Vorlage. **Löschen** entfernt eine eigene Vorlage.
+- Platzhalter gelten auf Deutsch und Englisch, zum Beispiel `{datum}` und `{date}`. Eigene Vorlagen funktionieren deshalb auch, wenn du die [Sprache](#sprache-wählen) wechselst.
+
+## Datum aus dem Dateinamen eintragen
+
+Bilder aus Messengern enthalten oft kein Aufnahmedatum, tragen es aber im Namen. DIP Workbench berücksichtigt das in der Bibliothek auch so. Möchtest du, dass andere Programme das Datum ebenfalls sehen, schreibe es in die Dateien:
+
+1. Wähle die Dateien aus. Ohne Auswahl gilt der Befehl für alle angezeigten Dateien.
+2. Wähle **Bearbeiten → Datum aus Dateinamen schreiben …**.
+3. Prüfe die Liste.
+4. Klicke auf den Knopf, zum Beispiel **In 5 Dateien schreiben**.
+
+Das funktioniert bei JPEG-, MP4-, M4V- und MOV-Dateien. **Dieser Befehl ist der einzige, der den Inhalt deiner Originaldateien ändert.** Bild und Ton bleiben gleich. Ein vorhandenes Aufnahmedatum ersetzt er nie.
+
+Steht keine Uhrzeit im Namen, trägt DIP Workbench **12:00 Uhr als Platzhalter** ein. Im Info-Bereich steht dann „12 Uhr ist ein Platzhalter“.
+
+Das Datum muss im Namen in der Reihenfolge Jahr, Monat, Tag stehen. Erkannt werden zum Beispiel `IMG-20240820-WA0000`, `20240920_142550` und `2024-08-20 Garten`. Nicht erkannt werden `Foto 20.08.2024` und Daten vor 1990.
+
+## Exportieren
+
+Beim Export entstehen neue Dateien. Die Originale bleiben unverändert und vorhandene Dateien werden nicht überschrieben. Gibt es einen Namen schon, hängt DIP Workbench „(2)“ an.
+
+1. Wähle Bilder oder Videos aus und drücke **Cmd + E** oder wähle **Bearbeiten → Exportieren …**. Für ganze Alben siehe [Ganze Alben exportieren](#ganze-alben-exportieren).
+2. Wähle den **Zielordner**. Beim ersten Mal schlägt DIP Workbench einen Ordner „Export“ neben deinen Bildern vor.
+3. Stelle ein, was du brauchst:
+   - **Vorlage**: fertige Einstellungen für Instagram und Facebook, siehe [Vorlagen für Instagram und Facebook](#vorlagen-für-instagram-und-facebook). Sonst bleibt es bei **Eigene Einstellungen**.
+   - **Format**: JPEG, PNG, WebP, AVIF, HEIC, TIFF oder PDF. **Original unverändert** kopiert die Dateien, wie sie sind. Dann gelten nur noch Zielordner und Dateiname.
+   - **Qualität**: von 1 bis 100, nicht bei PNG und TIFF.
+   - **Größe**: **Originalgröße** oder kleiner, nach **Lange Kante**, **Breite × Höhe**, **Prozent** oder **Megapixel**. Das Seitenverhältnis bleibt. Kleine Bilder werden nicht vergrößert.
+   - **Dateigröße**: Mit dem Häkchen **Höchstens** legst du fest, wie viele MB eine Datei haben darf. DIP Workbench senkt dafür die Qualität. Reicht das nicht, wird das Bild kleiner. Bei PNG und TIFF geht das nicht.
+   - **Dateiname**: dieselben Platzhalter wie beim [Umbenennen](#dateien-umbenennen). Unter dem Feld stehen die wichtigsten. Alle siehst du, wenn du mit der Maus auf das Feld zeigst.
+   - **Übernehmen**: **EXIF-Angaben** und **GPS-Koordinaten**, siehe [Aufnahmeort und andere Angaben](#aufnahmeort-und-andere-angaben).
+   - **Wasserzeichen**: Text, Position, Deckkraft und Schriftgröße.
+4. Klicke auf **Exportieren**.
+
+Von PDF- und TIFF-Dateien exportiert DIP Workbench die erste Seite. Mit **Alle Seiten von PDF und TIFF (sonst nur die erste)** bekommst du jede Seite als eigene Datei. Das Häkchen erscheint nur, wenn solche Dateien dabei sind.
+
+Videos wandelt DIP Workbench nicht um. Es kopiert sie unverändert, egal welches Format du wählst.
+
+Sterne, Farben, Schlagwörter und Personen aus dem Katalog landen nicht in den exportierten Dateien.
+
+### Vorlagen für Instagram und Facebook
+
+Eine Vorlage stellt alles passend ein: JPEG mit Qualität 90, Größe und Zuschnitt, ohne EXIF-Angaben und Aufnahmeort. DIP Workbench lädt nichts hoch. Die exportierten Dateien stellst du selbst bei Instagram oder Facebook ein.
+
+| Vorlage | Größe in Pixeln, höchstens |
+|---|---|
+| **Instagram: möglichst ganzes Foto** | 1080 × 1440, zugeschnitten nur, wenn das Foto höher als 3:4 oder breiter als 1,91:1 ist |
+| **Instagram: Hochformat 3:4** | 1080 × 1440 |
+| **Instagram: Hochformat 4:5** | 1080 × 1350 |
+| **Instagram: Quadrat** | 1080 × 1080 |
+| **Instagram: Story 9:16** | 1080 × 1920 |
+| **Facebook: ganzes Foto** | 2048 × 2048, ohne Zuschnitt |
+| **Facebook: Hochformat 4:5** | 1080 × 1350 |
+| **Facebook: Quadrat** | 1080 × 1080 |
+| **Facebook: Story 9:16** | 1080 × 1920 |
+| **Facebook: Titelbild einer Seite** | 851 × 315, Datei höchstens 0,1 MB |
+
+1. Wähle im Exportfenster oben die **Vorlage**.
+2. Bei einem einzelnen Foto liegt der Ausschnitt in der Vorschau, sobald sie geladen ist. Verschiebe ihn mit der Maus oder nach einem Klick darauf mit den Pfeiltasten. Passt das Foto schon, wird nichts abgeschnitten.
+3. Ändere bei Bedarf weitere Einstellungen und klicke auf **Exportieren**.
+
+Gut zu wissen:
+
+- Bei mehreren Fotos und ganzen Alben schneidet DIP Workbench aus der Mitte zu, wenn das Seitenverhältnis nicht passt. Möchtest du den Ausschnitt selbst bestimmen, exportiere die Fotos einzeln.
+- Kleinere Fotos werden nicht vergrößert.
+- **Videos werden auch mit einer Vorlage unverändert kopiert, samt Aufnahmeort.** Sind nur Videos ausgewählt, gibt es keine Vorlagen.
+- Mit **Eigene Einstellungen** gelten wieder Format und Qualität deines letzten Exports ohne Vorlage, dazu Originalgröße ohne Zuschnitt. **EXIF-Angaben** und **GPS-Koordinaten** sind dann wieder angehakt.
+- Die Maße sind vom Stand 15.12.2026, die Anbieter können sie ändern. Die Werte für Instagram und das Titelbild stammen von den Hilfeseiten der Anbieter. Für Facebook-Beiträge gibt es keine amtliche Angabe, dort sind es übliche Empfehlungen.
+
+### Ein einzelnes Bild zuschneiden
+
+Hast du genau ein Bild ausgewählt, zeigt das Fenster links eine Vorschau. Darunter steht, wie groß die Datei ungefähr wird und wie viele Pixel sie hat. Exportierst du alle Seiten einer PDF- oder TIFF-Datei, fehlt diese Angabe.
+
+1. Wähle unter der Vorschau statt **Ohne Zuschnitt** ein Verhältnis: **Frei**, **Wie das Original**, **1:1**, **3:2**, **4:3** oder **16:9**.
+2. Ziehe den Rahmen an den Ecken auf die gewünschte Größe, bei **Frei** auch an den Seiten.
+3. Verschiebe den Ausschnitt mit der Maus. Nach einem Klick darauf geht das auch mit den Pfeiltasten.
+
+**Hoch/Quer** wechselt zwischen Hochformat und Querformat. Mit einer [Vorlage](#vorlagen-für-instagram-und-facebook) steht hier **Wie die Vorlage**, wenn das Foto zugeschnitten werden muss. Der Zuschnitt gilt nur für die exportierte Datei. Bei **Original unverändert** ist er nicht möglich.
+
+### Ganze Alben exportieren
+
+1. Klicke in der Bibliothek mit der rechten Maustaste auf ein Album und wähle **Album exportieren …**. Oder wähle **Bearbeiten → Alben exportieren …**. In einem geöffneten Album genügt **Cmd + E**, wenn nichts ausgewählt ist.
+2. Setze links das Häkchen bei allen Alben, die du exportieren möchtest.
+3. Stelle Zielordner, Format und alles Weitere ein wie oben und klicke auf **Exportieren**. Hast du noch nie exportiert, schlägt DIP Workbench hier den Ordner „Export“ in deinem Bilder-Ordner vor.
+
+Jedes Album bekommt im Zielordner einen eigenen Unterordner mit seinem Namen. Die Nummern im Dateinamen beginnen in jedem Album von vorn. Liegt ein Bild in mehreren Alben, wird es in jeden dieser Ordner exportiert.
+
+DIP Workbench exportiert immer das ganze Album, auch wenn gerade ein Filter eingestellt ist. Möchtest du nur die gefilterten Bilder, wähle sie vorher aus.
+
+Sind Dateien nicht zu finden, steht das unten im Fenster, bevor du exportierst. **Anzeigen …** nennt sie. Meist ist eine Festplatte nicht verbunden. DIP Workbench überspringt diese Dateien, die übrigen kannst du trotzdem exportieren.
+
+### Aufnahmeort und andere Angaben
+
+Möchtest du Bilder weitergeben, ohne den Aufnahmeort zu verraten, entferne neben **Übernehmen** das Häkchen bei **GPS-Koordinaten**. Ohne **EXIF-Angaben** fallen auch Datum und Kameradaten weg. PDF-Dateien enthalten diese Angaben nie. Die [Vorlagen für Instagram und Facebook](#vorlagen-für-instagram-und-facebook) entfernen beide Häkchen von selbst.
+
+**Achtung:** Videos und mit **Original unverändert** kopierte Dateien behalten alle Angaben samt Aufnahmeort, auch wenn **GPS-Koordinaten** nicht angehakt ist. Das Fenster weist unten darauf hin. Wähle für Fotos ein anderes Format, wenn der Ort nicht mitgehen soll. Aus Videos kann DIP Workbench ihn nicht entfernen.
+
+## Drucken
+
+DIP Workbench verteilt deine Fotos auf Seiten und zeigt sie vor dem Drucken. Die Originale bleiben unverändert.
+
+1. Wähle die Bilder aus und drücke **Cmd + P** oder wähle **Datei → Drucken …**. Du findest den Befehl auch mit einem Rechtsklick auf die Auswahl.
+2. Wähle **Drucker**, **Papier** und **Ausrichtung**. Zur Wahl stehen die Papiergrößen, die der Drucker anbietet.
+3. Stelle den **Rand** ein oder setze das Häkchen **Randlos**. Es ist ausgegraut, wenn der Drucker dieses Papier nicht randlos anbietet. Braucht er einen breiteren Rand als eingestellt, nimmt DIP Workbench den breiteren und weist darauf hin.
+4. Wähle die [Aufteilung](#fotos-auf-der-seite-aufteilen) und sieh dir die Seiten links an. Mit den Pfeilen darunter blätterst du.
+5. Klicke auf **Drucken …**. Es öffnet sich das Druckfenster von macOS. Dort stellst du Papiersorte, Qualität und Farbprofil ein und startest den Druck.
+
+Für ein ganzes Album klicke in der Bibliothek mit der rechten Maustaste darauf und wähle **Album drucken …**. In einem geöffneten Album genügt **Cmd + P**, wenn nichts ausgewählt ist. DIP Workbench druckt dann das ganze Album, auch wenn gerade ein Filter eingestellt ist.
+
+Wählst du im Druckfenster von macOS eine andere Papiergröße oder Ausrichtung, teilt DIP Workbench die Fotos dafür neu auf. Die Vorschau zeigt das nicht mehr. Stelle beides deshalb am besten schon in DIP Workbench ein.
+
+### Fotos auf der Seite aufteilen
+
+| Aufteilung | Ergebnis |
+|---|---|
+| **Ein Foto je Seite** | Jedes Foto so groß, wie es auf die Seite passt |
+| **Mehrere je Seite** | Ein Raster, zum Beispiel 2 × 2. Du bestimmst, wie viele Fotos nebeneinander und untereinander stehen |
+| **Feste Größe** | 9 × 13, 10 × 15, 13 × 18, 15 × 20 oder 20 × 30 cm oder **Eigene Größe**. DIP Workbench legt so viele auf eine Seite, wie passen |
+| **Kontaktabzug mit Dateinamen** | Viele kleine Bilder mit ihrem Namen darunter, anfangs 4 × 5 je Seite |
+
+Der **Abstand** gilt zwischen den Fotos. Passt die Aufteilung nicht auf das Papier, steht das in der Vorschau.
+
+Unter **Darstellung** wählst du, was mit Fotos geschieht, die ein anderes Seitenverhältnis haben:
+
+- **Ganzes Foto zeigen** lässt nichts weg. Neben dem Foto kann Papier frei bleiben.
+- **Fläche füllen** schneidet ab, was übersteht. Bei **Feste Größe** ist das voreingestellt, damit 10 × 15 cm auch 10 × 15 cm werden. Verschiebe den Ausschnitt in der Vorschau mit der Maus. Nach einem Klick auf das Foto geht das auch mit den Pfeiltasten.
+
+Mit dem Häkchen **Fotos drehen, wenn sie so größer werden** dreht DIP Workbench ein Querformat auf einer hohen Seite um 90 Grad. Es ist anfangs gesetzt. Beim Kontaktabzug dreht und beschneidet DIP Workbench nichts.
+
+### Reicht die Auflösung?
+
+Unter der Vorschau steht rechts, mit wie vielen Punkten je Zoll gedruckt wird. Bei mehreren Fotos zählt das mit dem niedrigsten Wert. Unter 150 Punkten je Zoll warnt DIP Workbench, dass Fotos unscharf werden. Wähle dann eine kleinere Größe. Für PDF-Dateien gibt es keine Angabe, weil DIP Workbench sie in der passenden Größe neu berechnet.
+
+### Als PDF speichern
+
+Klicke auf **Als PDF speichern …** statt auf **Drucken …**. Die PDF-Datei enthält alle Seiten, wie die Vorschau sie zeigt. Das geht auch, wenn kein Drucker eingerichtet ist.
+
+### Gut zu wissen
+
+- **Auf echtem Papier ist das Drucken noch nicht geprüft**, nur als PDF und als Ausgabe des Druckertreibers in eine Datei. Drucke zuerst eine einzelne Seite zur Probe.
+- Von Videos druckt DIP Workbench ein Standbild. Du kannst es nicht selbst aussuchen.
+- Von PDF- und TIFF-Dateien druckt DIP Workbench die erste Seite. Mit **Alle Seiten von PDF und TIFF** druckst du jede. Das Häkchen erscheint nur, wenn solche Dateien dabei sind.
+- Fehlt eine Datei oder lässt sie sich nicht lesen, steht das unten im Fenster. Die übrigen kannst du trotzdem drucken. Nicht genannt werden Dateien eines Albums, die DIP Workbench schon beim letzten Abgleich nicht mehr gefunden hat.
+- DIP Workbench merkt sich Drucker, Papier, Rand und Aufteilung, sobald du druckst oder ein PDF speicherst.
+- **Abbrechen** hält einen laufenden Vorgang an. Ein halbes PDF bleibt nicht liegen.
+
+## Kopieren, verschieben und löschen
+
+- **Bearbeiten → Kopieren nach …** legt Kopien in einen anderen Ordner. Die Kopien beginnen ohne Sterne, Schlagwörter und Alben.
+- **Bearbeiten → Verschieben nach …** verschiebt die Dateien. Deine Angaben wandern mit.
+- **Bearbeiten → In den Papierkorb** legt die Dateien in den Papierkorb des Mac. Bei mehreren Dateien fragt DIP Workbench nach, bei einer einzelnen nicht.
+
+Gibt es am Ziel schon eine Datei mit diesem Namen, hängt DIP Workbench „(2)“ an.
+
+## Gelöschte Dateien und Bereinigung
+
+Löschst du eine Datei, blendet DIP Workbench ihren Eintrag aus. Deine Angaben bleiben zunächst erhalten:
+
+- Taucht die Datei wieder am selben Ort auf, etwa aus dem Papierkorb, sind nach dem nächsten Abgleich auch ihre Angaben wieder da.
+- Fehlt sie länger als 30 Tage, löscht DIP Workbench den Eintrag beim nächsten vollständigen Abgleich.
+
+Möchtest du nicht warten:
+
+1. Wähle **Datei → Fehlende Dateien bereinigen …**. DIP Workbench gleicht zuerst die Bibliothek ab.
+2. Lies, wie viele Dateien fehlen und ob Angaben verloren gehen.
+3. Klicke auf **Einträge löschen** oder **Abbrechen**.
+
+Das löscht nur Einträge im Katalog, keine Bilder. Gelöschte Einträge lassen sich nur aus einer [Datensicherung](#datensicherung) zurückholen. Das Zurückspielen ersetzt aber den ganzen Katalog, nicht nur einzelne Einträge.
+
+Ist ein Laufwerk nicht verbunden oder ein Ordner leer oder nicht lesbar, lässt DIP Workbench die Einträge dort unangetastet. Du kannst eine externe Festplatte also länger als 30 Tage abgezogen lassen.
+
+## RAW-Dateien
+
+RAW-Dateien enthalten die Rohdaten der Kamera. DIP Workbench zeigt sie mit der Marke „RAW“. Es kennt unter anderem RAF, CR2, CR3, NEF, ARW, DNG, ORF und RW2.
+
+In der Einzelansicht siehst du zuerst das Bild, das die Kamera in die Datei gelegt hat. Mit **R** oder dem Knopf **RAW entwickeln** berechnet DIP Workbench das Bild aus den Rohdaten. Das dauert etwas länger und kann andere Farben ergeben. Beim nächsten Bild beginnt DIP Workbench wieder mit dem Kamerabild.
+
+Beim Export ist es umgekehrt: Ohne weitere Einstellung entwickelt DIP Workbench aus den Rohdaten. Möchtest du die Farben der Kamera, setze das Häkchen bei **RAW: Bild der Kamera nehmen statt zu entwickeln**. Je nach Kamera ist dieses Bild kleiner als die volle Auflösung. Mit dem Format **Original unverändert** kopierst du die RAW-Datei selbst.
+
+Beim [Drucken](#drucken) nimmt DIP Workbench das Bild der Kamera. Nur wenn es für die gewählte Größe zu klein ist, entwickelt es aus den Rohdaten.
+
+## Videos
+
+Ein Video startet, sobald du es öffnest. In der Leiste darunter findest du Abspielen, Position und Lautstärke. Die Leertaste hält an und spielt weiter. **M** schaltet den Ton aus und ein. DIP Workbench merkt sich die Lautstärke.
+
+DIP Workbench kennt unter anderem MP4, MOV, M4V, AVI, MKV und WebM. Bewerten, Schlagwörter, vorgeschlagene Schlagwörter, Alben, Umbenennen, Bitgleiche Dateien und Fast gleiche Bilder funktionieren auch mit Videos. Vergleichen und Gesichtserkennung nicht. Beim [Export](#exportieren) werden Videos unverändert kopiert, samt Aufnahmeort. Beim [Drucken](#drucken) kommt ein Standbild aufs Papier.
+
+**Fast gleiche Bilder** vergleicht Videos über ihre ganze Länge, siehe [Fast gleiche Videos](#fast-gleiche-videos). Die Suche nach Bildinhalten beurteilt ein Video dagegen nur nach einem einzigen Bild daraus. Für [vorgeschlagene Schlagwörter](#schlagwörter-vorschlagen-lassen) zählen fünf Bilder.
+
+## Tastenkürzel
+
+Für F2 und andere F-Tasten musst du auf manchen Mac-Tastaturen zusätzlich fn drücken.
+
+### Überall
+
+| Taste | Wirkung |
+|---|---|
+| 0 bis 5 | Bewertung setzen oder entfernen |
+| Cmd + 0 bis 5 | Farbe setzen oder entfernen |
+| Cmd + O | Ordner öffnen |
+| Cmd + E | Exportieren, in einem Album ohne Auswahl das ganze Album |
+| Cmd + P | Drucken, in einem Album ohne Auswahl das ganze Album |
+| F2 | Umbenennen, unter Personen: ausgewählte Person benennen |
+| Cmd + Umschalt + C | Kopieren nach |
+| Cmd + Umschalt + M | Verschieben nach |
+| Entf oder Cmd + Rücktaste | In den Papierkorb |
+| Cmd + Umschalt + F | Ähnliche Bilder finden |
+| Cmd + Umschalt + R | Datei im Finder zeigen |
+| Cmd + Umschalt + D | Diashow |
+| F oder F11 | Vollbild |
+| F5 | Aktualisieren |
+| Cmd + Q | DIP Workbench beenden |
+
+### Im Raster
+
+| Taste | Wirkung |
+|---|---|
+| Enter oder Leertaste | Bild öffnen |
+| C | Auswahl vergleichen |
+
+### In der Einzelansicht
+
+| Taste | Wirkung |
+|---|---|
+| ← → oder ↑ ↓ | Voriges oder nächstes Bild |
+| Leertaste | Nächstes Bild, bei Videos abspielen oder anhalten |
+| Bild ↑, Bild ↓ | Seite in PDF oder TIFF |
+| + und − | Zoomen |
+| Z | Einpassen oder 100 % |
+| G | Gesichtsrahmen zeigen oder ausblenden |
+| R | RAW: Kamerabild oder Entwicklung |
+| M | Video: Ton aus oder ein |
+| Esc oder Enter | Zurück zur Übersicht |
+
+### Beim Vergleichen, in Duplikaten und auf der Karte
+
+| Taste | Wirkung |
+|---|---|
+| + und − | Zoomen (Vergleich und Karte) |
+| Z | Einpassen oder 100 % (Vergleich) |
+| ← → | Vorige oder nächste Gruppe (Fast gleiche Bilder) |
+| Esc | Zurück (Vergleich und Karte) |
+
+## Datensicherung
+
+Sichere zwei Dinge: **deine Fotos** und **den Katalog**. Sterne, Farben, Schlagwörter, Alben und Personen stehen nur im Katalog.
+
+### Katalog sichern
+
+1. Wähle **Datei → Katalog sichern …**. DIP Workbench zeigt, was gesichert wird und wie viel Platz die Datei höchstens braucht.
+2. Klicke auf **Sichern …** und wähle einen Ort, am besten auf einem anderen Laufwerk.
+3. Warte, bis **Gesichert und geprüft** erscheint, und klicke auf **Fertig**.
+
+Es entsteht eine einzelne Datei mit der Endung `.dipcat`. Du musst DIP Workbench dafür nicht beenden.
+
+| Enthalten | Nicht enthalten |
+|---|---|
+| Personen mit Namen, Gesichter und Ignorierte | Fotos und Videos |
+| Sterne, Farben, Schlagwörter und Alben, auch offene und verworfene Vorschläge | Miniaturen, DIP Workbench erzeugt sie neu |
+| Bibliotheksordner und Einstellungen | KI-Modelle und Ortsdaten, du kannst sie neu laden |
+
+Die Datei ist nicht verschlüsselt und enthält Namen und Gesichtsmerkmale. Gib sie deshalb nicht weiter.
+
+DIP Workbench sichert nicht regelmäßig von selbst. Sichere den Katalog deshalb immer wieder, vor allem nach viel Arbeit an Personen, Schlagwörtern oder Alben.
+
+### Katalog zurückspielen
+
+Das Zurückspielen ersetzt den ganzen jetzigen Katalog und die Einstellungen. Nur die Sprache und die Fenstergröße dieses Mac bleiben. Deine Fotos und Videos bleiben unverändert.
+
+1. Auf einem neuen Mac: Kopiere möglichst zuerst deine Fotos und verbinde externe Laufwerke.
+2. Wähle **Datei → Katalog zurückspielen …** und öffne die Sicherung. Sie endet auf `.dipcat` oder, wenn sie noch aus Bildwerk stammt, auf `.bildwerk`.
+3. Sieh nach, von wann sie ist und was darin steckt.
+4. Prüfe unter **Wo liegen deine Fotos und Videos jetzt?** die Ordner. Steht bei einem **nicht gefunden**, wähle ihn aus, klicke auf **Anderen Ort wählen …** und zeige DIP Workbench den neuen Ort. Andere fehlende Ordner stellt DIP Workbench nach Möglichkeit genauso um.
+5. Klicke auf **Zurückspielen**.
+
+Fotos, die DIP Workbench am neuen Ort unverändert findet, muss es nicht neu analysieren. Fehlende Fotos kannst du später an denselben Ort kopieren. DIP Workbench blendet sie so lange aus und behält ihre Angaben mindestens 30 Tage, gerechnet ab dem nächsten Abgleich.
+
+Auf einem neuen Mac brauchst du auch die [KI-Modelle und Ortsdaten](#ki-modelle-und-ortsdaten-laden) wieder.
+
+Stammt die Sicherung aus einer neueren Version von DIP Workbench, wird sie abgelehnt. Aktualisiere dann zuerst die App.
+
+### Das Zurückspielen rückgängig machen
+
+Vor jedem Zurückspielen sichert DIP Workbench den jetzigen Katalog von selbst. Die letzten 5 Stände bleiben erhalten.
+
+1. Wähle **Datei → Katalog zurückspielen …**.
+2. Drücke im Auswahlfenster **Cmd + Umschalt + G** und gib `~/Library/Application Support/DIP Workbench/backups` ein.
+3. Öffne die Datei **Vor dem Zurückspielen** mit dem passenden Datum und spiele sie wie oben zurück.
+
+### Wo der Katalog liegt
+
+Der Katalog und die Einstellungen liegen im Ordner `~/Library/Application Support/DIP Workbench`. Du kannst diesen Ordner auch von Hand kopieren, aber nur, wenn DIP Workbench beendet ist. Eine solche Kopie lässt sich nicht über das Menü zurückspielen.
+
+## Datenschutz
+
+### Was auf deinem Mac bleibt
+
+Deine Fotos und Videos, alle Angaben im Katalog, die Gesichtserkennung, die Vorschläge für Schlagwörter und die Suche nach Bildinhalten. DIP Workbench hat kein Benutzerkonto und lädt keine Bilder hoch.
+
+Der Katalog enthält Namen und Merkmale der erkannten Gesichter. Er ist nicht verschlüsselt. Wer deinen Benutzerordner lesen kann, kann auch den Katalog lesen. Dasselbe gilt für jede [Sicherung des Katalogs](#katalog-sichern): Wer die Datei hat, kann Namen und Gesichtsmerkmale lesen.
+
+### Was ins Netz geht
+
+| Wann | Wohin | Was dort ankommt |
+|---|---|---|
+| Du klickst auf **Herunterladen** | huggingface.co (KI-Modelle), download.geonames.org (Ortsdaten) | Deine IP-Adresse, welche Datei du lädst und die Version von DIP Workbench |
+| Du hast **Kartenbilder laden** zugestimmt und eine Karte ist zu sehen | tile.openstreetmap.org | Deine IP-Adresse, der gezeigte Kartenausschnitt und die Version von DIP Workbench |
+
+Die Zustimmung zu den Kartenbildern gilt dauerhaft, auch für die kleine Karte im Info-Bereich. Bei einem Bild mit GPS-Daten zeigt der Ausschnitt die Umgebung des Aufnahmeorts.
+
+Die Ortsnamen ermittelt DIP Workbench nach dem Download ohne Internet.
+
+## Häufige Fragen
+
+### Verändert DIP Workbench meine Fotos?
+
+Den Inhalt ändert nur **Datum aus Dateinamen schreiben …**, und zwar nach einer Vorschau. Umbenennen, Verschieben und Löschen betreffen die Dateien selbst, aber nicht ihr Bild.
+
+### Warum finde ich keine Personen?
+
+Prüfe der Reihe nach:
+
+1. Ist unter **Datei → KI-Modelle und Ortsdaten …** die Gesichtserkennung vorhanden?
+2. Liegt der Ordner in der Bibliothek?
+3. Ist die Erfassung fertig? Unten rechts darf kein Fortschritt mehr stehen.
+4. Gibt es weniger als drei ähnliche Gesichter? Dann sieh unter **Unbekannte** nach.
+
+### Warum sehe ich keine vorgeschlagenen Schlagwörter?
+
+Prüfe der Reihe nach:
+
+1. Ist unter **Datei → KI-Modelle und Ortsdaten …** das Paket „Schlagwörter vorschlagen“ vorhanden?
+2. Liegt der Ordner in der Bibliothek?
+3. Ist die Auswertung fertig? Unten rechts darf kein Fortschritt mehr stehen.
+4. Ist es ein Foto, eine RAW-Datei oder ein Video? Für PDF, TIFF und PSD gibt es keine Vorschläge.
+
+Bei manchen Bildern ist sich das Modell bei keinem Begriff sicher genug. Dann bleibt die Liste leer.
+
+### Warum ist ein Bild nicht in der Bibliothek zu sehen?
+
+Vielleicht wurde es nach dem letzten Abgleich hinzugefügt. Wähle **Datei → Bibliothek neu abgleichen**. Prüfe auch, ob noch ein Filter oder das Häkchen **Nur ohne Album** eingestellt ist.
+
+### Ich habe Dateien im Finder verschoben. Sind meine Angaben weg?
+
+Nein, solange Name und Inhalt gleich geblieben sind und der neue Ordner zur Bibliothek gehört. DIP Workbench ordnet sie beim nächsten Abgleich zu. Benenne Dateien lieber in DIP Workbench um. Ein im Finder umbenanntes Bild gilt als neue Datei ohne Angaben.
+
+### Wie ziehe ich auf einen neuen Mac um?
+
+Sichere auf dem alten Mac den Katalog mit **Datei → Katalog sichern …** und kopiere deine Fotos und Videos getrennt. Spiele die Sicherung auf dem neuen Mac zurück, siehe [Katalog zurückspielen](#katalog-zurückspielen). Liegen die Fotos dort an einem anderen Ort, gibst du ihn dabei an.
+
+### Warum fehlt bei einem bearbeiteten Foto der Name der Person?
+
+Hat ein anderes Programm die Datei geändert, untersucht DIP Workbench sie neu. Erkennbare Gesichter behalten dabei ihren Namen. Wurde ein Gesicht abgeschnitten oder stark verändert, musst du es noch einmal benennen. Sterne, Farben, Schlagwörter und Alben bleiben.
+
+### Kann ich die Kartenbilder wieder abschalten?
+
+In der Oberfläche gibt es dafür zurzeit keinen Schalter.
+
+### Darf ich DIP Workbench zweimal öffnen?
+
+Nein. Zwei gleichzeitig laufende Programme würden in denselben Katalog schreiben.
+
+### Unter welcher Lizenz steht DIP Workbench?
+
+DIP Workbench ist freie Software unter der GNU GPL, Version 3 oder neuer, ohne jede Gewährleistung. Den Text und die Lizenzen aller mitgelieferten Teile zeigt **DIP Workbench → Über DIP Workbench** mit dem Knopf **Lizenzen …**. KI-Modelle, Ortsdaten und Karten haben eigene Lizenzen.
+
+### Wie viel Platz braucht DIP Workbench?
+
+Alle Zusatzdaten zusammen belegen etwa 1,6 GB, mehr als die Hälfte davon das Paket „Schlagwörter vorschlagen“. Dazu kommen der Katalog, bis zu 5 Sicherungen aus der Zeit vor einem Zurückspielen und der Zwischenspeicher für Miniaturen. Wird der Zwischenspeicher größer als 2 GB, löscht DIP Workbench beim Start die ältesten Miniaturen.

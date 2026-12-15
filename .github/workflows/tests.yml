@@ -1,0 +1,19 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew install uv
+      - run: uv sync --locked
+      - run: uv run pytest -q -o faulthandler_timeout=60 -o faulthandler_exit_on_timeout=true

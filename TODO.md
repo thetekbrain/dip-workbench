@@ -1,0 +1,394 @@
+# To-do
+
+**So wird abgehakt:** `[x]` erst, wenn der Schritt umgesetzt ist, die Tests durchlaufen und das Ergebnis angesehen wurde.
+Dahinter die Version, zum Beispiel `- [x] Farben bestimmen (0.2.0)`. Halb Fertiges bleibt offen, mit einem kurzen Satz,
+was fehlt. Ist ein ganzer Abschnitt fertig, kommt er ans Ende unter „Erledigt“.
+
+## Nächste Sitzung: Fotos automatisch verschlagworten
+
+**Ziel:** Ein lokales KI-Vision-Modell sieht sich die Fotos an und vergibt Schlagwörter nach dem, was zu sehen ist:
+Gegenstände, Tiere, Orte und Szenen, Farben und so weiter.
+
+### Was schon da ist
+
+- Für die Inhaltssuche berechnet DIP Workbench je Foto einen CLIP-Vektor (`ml.ClipModel`, Spalte `files.clip`). Damit
+  ließen sich feste Begriffe ohne neues Modell und ohne erneutes Lesen der Fotos bewerten.
+- Schlagwörter: Tabelle `tags`, Kacheln unter „Schlagwörter“, Eingabe im Info-Bereich.
+- Modelle werden nur auf Wunsch geladen (`assets.py`).
+
+### Zu entscheiden
+
+- [x] Modell: **RAM++**, nach dem Vergleich unten (0.4.0)
+- [x] Vergibt DIP Workbench die Schlagwörter direkt, oder schlägt es sie nur vor? **Nur vorschlagen** (entschieden am 14.12.2026)
+- [x] Welche Begriffe, und wie viele höchstens je Foto? Rund 350 deutsche Begriffe, höchstens acht je Datei (0.4.0)
+
+### Umsetzen
+
+- [x] Modelle an einer kleinen Auswahl echter Fotos vergleichen, erst danach einbauen (Dezember 2026, 30 Fotos, von Hand beurteilt)
+  - **RAM++** (Apache 2.0, 873 MB, 4585 englische Begriffe): klar am besten, etwa 0,2 s je Foto. Liefert auch Tätigkeiten
+    („stand“, „pose“) und Ausreißer („skate park“ bei einer Plane), braucht also eine ausgewählte, übersetzte Begriffsliste
+  - SigLIP 2 base (690 MB): Reihenfolge der Begriffe besser als beim heutigen CLIP, aber keine brauchbare Schwelle, ab der ein Begriff stimmt
+  - Apple Vision (nur Mac, ohne Download): zuverlässig, aber allgemein. CLIP von heute: zu oft daneben
+- [ ] Vor dem Einbau: die getestete verkleinerte Fassung von RAM++ stammt von einem wenig bekannten Anbieter. Mit dem Original
+      abgleichen oder selbst aus dem Original erzeugen
+- [ ] Farben direkt aus den Bildpunkten bestimmen, dafür braucht es kein KI-Modell
+- [x] Begriffe sprachneutral speichern, damit sie später auf Deutsch und Englisch erscheinen können (0.4.0)
+- [x] Vorschläge und eigene Schlagwörter in der Datenbank trennen, vorhandene Kataloge verlustfrei erweitert (0.4.0)
+- [x] Verworfene und wieder entfernte Vorschläge merken, damit sie nicht wiederkommen (0.4.0)
+- [x] Im Hintergrund laufen lassen: mit Fortschritt, anhaltbar, neue Fotos und Videos beim Abgleich mitnehmen (0.4.0)
+- [x] Oberfläche: Vorschläge erkennbar machen, einzeln oder für mehrere Fotos übernehmen und verwerfen (0.4.0)
+- [x] Himmel (blau, mit Wolken, bewölkt) und ob eine oder mehrere Personen zu sehen sind (0.5.0)
+- [ ] Schalter zum Ein- und Ausschalten. Heute gilt: Ohne das geladene Modell gibt es keine Vorschläge
+- [x] Duplikatprüfung: Offene Vorschläge schützen eine Kopie nicht als „mit eigenen Angaben“, übernommene schon (0.4.0)
+- [x] Tests, Datenbank mit 100.000 Dateien gemessen, beide Handbücher ergänzt (0.4.0)
+
+**Fertig, wenn** neue Fotos ohne Zutun passende deutsche Vorschläge bekommen, die sich für viele Fotos auf einmal übernehmen lassen, eigene
+Schlagwörter unberührt bleiben und kein Foto den Rechner verlässt.
+
+## Danach: Alternativen zur Gesichtserkennung prüfen
+
+Heute: `buffalo_l` von InsightFace (Finden: SCRFD-10GF, Wiedererkennen: ArcFace mit ResNet50), geladen aus der
+Immich-Ablage auf Hugging Face. Anlass der Prüfung: Profile werden oft nicht zugeordnet, und die Lizenz erlaubt nur
+nicht-kommerzielle Nutzung.
+
+| Kandidat | Treffer im LFW-Test | Lizenz laut Anbieter (Stand Dezember 2026) |
+|---|---|---|
+| `buffalo_l` (heute) | 99,83 % | nur nicht-kommerziell |
+| `antelopev2` (InsightFace, ResNet100) | nicht nachgesehen | nur nicht-kommerziell |
+| AdaFace | nicht nachgesehen, für schlechte Bildqualität gedacht | nicht-kommerzielle Forschung, sonst Lizenz nötig |
+| YuNet und SFace (OpenCV) | 99,40 % | MIT und Apache 2.0 |
+| dlib | 99,38 %, laut Anbietern schwach bei Kindern | gemeinfrei |
+
+- [ ] An den schon benannten Personen messen (Katalogkopie): richtige, falsche und fehlende Zuordnungen, getrennt
+      nach Profil, Kindern und kleinen Gesichtern, dazu Tempo. LFW sagt darüber wenig aus.
+- [ ] Schwelle `SAME_PERSON` je Modell neu bestimmen, die Werte sind nicht übertragbar
+- [ ] Vor einem Wechsel klären: Alle Gesichter müssen neu berechnet werden, vergebene Namen, Ignorierte und
+      Einträge von Hand müssen erhalten bleiben
+
+## Oberfläche auf Deutsch und Englisch
+
+**Ziel:** DIP Workbench richtet sich nach der Sprache des Mac. Unter **Ansicht → Sprache** lässt sich das umstellen: Wie das
+System, Deutsch, Englisch.
+
+- [x] Alle Texte der Oberfläche übersetzbar machen, auch Einzahl und Mehrzahl („1 Datei“, „3 Dateien“). Gelöst mit
+      eigener Textdatei `english.py` (0.7.0)
+- [x] Datum, Zahlen, Monatsnamen, Länder in der gewählten Sprache. Städte bleiben wie in den Ortsdaten (0.7.0)
+- [x] Auswahl in der App, gültig nach einem Neustart. Auch die Spracheinstellung je App in den Systemeinstellungen
+      des Mac unterstützen (`CFBundleLocalizations` um `en` ergänzen) (0.7.0)
+- [x] Eigene Namen, Schlagwörter und Alben bleiben unverändert. Automatische Schlagwörter (siehe oben) je Sprache
+      anzeigen, deshalb in der Datenbank sprachneutral speichern (0.7.0)
+- [x] Platzhalter der Vorlagen (`{datum}`, `{zeit}`) in beiden Sprachen verstehen, gespeicherte Vorlagen müssen weiter gehen (0.7.0)
+- [x] Auch im englischen Menü „Edit“ das unsichtbare Zeichen setzen, sonst hängt macOS eigene Einträge an (0.7.0)
+- [x] Layout mit beiden Sprachen prüfen, nichts abgeschnitten. Test: jeder Text hat eine Übersetzung (0.7.0)
+- [ ] Benutzerhandbuch auf Englisch, erst kurz vor der Veröffentlichung
+
+## Katalog sichern und zurückspielen
+
+**Ziel:** Nach einer Neuinstallation oder auf einem neuen Mac ist alles wieder da, ohne neu zu indexieren: Personen mit
+Namen und Zuordnungen, Ignorierte, erkannte Gesichter, Sterne, Farben, Schlagwörter, Alben, Bibliotheksordner und
+Einstellungen. Fotos sind nicht enthalten, das muss im Fenster deutlich stehen.
+
+- [x] **Datei → Katalog sichern …** schreibt eine einzelne Datei an einen gewählten Ort, auch während DIP Workbench läuft
+      (Sicherung über SQLite, nicht die Datei kopieren). Enthält Katalog, Einstellungen, Datum und Version (0.3.0)
+- [x] **Datei → Katalog zurückspielen …** zeigt vorher, was in der Sicherung steckt (Datum, Anzahl Fotos und Personen), prüft
+      sie auf Schäden und sichert den jetzigen Katalog, bevor er ersetzt wird (0.3.0)
+- [x] Ordner neu zuordnen: Auf dem neuen Mac können Benutzername, Pfad oder Laufwerk anders sein. DIP Workbench fragt nach dem
+      neuen Ort, stellt die Pfade um und erkennt die Dateien ohne neue Analyse wieder (0.3.0)
+- [x] Beim Zurückspielen darf der Abgleich fehlende Dateien nicht löschen, solange die Fotos noch nicht da sind (0.3.0)
+- [x] Ältere Sicherungen auf den neuen Stand bringen, neuere mit verständlicher Meldung ablehnen (0.3.0)
+- [x] Vorschaubilder und KI-Modelle nicht mitsichern, sie lassen sich neu erzeugen oder laden. Größe vorher anzeigen (0.3.0)
+- [ ] Entscheiden: zusätzlich automatisch sichern, zum Beispiel wöchentlich und vor jedem Update, mit den letzten fünf Ständen
+- [x] Hinweis im Fenster: Die Sicherung enthält Namen und Gesichtsmerkmale und ist nicht verschlüsselt (0.3.0)
+- [ ] Entscheiden, ob sie mit Passwort geschützt werden kann
+- [x] Tests: sichern, in leerem Ordner zurückspielen, alles gleich; dasselbe mit geänderten Pfaden. Handbuch ergänzen (0.3.0)
+
+**Fertig, wenn** ein frisches Benutzerkonto nach dem Zurückspielen dieselben Personen und Angaben zeigt, ohne dass
+Gesichter neu berechnet werden.
+
+- [ ] Einmal auf einem frischen Benutzerkonto oder einem anderen Mac zurückspielen. Geprüft ist es mit einer Kopie des
+      echten Katalogs: alle Personen, Gesichter und Angaben gleich, kein Foto neu berechnet
+
+## Fotos im Vollbild auswählen und aussortieren
+
+**Ziel:** Nach einem Shooting gehst du Hunderte Fotos schnell durch, nur mit der Tastatur: ansehen, behalten oder
+ablehnen, weiter. So wie die Markierungen in Lightroom.
+
+- [ ] Jedes Foto hat einen von drei Zuständen: ausgewählt, abgelehnt, noch offen. Unabhängig von Sternen und Farben, im
+      Katalog gespeichert, vorhandene Kataloge verlustfrei erweitert
+- [ ] Start aus dem Raster: mit den angewählten Fotos, ohne Auswahl mit allen angezeigten. Auch für Alben und Ordner
+- [ ] Tasten (Vorschlag, wie in Lightroom): **P** auswählen, **X** ablehnen, **U** zurücksetzen, Pfeiltasten weiter und
+      zurück, **1** bis **5** Sterne, **Esc** beenden. Vorher prüfen, dass sich nichts mit vorhandenen Tasten beißt
+- [ ] Nach der Entscheidung von selbst zum nächsten Foto, abschaltbar. Letzten Schritt mit Cmd + Z zurücknehmen
+- [ ] Vollbild ohne Ablenkung: nur Foto, Zustand, Sterne und Stand („37 von 412, 20 ausgewählt“). Hilfe zu den Tasten einblendbar
+- [ ] Schnell: bei RAW das eingebettete Kamerabild zeigen statt zu entwickeln, nächste Fotos im Voraus laden, damit beim Blättern keine Wartezeit entsteht
+- [ ] Zoom auf 100 % zum Prüfen der Schärfe, Ausschnitt bleibt beim Weiterblättern gleich
+- [ ] Serien vergleichen: zwei Aufnahmen neben- oder übereinander, die bisher beste bleibt als Referenz stehen, die nächste
+      rückt nach
+- [ ] Eine einzige Taste zum schnellen Markieren, wie **T** in Photo Mechanic
+- [ ] Vielleicht später: Hinweise auf unscharfe Fotos und geschlossene Augen, lokal berechnet. Nur als Hinweis, DIP Workbench lehnt
+      nie von selbst ab. Photo Mechanic bietet das bewusst nicht
+- [ ] Im Raster Zustand anzeigen und danach filtern
+- [ ] Am Ende Übersicht: Ausgewählte in ein Album legen oder exportieren, Abgelehnte ansehen und nach Rückfrage in den
+      Papierkorb. Ablehnen allein löscht nie etwas
+- [ ] Später fortsetzen: beim ersten offenen Foto weitermachen
+
+## Alben in Projekten und Unterprojekten
+
+**Ziel:** Alben in Projekten ordnen, und Projekte können Unterprojekte haben (entschieden am 14.12.2026). Zum Beispiel
+das Projekt „Thailand“ mit den Unterprojekten „Bangkok“, „Pattaya“ und „Chiang Mai“ und darin die Alben.
+
+- [ ] Vor dem Bauen klären: Reicht eine Ebene Unterprojekte (Vorschlag), oder sollen es beliebig viele sein?
+- [ ] Vor dem Bauen klären: Liegen Fotos und Videos nur in Alben (Vorschlag) oder auch direkt in einem Projekt?
+- [ ] Projekte und Unterprojekte anlegen, umbenennen, verschieben und auflösen, die Alben bleiben dabei erhalten. Alben
+      ohne Projekt bleiben möglich
+- [ ] Klick auf ein Projekt zeigt alle Fotos und Videos darin samt Unterprojekten, jede Datei nur einmal
+- [ ] „Zu Album hinzufügen“ nach Projekten gliedern
+- [ ] Gleiche Albumnamen in verschiedenen Projekten erlauben, bisher muss jeder Name einmalig sein
+- [ ] Sicherung und Zurückspielen mitziehen, vorhandene Alben ohne Verlust weiterführen
+- [ ] Bilder und Videos mit der Maus auf ein Album ziehen, Alben auf ein Projekt
+
+## Arbeitsablauf für Fotografen (Vorbild Photo Mechanic)
+
+Reihenfolge nach Wichtigkeit. Die Begleitdateien zuerst, weil Einlesen und Bildtexte darauf aufbauen.
+
+### 1. Angaben für andere Programme (XMP)
+
+**Ziel:** Sterne, Farben, Schlagwörter und Bildtexte hängen nicht allein am Katalog. Lightroom und andere können sie lesen.
+
+- [ ] XMP-Begleitdateien neben den Fotos schreiben, die Originale bleiben unverändert. Abschaltbar
+- [ ] Entscheiden: für JPEG nur Begleitdatei oder auf Wunsch in die Datei. Viele Programme lesen Begleitdateien nur bei RAW
+- [ ] Vorhandene Sterne, Farben und Schlagwörter beim Aufnehmen einlesen. Heute liest DIP Workbench nur Schlagwörter
+- [ ] Vorhandene Begleitdateien ergänzen, fremde Einträge darin nie löschen. Bei Widersprüchen nachfragen
+- [ ] Begleitdateien beim Kopieren, Verschieben, Umbenennen und Löschen mitnehmen
+- [ ] Mit Lightroom oder einem anderen Programm in beide Richtungen prüfen
+
+### 2. Speicherkarten einlesen
+
+**Ziel:** Karte einstecken, ein Fenster, danach sind alle Fotos sicher und sortiert auf der Festplatte.
+
+- [ ] Karte erkennen und das Einlesen anbieten, auch mehrere Karten nacheinander
+- [ ] Dabei Ordner nach Datum oder Muster anlegen und umbenennen, mit den vorhandenen Bausteinen
+- [ ] Gleichzeitig auf ein zweites Laufwerk sichern
+- [ ] Jede Kopie mit dem Original vergleichen (Prüfsumme). Vorhandenes nicht doppelt kopieren, nie überschreiben
+- [ ] Auf der Karte nichts löschen. Nach Abbruch oder Kartenfehler fortsetzen, fehlende Dateien deutlich nennen
+- [ ] Vorlage für Bildtexte und Schlagwörter gleich mit anwenden
+- [ ] Schon während des Einlesens ansehen und aussortieren, auf Wunsch nur markierte Fotos kopieren
+
+### 3. Bildtexte (IPTC)
+
+- [ ] Titel, Beschreibung, Fotograf, Copyright, Kontakt, Ort und Anlass im Info-Bereich anzeigen und ändern
+- [ ] Für viele Fotos auf einmal, mit gespeicherten Vorlagen. Vorher zeigen, was überschrieben würde
+- [ ] Durchsuchbar machen, im Katalog und in XMP speichern, beim Export mitgeben
+
+### 4. RAW und JPG als ein Foto
+
+- [ ] Paare gleichen Namens im selben Ordner im Raster als ein Foto zeigen, mit Kennzeichen. Abschaltbar
+- [ ] Sterne, Farben, Schlagwörter und Aussortieren gelten für beide. Kopieren, Verschieben und Löschen ebenso, mit Hinweis
+- [ ] Beim Öffnen und Exportieren wählen, welche der beiden Dateien gilt
+- [ ] Zählung, Personen und Duplikate anpassen, damit Paare nicht doppelt erscheinen
+
+### 5. Textkürzel
+
+- [ ] Eigene Listen: Kürzel eintippen, voller Text erscheint, zum Beispiel Spielernummer zu Name. Als Textdatei einlesbar
+- [ ] In Bildtexten, Schlagwörtern und beim Umbenennen nutzbar, dazu Bausteine wie Datum, Ort und Kamera
+
+### 6. Uhrzeit korrigieren
+
+- [ ] Aufnahmezeit vieler Fotos um einen Wert verschieben oder an einem Foto mit bekannter Zeit ausrichten, mit Vorschau
+- [ ] Zwei Kameras aufeinander abgleichen
+- [ ] Entscheiden: nur im Katalog und in XMP oder auch in der Datei. Heute ersetzt DIP Workbench ein vorhandenes Datum nie
+
+### 7. Hochladen
+
+- [ ] Auswahl oder Album per SFTP und FTP hochladen, mit Exportvorlage, Fortschritt und Wiederaufnahme.
+      In einem Schritt umbenennen, verkleinern und Bildtexte mitgeben
+- [ ] Zugangsdaten im Schlüsselbund des Mac speichern, nie im Katalog oder in der Sicherung
+- [ ] Prüfen, welche Fotodienste sinnvoll sind. Hochgeladen wird nur auf ausdrücklichen Befehl
+
+## Videos gleichwertig organisieren
+
+**Ziel:** Videos lassen sich genauso ordnen und finden wie Fotos. Wo unten in der Liste „Fotos“ steht, sind Videos
+mitgemeint, wenn nichts anderes dabeisteht.
+
+### Personen in Videos
+
+Heute sucht DIP Workbench Gesichter nur in Fotos und RAW-Dateien. Immich erkennt Personen auch in Videos, nach seiner
+Dokumentation anhand des Vorschaubilds.
+
+- [ ] Mehrere Bilder über das ganze Video verteilt auswerten, nicht nur eines. Abstand nach Treffern und Tempo messen
+- [ ] Dasselbe Gesicht in mehreren Bildern zusammenfassen: eine Person zählt je Video einmal. `MIN_FACES` zählt Dateien,
+      damit ein einzelnes Video mit einem Fremden keine Person erzeugt
+- [ ] Zeitpunkte merken: Klick auf eine Person springt an die Stelle, an der sie zu sehen ist
+- [ ] Personen im Info-Bereich und in der Personenansicht zeigen. Benennen, ignorieren und von Hand eintragen wie bei Fotos
+- [ ] Rahmen um Gesichter bei angehaltenem Video
+- [ ] Vorhandene Videos nachträglich auswerten, im Hintergrund und anhaltbar
+
+### Ähnliche Videos
+
+Vorher zählte nur ein einziges Bild. Seit 0.2.0 vergleicht DIP Workbench die ganze Länge. Probe mit acht echten Videos: alle 40
+kleiner gerechneten oder gekürzten Fassungen erkannt, keins der 8 mit gleichem Anfang und anderem Ende gemeldet.
+
+- [x] Mehrere über die Länge verteilte Bilder und die Dauer vergleichen, nicht nur ein Bild (0.2.0)
+- [x] Kleiner gerechnete und umgewandelte Fassungen weiter erkennen (0.2.0)
+- [x] Am Anfang oder Ende gekürzte Fassungen erkennen, als „kürzer“ kennzeichnen und die längere vorschlagen (0.2.0)
+- [x] Gleicher Anfang, anderes Ende: nicht als fast gleich melden (0.2.0)
+- [x] Videos nie mit Fotos in eine Gruppe legen (0.2.0)
+- [x] In der Gegenüberstellung Länge, Auflösung und Bildrate zeigen (0.2.0)
+- [x] Tests mit erzeugten Videos für alle Fälle, dazu bitgleiche Videos (0.2.0)
+- [ ] Videos in der Gegenüberstellung abspielen. Heute zeigt sie ein Standbild
+- [ ] Tempo bei sehr langen Videos mit echten Dateien messen. Über 10 Minuten wird gröber verglichen, gekürzte Fassungen
+      können dann durchrutschen. Geprüft ist das nur mit kurzen, künstlichen Videos
+- [ ] Zwei verschieden gekürzte Fassungen desselben Videos erkennen, wenn das Original fehlt
+
+### Weiteres für Videos
+
+- [ ] Ort setzen, siehe „Geotagging“
+- [ ] Inhaltssuche und automatische Schlagwörter anhand mehrerer Bilder statt nur eines
+- [ ] Vorschaubild wählen, Vorschau beim Zeigen mit der Maus, Länge im Raster anzeigen
+- [ ] Im Vollbild auswählen und aussortieren: Videos abspielen, vor- und zurückspringen
+- [ ] Export: Originale werden kopiert (0.8.0). Offen: auf Wunsch verkleinern oder in MP4 umwandeln. Kein Videoschnitt
+
+## Fotos und Videos ohne Ortsangabe verorten (Geotagging)
+
+**Ziel:** Fotos und Videos ohne GPS-Daten bekommen nachträglich einen Ort und erscheinen dann auf der Karte und unter „Orte“.
+
+- [ ] Ansicht „Ohne Ort“, die alle Fotos und Videos ohne GPS-Daten zeigt
+- [ ] Ort setzen für ein oder mehrere Fotos: auf der Karte anklicken, Ortsnamen suchen (Daten von GeoNames sind schon da)
+      oder von einem anderen Foto übernehmen
+- [ ] Vorschlag aus Fotos, die zur selben Zeit mit einem anderen Gerät entstanden sind, zum Beispiel Kamera und iPhone.
+      Nur vorschlagen, nie von selbst setzen
+- [ ] Optional: GPX-Datei einer aufgezeichneten Strecke über die Uhrzeit zuordnen, mit Ausgleich für falsch gestellte Kameras
+- [ ] Entscheiden: Ort nur im Katalog speichern oder auf Wunsch auch in die Datei schreiben. Heute ändert nur „Datum aus
+      Dateinamen schreiben“ Originale. Für RAW und Videos käme eine XMP-Begleitdatei in Frage
+- [ ] Von Hand gesetzte Orte kennzeichnen, änderbar und entfernbar machen. GPS-Daten der Kamera nie überschreiben
+- [ ] Beim Export den gesetzten Ort mitgeben, wenn „GPS-Koordinaten übernehmen“ an ist
+
+## Sprachnotizen mit Abschrift
+
+**Ziel:** Zu Fotos und Alben kannst du etwas aufsprechen. DIP Workbench schreibt es als Text mit, und danach lässt sich suchen.
+
+- [ ] Aufnehmen, anhören, neu aufnehmen und löschen im Info-Bereich eines Fotos und in einem Album, mehrere Notizen möglich
+- [ ] Mikrofonfreigabe des Mac einbauen (`NSMicrophoneUsageDescription`), verständliche Meldung, wenn sie fehlt
+- [ ] Abschrift lokal auf dem Rechner. Modell wählen, zum Beispiel Whisper, nach Genauigkeit auf Deutsch, Tempo, Größe und
+      Lizenz. Laden nur auf Wunsch wie die anderen Modelle
+- [ ] Abschrift von Hand verbessern können, die Aufnahme bleibt erhalten. Neues Abschreiben überschreibt keine Korrekturen
+- [ ] Suche findet Text aus den Notizen, Fotos mit Notiz sind im Raster erkennbar
+- [ ] Aufnahmen im Datenordner von DIP Workbench ablegen, nicht bei den Fotos. Sie gehören in „Katalog sichern“
+- [ ] Verhalten klären, wenn ein Foto kopiert, verschoben oder gelöscht wird
+
+## Export-Modul
+
+**Ziel:** Einzelne Fotos und ganze Alben so ausgeben, wie man sie braucht. Es gibt schon **Bearbeiten → Exportieren …** für
+ausgewählte Dateien, mit Format, Qualität, Größe, Dateinamen und Wasserzeichen. Darauf baut das Modul auf.
+
+### Wichtig
+
+- [x] **Ganze Alben exportieren:** im Export-Fenster ein oder mehrere Alben wählen, dazu Rechtsklick auf ein Album →
+      „Album exportieren …“. Jedes Album bekommt einen eigenen Unterordner. Fehlende Dateien, zum Beispiel auf einer
+      getrennten Festplatte, vorher anzeigen und nicht still auslassen (0.8.0)
+- [x] **Dateiformate prüfen und festlegen:** Es gibt JPEG, PNG, WebP, AVIF, HEIC und TIFF. Prüfen, ob alle bleiben und
+      ob JPEG XL und PDF dazukommen, nach Qualität, Dateigröße, Verbreitung, Farbtiefe, Erhalt der Metadaten und Lizenz. Dazu
+      „Original unverändert kopieren“, auch für RAW und Videos. Ergebnis: alle bleiben, dazu
+      PDF und das Original. JPEG XL nicht, zu wenige Programme öffnen es (0.8.0)
+- [x] **Einzelnes Foto:** Zuschnitt, Auflösung und Qualität einstellen, mit Vorschau und voraussichtlicher Dateigröße (0.8.0)
+  - [x] Zuschnitt frei oder im festen Verhältnis (Original, 1:1, 3:2, 4:3, 16:9), Ausschnitt im Bild ziehen
+  - [x] Auflösung nach langer Kante, Breite und Höhe, Prozent oder Megapixel, nie ungefragt vergrößern
+  - [x] Qualität als Regler oder über eine Zielgröße, zum Beispiel „höchstens 2 MB“
+  - [x] Der Zuschnitt gilt nur für die exportierte Datei, das Original bleibt unverändert
+
+- [x] **Vorlagen für Instagram und Facebook** mit recherchierten Werten (Stand 15.12.2026, Quellen in `batch.TEMPLATES`):
+      Wunsch des Benutzers statt direktem Hochladen in soziale Netzwerke (0.10.0)
+
+### Weitere Vorschläge
+
+- [ ] Videos für Instagram und Facebook umwandeln (Größe, Aufnahmeort entfernen). Bisher werden sie nur kopiert
+- [ ] Eigene Vorlagen speichern, zum Beispiel „Web“, „WhatsApp“ und „Druckerei“
+- [ ] Auch Personen und Suchergebnisse komplett exportieren
+- [ ] Sterne, Schlagwörter, Personen und Ort in die exportierten Dateien schreiben, einzeln abwählbar
+- [ ] Farbraum wählen (sRGB, Display P3, Original)
+- [ ] Teilen über das Menü des Mac (AirDrop, Mail, Nachrichten)
+- [ ] Album als PDF oder als einfache Webseite ausgeben
+
+## Druckmodul
+
+- [x] **Datei → Drucken …** (Cmd + P) für ein oder mehrere Fotos, über den Druckdialog des Mac (0.9.0)
+- [x] Vorschau der Seite mit Papiergröße, Ausrichtung, Rand und randlosem Druck (0.9.0)
+- [x] Aufteilung: ein Foto je Seite, mehrere je Seite, feste Größen wie 10 × 15 cm, Kontaktabzug mit Dateinamen (0.9.0)
+- [x] Einpassen oder Füllen mit wählbarem Ausschnitt. Warnen, wenn die Auflösung für die Größe nicht reicht (0.9.0)
+- [ ] Farben: Farbprofil des Fotos beachten, Profil für Drucker und Papier prüfen. Das Profil des Fotos wird beachtet,
+      es fehlt der Vergleich auf echtem Papier
+- [ ] Als PDF speichern. Testdruck auf echtem Papier. PDF geht (0.9.0), es fehlt der Testdruck (Testplan H16)
+
+## Erste öffentliche Version über GitHub
+
+Verteilt wird nur über GitHub, kein App Store (vom Benutzer am 15.12.2026 entschieden). Hochladen nur nach Zustimmung.
+
+**Ziel:** Andere können DIP Workbench von GitHub laden und benutzen. Die Versionsnummer steht in `pyproject.toml`, die
+Änderungen in `CHANGELOG.md`.
+
+### Vor dem Hochladen
+
+- [x] Lizenz festlegen und als `LICENSE` ablegen: GPL 3.0 oder neuer, vom Benutzer am 14.12.2026 entschieden. Die App
+      enthält x264 und x265 (über `av` und `pillow-heif`), die unter der GPL stehen
+- [ ] Lizenzen aller mitgelieferten Teile der App beilegen und unter „Über DIP Workbench“ zugänglich machen. Gebaut, es
+      fehlen noch die Texte von JasPer und libunibreak (Download nur nach Zustimmung)
+- [ ] Quelltexte der GPL- und LGPL-Teile (x264, x265, FFmpeg, libheif, libde265, Qt) zur veröffentlichten Version
+      zugänglich machen, das verlangen ihre Lizenzen
+- [ ] Handbuchbilder neu aufnehmen und danach den Ausschluss in `.gitignore` aufheben. Die jetzigen in `docs/bilder/`
+      zeigen gezeichnete Beispiele, nichts Privates (geprüft am 15.12.2026), aber einen alten Stand mit „In Bildwerk“.
+      Ein Bild davon gehört auch oben in die README
+- [x] Deutlich schreiben: Das Gesichtsmodell ist nur für nicht-kommerzielle Nutzung frei (README, Handbuch, Download-Fenster,
+      Lizenzen)
+- [x] Name: DIP Workbench, vom Benutzer am 15.12.2026 entschieden, vorher Bildwerk (0.11.0). Im App Store, auf GitHub,
+      bei PyPI und Homebrew keine gleichnamige App gefunden
+- [x] Markenregister (DPMA) nach „DIP Workbench“ durchsehen: keine Marke mit beiden Wörtern, vom Benutzer am 15.12.2026
+      geprüft. Das Unionsmarkenregister (EUIPO) ist nicht durchsucht
+- [ ] README für Fremde überarbeiten. Installation und Voraussetzungen stehen darin, es fehlen neutrale Bilder
+- [ ] App-Kennung bestätigen: `io.github.thetekbrain.dip-workbench`, seit 0.11.0 eingebaut. Nach dem Hochladen nicht mehr ändern,
+      sonst fragt macOS alle Benutzer neu nach den Ordnerrechten
+- [ ] Englische README (`README.en.md`), oben von der deutschen aus verlinkt
+
+- [ ] Prüfen: Beim Aufnehmen eines ganzen Laufwerks fragt DIP Workbench nur über „Zur Bibliothek hinzufügen“ nach, offenbar
+      nicht über „Datei → Bibliotheksordner …“
+
+### Veröffentlichen
+
+- [x] Apple Developer Program: nein, vom Benutzer am 15.12.2026 entschieden (nicht nötig, zu teuer). Die App bleibt
+      unbeglaubigt, jeder gibt sie beim ersten Start in den Systemeinstellungen frei, wie die README beschreibt
+- [ ] App als DMG verpacken (`packaging/build_dmg.py` ist fertig), auf einem fremden Mac oder in einem frischen
+      Benutzerkonto testen
+- [ ] Auf GitHub hochladen, Tests dort automatisch laufen lassen (`.github/workflows/tests.yml` ist vorbereitet), Version mit der App anlegen
+
+## Windows und Linux bauen und testen
+
+**Ziel:** DIP Workbench läuft nachweislich auch unter Windows und Linux, als fertiges Programm ohne Python. Geprüft ist
+bisher nur der Mac mit Apple-Chip.
+
+### Womit testen
+
+- PyInstaller baut nur für das System, auf dem es läuft. Vom Mac aus entsteht also kein Windows-Programm, es braucht
+  eine Windows-Umgebung.
+- **Virtuelle Maschine auf der NAS (x86):** der wichtigste Test, denn die meisten Windows- und Linux-Rechner haben x86.
+- **Windows 11 für ARM auf dem Mac:** führt x86-Programme über eine eingebaute Übersetzung aus, langsamer und ohne
+  Garantie für jedes Programm. Gut für einen schnellen Blick, ersetzt den Test auf echtem x86 nicht.
+- **GitHub Actions:** kann später für Windows und Linux auf x86 automatisch bauen und testen.
+
+### Schritte
+
+- [ ] NAS prüfen: Arbeitsspeicher, Prozessor und Grafik reichen für Windows 11 und eine Linux-Oberfläche
+- [ ] Windows: Tests laufen lassen, Programm bauen (`.exe`, später Installationsprogramm), auf einem System ohne Python starten
+- [ ] Linux: dasselbe, Form festlegen (AppImage oder Flatpak) und welche Systeme unterstützt werden
+- [ ] Von Hand prüfen: HEIC, RAW, Videos, Papierkorb, Laufwerke und Netzlaufwerke, Karte, KI-Modelle, hohe Bildschirmauflösung
+- [ ] Was nur am Mac gilt, anpassen: Bauskript, Menüleiste, Tastenkürzel, „Im Finder“, Speicherorte im Handbuch
+- [ ] Danach entscheiden, ob es eigene Fassungen für ARM braucht
+- [ ] README: nur die Systeme nennen, die geprüft sind
+
+## Webseite
+
+- [ ] Schöne Seite für das Projekt: was DIP Workbench kann, Bilder der App, Download, Handbuch, Datenschutz (alles bleibt auf
+      dem Rechner). Deutsch und Englisch. Braucht neutrale Bildschirmfotos und eine veröffentlichte Version
+- [ ] Ort und Adresse festlegen, zum Beispiel GitHub Pages
+
+## Erledigt
+
+Noch nichts.
