@@ -1,0 +1,167 @@
+# DIP Workbench
+
+DIP Workbench ist eine Fotoverwaltung für den Mac, mit der du Fotos und Videos ansiehst, sortierst, wiederfindest,
+exportierst und druckst. Alles läuft auf deinem Rechner, ohne Konto und ohne Cloud. Deine Dateien bleiben in ihren
+Ordnern. Die App ist zum Ordnen da, sie ist keine Bildbearbeitung.
+
+## Inhalt
+
+- [Installieren](#installieren)
+- [Funktionen](#funktionen)
+- [Zusatzdaten](#zusatzdaten)
+- [Wo deine Daten liegen](#wo-deine-daten-liegen)
+- [Was aus dem Internet geladen wird](#was-aus-dem-internet-geladen-wird)
+- [Aus dem Quelltext starten und bauen](#aus-dem-quelltext-starten-und-bauen)
+- [Bausteine](#bausteine)
+- [Dokumentation](#dokumentation)
+- [Lizenz](#lizenz)
+
+*DIP Workbench is a local photo and video organizer for the Mac. The app is available in German and English, the
+documentation in German only.*
+
+## Installieren
+
+Voraussetzung ist ein Mac mit Apple-Chip und macOS 26 oder neuer.
+
+1. Öffne auf der GitHub-Seite dieses Projekts den Bereich **Releases**. Lade von der neuesten Version die Datei
+   `DIP-Workbench-….dmg` und die gleichnamige Datei mit der Endung `.sha256`. Andere Downloads gibt es nicht.
+2. [Kontrolliere die Prüfsumme](#prüfsumme-kontrollieren).
+3. Öffne die DMG-Datei und ziehe **DIP Workbench** in den Ordner **Programme**.
+4. Öffne die App. Beim ersten Mal sagt macOS, dass es sie nicht prüfen konnte, denn sie ist nicht bei Apple beglaubigt.
+   Öffne dann **Systemeinstellungen → Datenschutz & Sicherheit** und wähle weiter unten **Dennoch öffnen**.
+
+Hast du die App schon unter ihrem früheren Namen Bildwerk benutzt, lies zuerst
+[Von Bildwerk umsteigen](docs/benutzerhandbuch.md#von-bildwerk-umsteigen).
+
+### Prüfsumme kontrollieren
+
+Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekommen ist.
+
+1. Lege beide Dateien in denselben Ordner, zum Beispiel „Downloads“.
+2. Öffne das Programm **Terminal** und gib diese zwei Zeilen ein. Steht in deinem Dateinamen eine andere Version, passe
+   ihn an:
+
+   ```bash
+   cd ~/Downloads
+   shasum -a 256 -c DIP-Workbench-0.11.0.dmg.sha256
+   ```
+
+3. Steht hinter dem Dateinamen **OK**, stimmt die Datei. Steht dort **FAILED**, öffne sie nicht und lade sie neu.
+
+## Funktionen
+
+- **[Ansehen](docs/benutzerhandbuch.md#ein-bild-groß-ansehen):** Ordner und Laufwerke durchblättern, Vollbild, Zoom,
+  Diashow und Vergleich von 2 bis 4 Bildern
+- **[Ordnen](docs/benutzerhandbuch.md#bewerten-markieren-und-alben-anlegen):** Sterne, Farben, Schlagwörter und Alben,
+  auf Wunsch mit [vorgeschlagenen Schlagwörtern](docs/benutzerhandbuch.md#schlagwörter-vorschlagen-lassen)
+- **[Wiederfinden](docs/benutzerhandbuch.md#die-bibliothek-benutzen):** nach Zeit, Ort, Kamera und
+  [Personen](docs/benutzerhandbuch.md#personen), auf der [Karte](docs/benutzerhandbuch.md#karte-und-orte) oder mit einer
+  [Suche](docs/benutzerhandbuch.md#nach-bildinhalten-suchen) wie „Hund am Strand“
+- **[Aufräumen](docs/benutzerhandbuch.md#duplikate-und-fast-gleiche-bilder):** gleiche und fast gleiche Fotos und Videos
+  finden. Gelöscht wird nichts von selbst.
+- **[Umbenennen](docs/benutzerhandbuch.md#dateien-umbenennen):** viele Dateien auf einmal, nach Datum, Kamera oder Nummer
+- **[Exportieren](docs/benutzerhandbuch.md#exportieren):** Format, Größe, Zuschnitt und Wasserzeichen, auch ganze Alben
+  und mit Vorlagen für Instagram und Facebook
+- **[Drucken](docs/benutzerhandbuch.md#drucken):** einzelne Fotos, feste Größen oder Kontaktabzug, auch als PDF
+- **[Formate](docs/benutzerhandbuch.md#welche-dateien-dip-workbench-kennt):** die üblichen Bild- und Videoformate, RAW
+  vieler Kameras, PSD, TIFF und PDF
+
+Mit der Leertaste öffnest du ein Bild, mit 0 bis 5 bewertest du es. Alle Tasten stehen unter
+[Tastenkürzel](docs/benutzerhandbuch.md#tastenkürzel).
+
+## Zusatzdaten
+
+Gesichtserkennung, Suche nach Bildinhalten, vorgeschlagene Schlagwörter und Ortsnamen brauchen einen einmaligen Download
+von zusammen etwa 1,6 GB. Jedes Paket lässt sich
+[einzeln abwählen](docs/benutzerhandbuch.md#ki-modelle-und-ortsdaten-laden), alles andere geht ohne. Ausgewertet wird auf
+deinem Mac.
+
+**Die Gesichtsmodelle von InsightFace sind nur für nicht-kommerzielle Nutzung freigegeben.** Setzt du DIP Workbench
+beruflich ein, wähle das Paket „Gesichtserkennung“ ab.
+
+## Wo deine Daten liegen
+
+Sterne, Farben, Schlagwörter, Alben und Personen stehen in einem Katalog auf deinem Mac, nicht in den Bilddateien. Er ist
+nicht verschlüsselt und enthält Namen und Gesichtsmerkmale. Sichere ihn regelmäßig über **Datei → Katalog sichern …**,
+denn von selbst geschieht das nicht. Mehr dazu unter [Datensicherung](docs/benutzerhandbuch.md#datensicherung).
+
+## Was aus dem Internet geladen wird
+
+| Wann | Was | Woher |
+|---|---|---|
+| Du klickst in der App auf **Herunterladen** | KI-Modelle | huggingface.co |
+| Du klickst in der App auf **Herunterladen** | Ortsdaten | download.geonames.org |
+| Du hast Kartenbildern zugestimmt und siehst eine Karte | Kartenbilder | tile.openstreetmap.org |
+| Du startest oder baust aus dem Quelltext, vor allem beim ersten Mal | Python-Pakete | pypi.org, files.pythonhosted.org |
+| Du startest oder baust aus dem Quelltext und Python fehlt | Python | lädt `uv` von seiner eigenen Quelle |
+
+Sonst lädt die App nichts, und deine Fotos und Videos lädt sie nie hoch. Was bei den Anbietern ankommt, steht unter
+[Datenschutz](docs/benutzerhandbuch.md#datenschutz).
+
+## Aus dem Quelltext starten und bauen
+
+Voraussetzung ist [uv](https://docs.astral.sh/uv/). Lade den Quelltext und öffne seinen Ordner im Terminal.
+
+```bash
+uv run dip-workbench
+```
+
+Du kannst einen Ordner mitgeben: `uv run dip-workbench ~/Pictures`. Geprüft ist nur der Mac, nicht Windows und Linux.
+
+**Achtung:** Ohne weitere Angabe benutzt dieser Start denselben Katalog wie die installierte App. Öffne nie beide
+gleichzeitig. Zum Ausprobieren gibst du mit `--data-dir` einen eigenen Ordner für Katalog und Zusatzdaten an:
+
+```bash
+uv run dip-workbench --data-dir ~/dip-workbench-test
+```
+
+So baust du die Mac-App und danach das Abbild zum Weitergeben:
+
+```bash
+uv run python packaging/build_mac.py
+uv run python packaging/build_dmg.py
+```
+
+Im Ordner `dist` liegen dann `DIP Workbench.app`, die DMG-Datei und daneben ihre Prüfsumme. Die Tests startest du so:
+
+```bash
+uv run pytest
+```
+
+## Bausteine
+
+| Baustein | Wofür | Lizenz |
+|---|---|---|
+| Qt und Qt für Python (PySide6) | Oberfläche | LGPL 3.0 |
+| Pillow | Bilder | MIT-CMU |
+| pillow-heif mit libheif, libde265 und x265 | HEIC | BSD, LGPL 3.0, GPL 2.0 oder neuer |
+| rawpy mit LibRaw | RAW | MIT, LGPL 2.1 oder CDDL 1.0 |
+| pypdfium2 mit PDFium | PDF | BSD und Apache 2.0 |
+| PyAV mit FFmpeg und x264 | Videos | BSD, LGPL 2.1 oder neuer mit GPL-Teilen, GPL 2.0 oder neuer |
+| ONNX Runtime | KI-Modelle ausführen | MIT |
+| tokenizers | Suchtext für das Modell aufbereiten | Apache 2.0 |
+| NumPy | Rechnen | BSD und weitere |
+| Babel, ExifRead | Ländernamen, Angaben zur Aufnahme | BSD |
+
+Die direkt verwendeten Pakete stehen in [`pyproject.toml`](pyproject.toml), die genauen Versionen aller Pakete in
+[`uv.lock`](uv.lock).
+
+Nicht in der App enthalten sind die Zusatzdaten: Gesichtsmodelle von InsightFace (nur nicht-kommerziell), Modelle für die
+Bildsuche (MIT, Apache 2.0), RAM++ für Schlagwörter (Apache 2.0) und Ortsdaten von GeoNames (CC BY 4.0). Die Kartenbilder
+stammen von OpenStreetMap-Mitwirkenden.
+
+Gebaut wird mit Python 3.13 und PyInstaller 6.22. Gebaut und geprüft ist die App auf einem Mac mit Apple-Chip und macOS
+27.2.
+
+## Dokumentation
+
+- [Benutzerhandbuch](docs/benutzerhandbuch.md): Bedienung, Datensicherung und häufige Fragen
+- [Änderungen](CHANGELOG.md): was in welcher Version neu ist
+- [Entwicklerhandbuch](docs/entwicklerhandbuch.md): Aufbau des Programms
+- [Testplan](docs/testplan.md): was die App können muss
+
+## Lizenz
+
+DIP Workbench ist freie Software unter der GNU General Public License, Version 3 oder neuer, siehe [`LICENSE`](LICENSE). Es
+kommt ohne jede Gewährleistung. Die Lizenzen der mitgelieferten Teile zeigt die App unter **Über DIP Workbench** mit dem
+Knopf **Lizenzen …**.

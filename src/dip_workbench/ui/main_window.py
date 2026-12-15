@@ -1,0 +1,2123 @@
+"""Hauptfenster: Navigation, Raster, Betrachter und alle Aktionen."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import threading
+import time
+from datetime import date
+from importlib.metadata import version
+from pathlib import Path
+
+from PySide6.QtCore import (QDir, QFile, QFileSystemWatcher, QModelIndex, QSettings, Qt, QTimer,
+                            QSize, QUrl, Signal)
+from PySide6.QtGui import (QAbstractFileIconProvider, QAction, QActionGroup, QDesktopServices,
+                           QIcon, QKeySequence)
+from PySide6.QtWidgets import (QCheckBox, QDockWidget, QFileDialog, QFileSystemModel,
+                               QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu,
+                               QMessageBox, QProgressBar, QPushButton, QSizePolicy, QSlider, QStackedWidget,
+                               QButtonGroup, QHeaderView, QTreeView, QTreeWidget,
+                               QTreeWidgetItem, QTreeWidgetItemIterator, QVBoxLayout, QWidget, QToolButton)
+
+from .. import assets, backup, batch, cleanup, duplicates, formats, i18n, indexer, keywords, ml, volumes
+from ..catalog import IGNORED, LABELS, Catalog, Person
+from ..i18n import tr
+from .backup_dialogs import BackupDialog, RestoreDialog
+from .common import Tasks
+from .dialogs import DateDialog, DownloadDialog, LibraryDialog, LicenseDialog, RenameDialog
+from .export_dialog import ExportDialog
+from .grid import ITEM_ROLE, SORTS, FileModel, FilterModel, GridView, make_items
+from .map_view import MapPage, TileStore
+from .panels import InfoPanel, PersonsPage, PersonsView
+from .print_dialog import PrintDialog
+from .review import ReviewPage
+from .thumbs import Thumbnails
+from .tags_page import TagsPage
+from .theme import GAP, PAD, ROW, TIGHT, draw_app_icon, theme
+from .viewer import CompareView, ImageLoader, Viewer
+from .welcome import WelcomePage
+from .widgets import ElidedLabel, FittingComboBox, IconButton, natural_scrolling, role
+
+_MONTHS = (tr("Januar"), tr("Februar"), tr("März"), tr("April"), tr("Mai"), tr("Juni"), tr("Juli"), tr("August"),
+           tr("September"), tr("Oktober"), tr("November"), tr("Dezember"))
+
+
+_VIEW_ICONS = {"all": "image", "favorites": "star", "today": "today", "persons": "people",
+               "map": "map", "copies": "copies", "folders": "folder", "albums": "album", "places": "pin",
+               "timeline": "clock", "tags": "tag", "cameras": "camera"}
+
+
+class _FolderIcons(QAbstractFileIconProvider):
+    """Ein einheitliches Ordnersymbol; erspart auch die Abfrage auf Netzlaufwerken."""
+
+    def icon(self, _info) -> QIcon:
+        return theme.icon("folder", "muted")
+
+
+_REVEAL = tr("Im Finder zeigen") if sys.platform == "darwin" else tr("Im Dateimanager zeigen")
+_GROUPS = ("copies", "folders", "drive", "albums", "places", "cameras", "timeline")  # klappen nur auf
+_ROOTLESS = ("album", "tags")  # gibt es auch ohne Bibliotheksordner
+_MOST_FACES = 200  # so viele unbekannte Gesichter auf einmal zeigen
+
+
+def _unreadable(folder: str) -> str:
+    """Grund, warum ein Ordner nicht zu öffnen ist, sonst leer."""
+    try:
+        os.stat(folder)  # eine verwaiste Netzfreigabe listet sich leer, scheitert aber hier
+        with os.scandir(folder) as entries:
+            next(entries, None)
+    except PermissionError:
+        return tr("kein Zugriff")
+    except OSError:
+        return tr("nicht erreichbar")
+    return ""
+
+
+class MainWindow(QMainWindow):
+    _index_progress = Signal(int, int, str)
+    _compare_progress = Signal(object, int, int)
+
+    def __init__(self, data_dir: Path, cache_dir: Path):
+        super().__init__()
+        self.setWindowTitle("DIP Workbench")
+        self.resize(1400, 880)
+        data_dir.mkdir(parents=True, exist_ok=True)
+        self.model_dir = data_dir / "models"
+        self.catalog = Catalog(data_dir / "catalog.db")
+        self.settings = QSettings(str(data_dir / "settings.ini"), QSettings.Format.IniFormat)
+        theme.install(self.settings.value("appearance", "system"))
+        self.tasks = Tasks(self)
+        self._index_tasks = Tasks(self, 1)
+        self._index_stop = threading.Event()
+        self._indexing = False
+        self._clean_after_index = False  # nach dem Abgleich nach der Bereinigung fragen
+        self._index_again = False
+        self._restoring = False  # solange bleibt der Abgleich stehen
+        self._compare_stop = threading.Event()  # gehört zur laufenden Suche nach Duplikaten
+        self._identical: list[list[str]] = []
+        self._clip: ml.ClipModel | None = None
+        self.thumbs = Thumbnails(cache_dir / "thumbs", self)
+        self.loader = ImageLoader(self)
+        self._folder: str | None = None
+        self._view: tuple = ()  # aktuelle Bibliotheksansicht, leer im Ordnermodus
+        self._request = 0
+        self._select_after: list[str] = []
+        self._open_after = ""  # Datei, die nach dem Laden ihres Ordners gezeigt wird
+        self._stale = False
+        self._scroll_after: int | None = None  # Stelle im Raster, die das Nachführen erhält
+        self._last_refresh = 0.0
+        self._docks_before_fullscreen: list[QDockWidget] | None = None
+
+        self._watcher = QFileSystemWatcher(self)
+        self._build_pages(cache_dir)
+        self._build_docks()
+        self._build_actions()
+        self._build_status()
+        self._refresh_timer = QTimer(self, singleShot=True, interval=600)
+        self._refresh_timer.timeout.connect(self._folder_changed)
+        self._watcher.directoryChanged.connect(lambda _: self._refresh_timer.start())
+        self._index_progress.connect(self._show_index_progress)
+        self._compare_progress.connect(self._show_compare_progress)
+
+        if geometry := self.settings.value("geometry"):
+            self.restoreGeometry(geometry)
+        self._system_name = volumes.system_name()
+        self._unreachable: set[str] = set()
+        self._load_drives()
+        self._load_library_tree()
+        # Laufwerke kommen und gehen: den Baum dann nachführen
+        self._volume_timer = QTimer(self, singleShot=True, interval=1000)
+        self._volume_timer.timeout.connect(self._load_library_tree)
+        self._volume_timer.timeout.connect(self._load_drives)
+        self._volume_watcher = QFileSystemWatcher(self)
+        if os.path.isdir("/Volumes"):
+            self._volume_watcher.addPath("/Volumes")
+        self._volume_watcher.directoryChanged.connect(lambda _: self._volume_timer.start())
+        start = self.settings.value("folder", "")
+        if not os.path.isdir(start):
+            pictures = Path.home() / "Pictures"
+            start = str(pictures if pictures.is_dir() else Path.home())
+        self._set_folder(start)  # nur vormerken, gelesen wird er erst unter „Ordner“
+        self._show_side(1)
+        self.show_library(("all",))
+        if self.catalog.roots():
+            QTimer.singleShot(1500, self.start_index)
+
+    # --- Aufbau ------------------------------------------------------------
+
+    def _build_pages(self, cache_dir: Path) -> None:
+        self.model = FileModel(self.catalog, self.thumbs, self)
+        self.proxy = FilterModel(self)
+        self.proxy.setSourceModel(self.model)
+        self.proxy.sort(0)
+        self.grid = GridView(self.thumbs)
+        self.grid.setModel(self.proxy)
+        self.grid.opened.connect(self.open_viewer)
+        self.grid.selectionModel().selectionChanged.connect(lambda *_: self._selection_changed())
+        self.grid.customContextMenuRequested.connect(self._grid_menu)
+
+        self._filter = QLineEdit(placeholderText=tr("Name, Ort, Schlagwort"), clearButtonEnabled=True,
+                                 toolTip=tr("Nur Dateien anzeigen, deren Name, Ort oder Schlagwort so beginnt"))
+        self._filter.textChanged.connect(lambda t: self._apply_filter(text=t))
+        self._filter.setMinimumWidth(96)
+        self._filter.setMaximumWidth(300)
+        self._rating = FittingComboBox()
+        self._rating.addItem(tr("Bewertung"), 0)
+        for value in range(1, 6):
+            self._rating.addItem(f"ab {'★' * value}", value)
+        self._rating.currentIndexChanged.connect(
+            lambda: self._apply_filter(min_rating=self._rating.currentData()))
+        self._label = FittingComboBox()
+        self._label.addItem(tr("Farbe"), 0)
+        for value, name in LABELS.items():
+            self._label.addItem(tr(name), value)
+        self._label.currentIndexChanged.connect(
+            lambda: self._apply_filter(label=self._label.currentData()))
+        self._kind = FittingComboBox()
+        for name, value in ((tr("Typ"), ""), (tr("Bilder"), "image"), ("RAW", "raw"),
+                            (tr("Videos"), "video"), ("PSD, TIFF, PDF", "doc")):
+            self._kind.addItem(name, value)
+        self._kind.currentIndexChanged.connect(
+            lambda: self._apply_filter(kind=self._kind.currentData()))
+        self._sort = FittingComboBox(toolTip=tr("Sortieren nach"))
+        self._sort.addItems([tr(name) for name in SORTS])
+        self._sort.setCurrentText(tr("Name"))
+        self._sort.currentIndexChanged.connect(lambda i: self._apply_filter(sort_by=SORTS[i]))
+        self._descending = IconButton("ascending", tr("Sortierrichtung umkehren"))
+        self._descending.setCheckable(True)
+        self._descending.toggled.connect(self._set_direction)
+        self._recursive = QCheckBox(tr("Unterordner einbeziehen"))
+        self._recursive.toggled.connect(self.reload)
+        self._loose = QCheckBox(tr("Nur ohne Album"))
+        self._loose.setToolTip(tr("Nur Dateien anzeigen, die noch in keinem Album liegen"))
+        self._loose.toggled.connect(self._update_loose)
+        size = QSlider(Qt.Orientation.Horizontal, minimum=96, maximum=360)
+        size.setFixedWidth(120)
+        size.setToolTip(tr("Größe der Miniaturen"))
+        size.valueChanged.connect(self.grid.set_thumb_size)
+        size.setValue(int(self.settings.value("thumb_size", 180)))
+        self._size = size
+        self._search = QLineEdit(clearButtonEnabled=True, placeholderText=
+                                 tr("Suche, z. B. „Hund am Strand“"))
+        self._search.returnPressed.connect(self._search_content)
+        self._search.textChanged.connect(lambda text: None if text else self._search_cleared())
+        self._searched = ""  # Suchtext der gezeigten Trefferliste
+        self._before_search: tuple = ()  # Ansicht, zu der „Zurück“ führt, leer für den Ordner
+        self._sort_before_search = (tr("Name"), False)
+        self._search_run = 0  # zählt hoch, wenn eine laufende Suche nicht mehr gilt
+        self._search.setMinimumWidth(220)
+        self._search.setMaximumWidth(420)
+        self._line_icons = [(self._search, "search"), (self._filter, "filter")]
+        self._line_icons = [(edit.addAction(theme.icon(icon, "muted"),
+                                            QLineEdit.ActionPosition.LeadingPosition), icon)
+                            for edit, icon in self._line_icons]
+        self._heading = role(ElidedLabel(mode=Qt.TextElideMode.ElideRight), "title")
+        self._heading_path = role(ElidedLabel(), "muted")
+        headings = QVBoxLayout()
+        headings.setSpacing(2)
+        headings.addWidget(self._heading)
+        headings.addWidget(self._heading_path)
+
+        top = QHBoxLayout()
+        top.setSpacing(GAP)
+        top.addWidget(IconButton("sidebar", tr("Navigation ein- oder ausblenden"),
+                                 lambda: self._docks[0].toggleViewAction().trigger(), 32))
+        top.addSpacing(GAP)
+        top.addLayout(headings, 1)
+        top.addSpacing(PAD)
+        self._mark_copies = QPushButton(tr("Kopien markieren"))
+        self._mark_copies.setToolTip(tr("In jeder Gruppe alle Dateien außer der ersten auswählen"))
+        self._mark_copies.clicked.connect(self._select_copies)
+        self._mark_copies.hide()
+        top.addWidget(self._mark_copies)
+        self._compare_similar = QPushButton(tr("Gegenüberstellen"))
+        self._compare_similar.setToolTip(tr("Gruppen nacheinander vergleichen und entscheiden, was bleibt"))
+        self._compare_similar.clicked.connect(lambda: self.show_library(("duplicates",)))
+        self._compare_similar.hide()
+        top.addWidget(self._compare_similar)
+        top.addWidget(self._search, 1)
+        top.addSpacing(GAP)
+        self._name_person = QPushButton(tr("Person benennen …"))
+        self._name_person.clicked.connect(self._rename_shown_person)
+        self._name_person.hide()
+        top.addWidget(self._name_person)
+        self._reject_shown = QPushButton()
+        self._reject_shown.clicked.connect(lambda: self._settle_shown(False))
+        self._accept_shown = QPushButton()
+        self._accept_shown.clicked.connect(lambda: self._settle_shown(True))
+        for button in (self._reject_shown, self._accept_shown):
+            button.hide()
+            top.addWidget(button)
+        self._back = QPushButton(tr("Zurück"))
+        self._back.setToolTip(tr("Suche beenden und wieder anzeigen, was vorher zu sehen war"))
+        self._back.clicked.connect(self._end_search)
+        self._back.hide()
+        top.addWidget(self._back)
+        self._back_to_map = QPushButton(tr("Zurück zur Karte"))
+        self._back_to_map.clicked.connect(lambda: self.show_library(("map", self._map_folder or "")))
+        self._back_to_map.hide()
+        top.addWidget(self._back_to_map)
+        top.addWidget(IconButton("map", tr("Weltkarte mit allen Fotos der Bibliothek"), lambda: self.show_library(
+            ("map", self._view[1] if self._view[:1] == ("folder",) else "")), 32))
+        top.addWidget(IconButton("info", tr("Infos ein- oder ausblenden"),
+                                 lambda: self._docks[1].toggleViewAction().trigger(), 32))
+        bar = QHBoxLayout()
+        bar.setSpacing(GAP)
+        bar.addWidget(self._filter, 100)  # bekommt den freien Platz bis zu seiner Höchstbreite
+        for widget in (self._rating, self._label, self._kind):
+            bar.addWidget(widget)
+        bar.addStretch(1)
+        bar.addSpacing(GAP)
+        for widget in (self._sort, self._descending):
+            bar.addWidget(widget)
+        for box in (self._rating, self._label, self._kind, self._sort):
+            box.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+            box.view().setMinimumWidth(170)
+        head = QWidget(objectName="bar")
+        head.setProperty("edge", "top")
+        head.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        rows = QVBoxLayout(head)
+        rows.setContentsMargins(PAD, ROW, PAD, ROW)
+        rows.setSpacing(ROW)
+        rows.addLayout(top)
+        rows.addLayout(bar)
+        browser = QWidget()
+        layout = QVBoxLayout(browser)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(head)
+        layout.addWidget(self.grid, 1)
+        self._browser = browser
+
+        self.viewer = Viewer(self.thumbs, self.loader)
+        self.viewer.set_volume(int(self.settings.value("volume", 100)),
+                               self.settings.value("muted", False, type=bool))
+        self.viewer.closed.connect(self.close_viewer)
+        self.viewer.fullscreen_requested.connect(self.toggle_fullscreen)
+        self.viewer.current_changed.connect(lambda p: self.info_panel.show_paths([p]))
+        self.viewer.current_changed.connect(lambda _: self._show_faces())
+        self.viewer.show_faces(self.settings.value("faces", True, type=bool))
+        self.viewer.faces_toggled.connect(lambda on: self.settings.setValue("faces", on))
+        self.viewer.image.face_clicked.connect(lambda person, place: self._face_menu(person).popup(place))
+        self.compare = CompareView(self.loader)
+        self.compare.closed.connect(self.close_viewer)
+        self.persons_page = PersonsPage(self.tasks)
+        self.persons_page.opened.connect(lambda p: self.show_library(
+            ("person", p.id) if p.id else ("faces", p.faces)))
+        self.persons_page.rename_requested.connect(self._rename_person)
+        self.persons_page.customContextMenuRequested.connect(self._persons_menu)
+        self.persons_page.itemSelectionChanged.connect(self._persons_selected)
+        self.persons_view = PersonsView(self.persons_page)
+        self.persons_view.selection.clicked.connect(self._ignore_selected)
+        self.persons_view.everything.clicked.connect(self._ignore_all)
+        self.persons_view.ignored.clicked.connect(lambda: self.show_library(
+            ("ignored",) if self._view == ("strangers",) else ("strangers",)))
+        self._persons_request, self._persons_kind = 0, ""
+        self._shown_faces: list[Person] = []
+        self.tags_page = TagsPage(self.thumbs)
+        self.tags_page.opened.connect(lambda tag: self.show_library(
+            ("suggestion", keywords.KEYS.get(tag.casefold(), tag)) if self._view == ("suggestions",) else ("tag", tag)))
+        self.tiles = TileStore(cache_dir / "tiles", self.settings.value("map_tiles", False, type=bool), self)
+        self.tiles.permitted.connect(lambda: self.settings.setValue("map_tiles", True))
+        self.map = MapPage(self.tiles, self.thumbs, self.tasks)
+        self.map.map.picked.connect(lambda paths: self.show_library(("spot", tuple(paths))))
+        self.map.folder_chosen.connect(lambda folder: self.show_library(("map", folder)))
+        self.map.closed.connect(self._close_map)
+        self._map_folder: str | None = None  # Ordner, dessen Fotos die Karte gerade zeigt
+        self._before_map: tuple[tuple, QWidget] = ((), browser)
+        self.review = ReviewPage(self.catalog, self.tasks, self.loader)
+        self.review.overview.connect(lambda: self.show_library(("duplicates", "grid")))
+        self.review.discarded.connect(self._discard_similar)
+        self.review.kept.connect(self._keep_similar)
+        self.welcome = WelcomePage()
+        self.welcome.add.clicked.connect(self._add_first_folder)
+        self.welcome.browse.clicked.connect(lambda: self._side_chosen(0))
+        self.pages = QStackedWidget()
+        for page in (browser, self.viewer, self.compare, self.persons_view, self.tags_page,
+                     self.map, self.review, self.welcome):
+            self.pages.addWidget(page)
+        self.pages.currentChanged.connect(lambda _: self._update_loose())
+        self.setCentralWidget(self.pages)
+
+    def _build_docks(self) -> None:
+        self._folders = QFileSystemModel(self)
+        self._folders.setFilter(QDir.Filter.Dirs | QDir.Filter.NoDotAndDotDot | QDir.Filter.Drives)
+        self._folders.setRootPath("")
+        self._folder_icons = _FolderIcons()
+        self._folders.setIconProvider(self._folder_icons)
+        self._folder_tree = QTreeView(headerHidden=True)
+        self._folder_tree.setModel(self._folders)
+        for column in range(1, 4):
+            self._folder_tree.hideColumn(column)
+        self._folder_tree.clicked.connect(self._folder_clicked)
+        self._folder_tree.activated.connect(self._folder_clicked)
+        self._folder_tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self._folder_tree.customContextMenuRequested.connect(self._folder_menu)
+        self._drives: list[volumes.Volume] = []
+        self._drive_list = QTreeWidget(headerHidden=True, rootIsDecorated=False)
+        self._drive_list.setIndentation(0)
+        self._drive_list.setIconSize(QSize(18, 18))
+        self._drive_list.setFrameShape(QTreeView.Shape.NoFrame)
+        natural_scrolling(self._drive_list)
+        self._drive_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._drive_list.itemClicked.connect(self._drive_clicked)
+        self._drive_list.itemActivated.connect(self._drive_clicked)
+        self._include = QPushButton()
+        self._include.clicked.connect(lambda: self._include_folder(self._folder))
+        self._library = QTreeWidget(headerHidden=True, columnCount=2)
+        self._library.header().setStretchLastSection(False)
+        self._library.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self._library.header().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        self._library.itemClicked.connect(self._library_clicked)
+        self._library.itemActivated.connect(self._library_clicked)
+        self._library.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self._library.customContextMenuRequested.connect(self._library_menu)
+        tabs = QStackedWidget()
+        segment = QWidget(objectName="segment")
+        segment.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        choices = QHBoxLayout(segment)
+        choices.setContentsMargins(3, 3, 3, 3)
+        choices.setSpacing(3)
+        group = QButtonGroup(self)
+        for number, (tree, name) in enumerate(((self._folder_tree, tr("Ordner")),
+                                               (self._library, tr("Bibliothek")))):
+            tree.setIndentation(16)
+            tree.setIconSize(QSize(18, 18))
+            tree.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            tree.setFrameShape(QTreeView.Shape.NoFrame)
+            natural_scrolling(tree)
+            if tree is self._folder_tree:
+                page = QWidget()
+                page_layout = QVBoxLayout(page)
+                page_layout.setContentsMargins(0, 0, 0, 0)
+                page_layout.setSpacing(ROW)
+                drives = QVBoxLayout()
+                drives.setSpacing(TIGHT)
+                drives.addWidget(role(QLabel(tr("Laufwerke")), "muted"))
+                drives.addWidget(self._drive_list)
+                folders = QVBoxLayout()
+                folders.setSpacing(TIGHT)
+                folders.addWidget(role(QLabel(tr("Ordner")), "muted"))
+                folders.addWidget(tree, 1)
+                page_layout.addLayout(drives)
+                page_layout.addLayout(folders, 1)
+                page_layout.addWidget(self._include)
+                page_layout.addWidget(self._recursive)
+                tabs.addWidget(page)
+            else:
+                tree.setIndentation(24)
+                tabs.addWidget(tree)
+            button = QToolButton(text=name, checkable=True, checked=not number)
+            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            group.addButton(button, number)
+            choices.addWidget(button)
+        group.idClicked.connect(self._side_chosen)
+        self._side_choice = group
+        self._tabs = tabs
+        side = QWidget(objectName="sidebar")
+        side.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        side.setMinimumWidth(220)
+        side_layout = QVBoxLayout(side)
+        side_layout.setContentsMargins(ROW, ROW, ROW, ROW)
+        side_layout.setSpacing(ROW)
+        side_layout.addWidget(segment)
+        side_layout.addWidget(tabs, 1)
+        side_layout.addWidget(self._loose)
+        left = QDockWidget(tr("Navigation"), self)
+        left.setWidget(side)
+        self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, left)
+
+        self.info_panel = InfoPanel(self.catalog, self.tasks, self.tiles)
+        self.info_panel.rating_set.connect(self.set_rating)
+        self.info_panel.label_set.connect(self.set_label)
+        self.info_panel.tags_added.connect(self._add_tags)
+        self.info_panel.tag_removed.connect(self._remove_tag)
+        self.info_panel.suggestion_settled.connect(self._settle_suggestion)
+        self.info_panel.reveal_requested.connect(self._reveal)
+        self.info_panel.folder_requested.connect(self._open_containing_folder)
+        self.info_panel.map_requested.connect(
+            lambda path, lat, lon: self._show_map("", (path, lat, lon)))
+        self.info_panel.face_named.connect(self._rename_person)
+        self.info_panel.person_added.connect(self._add_person)
+        self.info_panel.person_clicked.connect(lambda i: self.show_library(("person", i)))
+        right = QDockWidget(tr("Infos"), self)
+        right.setWidget(self.info_panel)
+        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, right)
+        self.info_panel.setMinimumWidth(260)
+        self.resizeDocks([left, right], [270, 300], Qt.Orientation.Horizontal)
+        self._docks = [left, right]
+        for dock in self._docks:
+            # Ohne „Closable“ schaltet Qt auch toggleViewAction ab.
+            dock.setFeatures(QDockWidget.DockWidgetFeature.DockWidgetClosable)
+            dock.setTitleBarWidget(QWidget())
+        theme.changed.connect(self._retheme)
+
+    def _retheme(self) -> None:
+        """Symbole neu zeichnen, die Qt nicht selbst umfärbt."""
+        for action, icon in self._line_icons:
+            action.setIcon(theme.icon(icon, "muted"))
+        self._folders.setIconProvider(self._folder_icons)
+        self._load_drives()
+        self._load_library_tree()
+        self._people_changed()  # die Verweise auf Personen tragen ihre Farbe fest in sich
+
+    def _set_appearance(self, mode: str) -> None:
+        self.settings.setValue("appearance", mode)
+        theme.install(mode)
+
+    def _set_language(self, name: str) -> None:
+        if self.settings.value("language", "system") == name:
+            return
+        self.settings.setValue("language", name)
+        i18n.tell_mac(None if name == "system" else name)
+        if name != i18n.language:
+            QMessageBox.information(self, tr("Sprache"), tr("DIP Workbench wechselt die Sprache beim nächsten Start."))
+
+    def _action(self, menu: QMenu, text: str, slot, *keys) -> QAction:
+        action = QAction(text, self)
+        action.setShortcuts([QKeySequence(k) for k in keys])
+        action.triggered.connect(lambda _=False: slot())
+        menu.addAction(action)
+        self.addAction(action)  # bleibt auch bei ausgeblendeter Menüleiste aktiv
+        return action
+
+    def _build_actions(self) -> None:
+        file_menu = self.menuBar().addMenu(tr("&Datei"))
+        self._action(file_menu, tr("Ordner öffnen …"), self._choose_folder, "Ctrl+O")
+        self._action(file_menu, tr("Bibliotheksordner …"), self.edit_library)
+        self._action(file_menu, tr("Bibliothek neu abgleichen"), self.start_index)
+        self._action(file_menu, tr("Fehlende Dateien bereinigen …"), self.clean_up)
+        self._action(file_menu, tr("KI-Modelle und Ortsdaten …"), self.manage_downloads)
+        file_menu.addSeparator()
+        self._action(file_menu, tr("Katalog sichern …"), self.back_up)
+        self._action(file_menu, tr("Katalog zurückspielen …"), self.restore)
+        file_menu.addSeparator()
+        self._print_action = self._action(file_menu, tr("Drucken …"), self.print_files, "Ctrl+P")
+        file_menu.addSeparator()
+        self._action(file_menu, tr("Über DIP Workbench"), self._about).setMenuRole(QAction.MenuRole.AboutRole)
+        self._action(file_menu, tr("DIP Workbench beenden"), self.close, "Ctrl+Q").setMenuRole(
+            QAction.MenuRole.QuitRole)
+
+        # An ein Menü namens „Bearbeiten“ hängt macOS von selbst „Automatisch ausfüllen“, „Diktat
+        # starten“ und „Emoji & Symbole“. Mit dem unsichtbaren Zeichen erkennt es den Namen nicht.
+        edit = self.menuBar().addMenu(tr("&Bearbeiten\u200b"))
+        self._file_actions = [
+            self._action(edit, tr("Exportieren …"), self.export, "Ctrl+E"),
+            self._action(edit, tr("Umbenennen …"), self.rename, "F2"),
+            self._action(edit, tr("Datum aus Dateinamen schreiben …"), self.write_dates),
+            self._action(edit, tr("Kopieren nach …"), lambda: self.transfer(False), "Ctrl+Shift+C"),
+            self._action(edit, tr("Verschieben nach …"), lambda: self.transfer(True), "Ctrl+Shift+M"),
+            self._action(edit, tr("In den Papierkorb"), self.trash, "Delete", "Ctrl+Backspace"),
+        ]
+        edit.addSeparator()
+        self._action(edit, tr("Alben exportieren …"), self.export_albums)
+        edit.addSeparator()
+        rating = edit.addMenu(tr("Bewertung"))
+        for value in range(6):
+            self._action(rating, "★" * value or tr("Keine"), lambda v=value: self.set_rating(v), str(value))
+        label = edit.addMenu(tr("Farbe"))
+        for value, name in {0: "Keine", **LABELS}.items():
+            self._action(label, tr(name), lambda v=value: self.set_label(v), f"Ctrl+{value}")
+
+        view = self.menuBar().addMenu(tr("&Ansicht"))
+        self._action(view, tr("Vergleichen (2 bis 4 Bilder)"), self.open_compare, "C")
+        self._action(view, tr("Ähnliche Bilder finden"), self.find_similar, "Ctrl+Shift+F")
+        self._action(view, _REVEAL, self.reveal, "Ctrl+Shift+R")
+        view.addSeparator()
+        self._action(view, tr("Vollbild"), self.toggle_fullscreen, "F", "F11")
+        self._action(view, tr("Diashow"), self._toggle_slideshow, "Ctrl+Shift+D")
+        self._action(view, tr("Aktualisieren"), self.reload, "F5")
+        view.addSeparator()
+        for dock in self._docks:
+            action = dock.toggleViewAction()
+            action.setText(tr("{title} anzeigen", title=dock.windowTitle()))
+            view.addAction(action)
+        appearance = view.addMenu(tr("Darstellung"))
+        languages = QActionGroup(self)
+        menu = view.addMenu(tr("Sprache"))
+        for name, title in (("system", tr("Wie das System")), *i18n.LANGUAGES.items()):
+            action = self._action(menu, title, lambda n=name: self._set_language(n))
+            action.setCheckable(True)
+            action.setChecked(self.settings.value("language", "system") == name)
+            action.setData(name)
+            languages.addAction(action)
+        modes = QActionGroup(self)
+        for mode, name in (("system", tr("Wie das System")), ("light", tr("Hell")), ("dark", tr("Dunkel"))):
+            action = self._action(appearance, name, lambda m=mode: self._set_appearance(m))
+            action.setCheckable(True)
+            action.setChecked(self.settings.value("appearance", "system") == mode)
+            action.setData(mode)
+            modes.addAction(action)
+        self._modes = modes
+
+    def _about(self) -> None:
+        box = QMessageBox(self)
+        box.setWindowTitle(tr("Über DIP Workbench"))
+        box.setIconPixmap(draw_app_icon(256).scaledToWidth(128, Qt.TransformationMode.SmoothTransformation))
+        box.setText(f"<b>DIP Workbench {version('dip-workbench')}</b>")
+        box.setInformativeText(tr("Bilder und Videos ansehen, sortieren und verarbeiten.\n\n"
+                               "Ortsdaten: GeoNames (CC BY 4.0). Karten: OpenStreetMap-Mitwirkende.\n\n"
+                               "Freie Software unter der GNU GPL, Version 3 oder neuer, ohne jede Gewährleistung."))
+        licenses = box.addButton(tr("Lizenzen …"), QMessageBox.ButtonRole.ActionRole)
+        box.setDefaultButton(box.addButton(QMessageBox.StandardButton.Ok))
+        box.exec()
+        if box.clickedButton() is licenses:
+            LicenseDialog(self).exec()
+
+    def _build_status(self) -> None:
+        self._count = QLabel()
+        self.statusBar().setContentsMargins(GAP, TIGHT, PAD, TIGHT)
+        self.statusBar().setSizeGripEnabled(False)
+        self.statusBar().addWidget(self._count, 1)
+        self._progress = QProgressBar()
+        self._progress.setFixedWidth(340)
+        self._progress.hide()
+        self._stop_button = QPushButton(tr("Anhalten"))
+        self._stop_button.clicked.connect(self._index_stop.set)
+        self._stop_button.hide()
+        self.statusBar().addPermanentWidget(self._progress)
+        self.statusBar().addPermanentWidget(self._stop_button)
+        self.statusBar().addPermanentWidget(self._size)
+        self.pages.currentChanged.connect(
+            lambda _: self._size.setVisible(self.pages.currentWidget() is self._browser))
+
+    # --- Ordner und Listen laden -------------------------------------------
+
+    def _choose_folder(self) -> None:
+        if folder := QFileDialog.getExistingDirectory(self, tr("Ordner öffnen"), self._folder or ""):
+            self.open_folder(folder)
+
+    def _folder_clicked(self, index: QModelIndex) -> None:
+        self.open_folder(self._folders.filePath(index))
+
+    def _show_side(self, number: int) -> None:
+        self._side_choice.button(number).setChecked(True)
+        self._tabs.setCurrentIndex(number)
+
+    def _side_chosen(self, number: int) -> None:
+        """Beim Wechsel zwischen „Ordner“ und „Bibliothek“ zeigt auch das Raster das Gewählte."""
+        self._show_side(number)
+        if number == 0 and self._view:
+            self.open_folder(self._folder)
+        elif number == 1 and not self._view:
+            item = self._library.currentItem()
+            view = tuple(item.data(0, Qt.ItemDataRole.UserRole)) if item else ("all",)
+            known = self.catalog.roots() or view[0] in _ROOTLESS
+            self.show_library(view if known and view[0] not in _GROUPS else ("all",))
+
+    def open_folder(self, folder: str) -> None:
+        self._view = ()
+        self._set_folder(folder)
+        self.settings.setValue("folder", self._folder)
+        self._show_side(0)
+        if watched := self._watcher.directories():
+            self._watcher.removePaths(watched)
+        self._watcher.addPath(self._folder)
+        self._recursive.setEnabled(True)
+        if self._sort.currentText() == tr("Reihenfolge"):
+            self._sort.setCurrentText(tr("Name"))
+        self._load_folder()
+
+    def _set_folder(self, folder: str) -> None:
+        """Ordner in der Seitenleiste auswählen, ohne ihn zu laden."""
+        self._folder = folder = str(Path(folder))
+        self._show_drive_of(folder)
+        self._update_include()
+        index = self._folders.index(folder)
+        self._folder_tree.setCurrentIndex(index)
+        self._folder_tree.scrollTo(index)
+
+    def _load_drives(self) -> None:
+        """Liste der Laufwerke nachführen, wenn welche kommen oder gehen."""
+        before = self._drive_of(self._folder) if self._drives and self._folder else None
+        self._drives = volumes.drives(self._system_name)
+        self._drive_list.clear()
+        for volume in self._drives:
+            item = QTreeWidgetItem(self._drive_list, [volume.name])
+            item.setData(0, Qt.ItemDataRole.UserRole, volume.mount)
+            item.setToolTip(0, f"{volume.mount}\n{volume.description}")
+            item.setIcon(0, theme.icon("network" if volume.kind == "network" else "drive", "muted"))
+        self._drive_list.setFixedHeight(28 * max(1, min(6, len(self._drives))))
+        if before and before not in [v.mount for v in self._drives]:
+            # Der geöffnete Ordner lag auf einem Laufwerk, das jetzt fehlt
+            if self._view == () and self.pages.currentWidget() is self._browser:
+                self.open_folder(str(Path.home()))
+                return
+            self._folder = str(Path.home())
+        if before:
+            self._show_drive_of(self._folder)
+
+    def _drive_of(self, folder: str) -> str:
+        """Einhängepunkt des Laufwerks; ohne Treffer das Startlaufwerk."""
+        mounts = [v.mount for v in self._drives if v.mount != "/"]
+        return next((m for m in sorted(mounts, key=len, reverse=True)
+                     if folder == m or folder.startswith(m.rstrip(os.sep) + os.sep)), "/")
+
+    def _show_drive_of(self, folder: str) -> None:
+        mount = self._drive_of(folder)
+        # Ohne setRootPath findet das Modell nichts unter /Volumes, weil macOS das versteckt
+        self._folders.setRootPath(mount)
+        self._folder_tree.setRootIndex(self._folders.index(mount))
+        for row in range(self._drive_list.topLevelItemCount()):
+            item = self._drive_list.topLevelItem(row)
+            if item.data(0, Qt.ItemDataRole.UserRole) == mount:
+                self._drive_list.setCurrentItem(item)
+
+    def _drive_clicked(self, item: QTreeWidgetItem, _column: int = 0) -> None:
+        mount = item.data(0, Qt.ItemDataRole.UserRole)
+        name = item.text(0)
+        # Auf dem Startlaufwerk liegen die Fotos im Benutzerordner
+        folder = str(Path.home()) if mount == "/" else mount
+        self._drive_request = folder
+
+        def done(error: str) -> None:
+            if self._drive_request != folder:
+                return  # inzwischen etwas anderes angeklickt
+            if error:
+                self._show_drive_of(self._folder)
+                self.statusBar().showMessage(tr("{name} lässt sich nicht öffnen: {error}", name=name, error=error),
+                                             10000)
+                return
+            # Nicht gleich das ganze Laufwerk durchsuchen
+            self._recursive.blockSignals(True)
+            self._recursive.setChecked(False)
+            self._recursive.blockSignals(False)
+            self.open_folder(folder)
+
+        self.statusBar().showMessage(tr("{name} wird geöffnet …", name=name), 10000)
+        self.tasks.run(lambda: _unreadable(folder), lambda error: (self.statusBar().clearMessage(), done(error)))
+
+    def _update_include(self) -> None:
+        if not self._folder:
+            return
+        known = self.catalog.in_library(self._folder)
+        self._include.setText(tr("In der Bibliothek") if known else tr("Zur Bibliothek hinzufügen"))
+        self._include.setEnabled(not known and self._folder != "/")
+        self._include.setToolTip(self._folder if known or self._folder == "/" else
+                                 tr("{folder}\nmit allen Unterordnern aufnehmen", folder=self._folder))
+
+    def _include_folder(self, folder: str) -> None:
+        if folder == "/" or self.catalog.in_library(folder):
+            return
+        if folder == str(Path.home()) or folder in [v.mount for v in self._drives]:
+            if QMessageBox.question(
+                    self, tr("Bibliothek"),
+                    tr("„{name}“ mit allen Unterordnern aufnehmen? Das Erfassen kann lange dauern.",
+                       name=os.path.basename(folder) or folder)) != QMessageBox.StandardButton.Yes:
+                return
+        inner = self.catalog.include_root(folder)
+        self._roots_changed()
+        text = tr("„{name}“ ist jetzt in der Bibliothek", name=os.path.basename(folder))
+        if inner:
+            text += tr(" und enthält ") + ", ".join(tr("„{name}“", name=os.path.basename(r)) for r in inner)
+        self.statusBar().showMessage(text, 10000)
+
+    def _add_first_folder(self) -> None:
+        pictures = Path.home() / "Pictures"
+        folder = QFileDialog.getExistingDirectory(
+            self, tr("Ordner zur Bibliothek hinzufügen"), str(pictures if pictures.is_dir() else Path.home()))
+        if folder == "/":
+            QMessageBox.information(self, tr("Bibliothek"), tr("Das ganze Startlaufwerk kann nicht in die Bibliothek. "
+                                    "Wähle einen Ordner mit deinen Bildern und Videos."))
+        elif folder:
+            self._include_folder(str(Path(folder)))
+
+    def _roots_changed(self) -> None:
+        self._load_library_tree()
+        self.start_index()
+        if self._view == ("all",):
+            self.reload()
+        elif self._view and self._view[0] not in _ROOTLESS and not self.catalog.roots():
+            self.show_library(("all",))
+
+    def _folder_menu(self, position) -> None:
+        index = self._folder_tree.indexAt(position)
+        if not index.isValid():
+            return
+        folder = str(Path(self._folders.filePath(index)))
+        menu = QMenu(self)
+        known = self.catalog.in_library(folder)
+        menu.addAction(tr("In der Bibliothek") if known else tr("Zur Bibliothek hinzufügen"),
+                       lambda: self._include_folder(folder)).setEnabled(not known and folder != "/")
+        menu.addAction(tr("Im Finder zeigen") if sys.platform == "darwin" else _REVEAL,
+                       lambda: self._reveal(folder))
+        menu.exec(self._folder_tree.viewport().mapToGlobal(position))
+
+    def open_path(self, path: str) -> None:
+        """Ordner öffnen, bei einer Datei ihren Ordner und danach die Datei."""
+        if os.path.isdir(path):
+            self.open_folder(path)
+        elif os.path.isfile(path) and formats.kind(path):
+            self.open_folder(os.path.dirname(path))
+            self._open_after = str(Path(path))
+        self.raise_()
+        self.activateWindow()
+
+    def _load_folder(self) -> None:
+        folder, recursive = self._folder, self._recursive.isChecked()
+        self._load(lambda: make_items(list(indexer.scan(folder, recursive))), folder)
+
+    def _show_paths(self, paths: list[str], title: str, view: tuple,
+                    groups: dict[str, int] | None = None) -> None:
+        self._view = view
+        self._recursive.setEnabled(False)
+        self._sort.setCurrentText(tr("Reihenfolge"))
+        self._descending.setChecked(False)
+        self._load(lambda: make_items(paths, groups), title)
+
+    def _load(self, work, title: str) -> None:
+        self._compare_stop.set()
+        self._name_person.setVisible(self._view[:1] in (("person",), ("faces",)))
+        for button in (self._reject_shown, self._accept_shown):
+            button.setVisible(self._view[:1] == ("suggestion",))
+        self._search.setVisible(self._view[:1] != ("suggestion",))  # sonst bleibt für den Titel kein Platz
+        self._back.setVisible(self._view[:1] in (("search",), ("similar",)))
+        # Das Feld zeigt immer, wonach gesucht wurde. Halb Getipptes bleibt beim Neuladen stehen.
+        searched = self._view[1] if self._view[:1] == ("search",) else ""
+        if searched != self._searched:
+            self._searched = searched
+            self._search.setText(searched)
+        self._back_to_map.setVisible(self._view[:1] == ("spot",))
+        self._compare_similar.setVisible(self._view == ("duplicates", "grid"))
+        self._mark_copies.setVisible(self._view == ("identical",) and bool(self._identical))
+        self._open_after = ""
+        self._scroll_after = None
+        self._request += 1
+        request = self._request
+        self.thumbs.drop_pending()
+        self._leave_viewer()
+        self.pages.setCurrentWidget(self._browser)
+        folder = os.path.isabs(title)
+        self._heading.setText(os.path.basename(title) or title if folder else title)
+        self._heading_path.setText(os.path.dirname(title) if folder else tr("Bibliothek"))
+        self.grid.empty_text = tr("Lädt …")
+
+        def done(items):
+            if request != self._request:
+                return
+            self._update_loose()
+            self.model.set_items(items)
+            self._update_empty_text()
+            self._update_count()
+            self._restore_selection()
+            if self._scroll_after is not None:
+                self.grid.doItemsLayout()
+                self.grid.verticalScrollBar().setValue(self._scroll_after)
+                self._scroll_after = None
+            self._selection_changed()
+            if path := self._open_after:
+                self._open_after = ""
+                self.open_viewer(path)
+
+        def failed(error):
+            if request == self._request:
+                self.model.set_items([])
+                self.grid.empty_text = tr("Dieser Ordner kann nicht geladen werden.")
+                self._count.setText(tr("Kann nicht geladen werden: {error}", error=error))
+
+        self.tasks.run(work, done, failed, priority=10)
+
+    def _folder_changed(self) -> None:
+        # In Gegenüberstellung und Karte bleibt die Stelle erhalten
+        if self.pages.currentWidget() not in (self.review, self.map):
+            self.reload()
+
+    def reload(self) -> None:
+        if self.pages.currentWidget() in (self.viewer, self.compare):
+            self._stale = True  # wird beim Schließen des Betrachters nachgeholt
+            return
+        self._select_after = self.grid.selected_paths()
+        if self._view:
+            order, descending = self._sort.currentText(), self._descending.isChecked()
+            self.show_library(self._view)
+            if self._view == ("all",):  # wird auch von selbst nachgeführt, die Sortierung bleibt dabei
+                self._sort.setCurrentText(order)
+                self._descending.setChecked(descending)
+        elif self._folder:
+            self._load_folder()
+
+    def _restore_selection(self) -> None:
+        wanted, self._select_after = self._select_after, []
+        selection = self.grid.selectionModel()
+        for path in wanted:
+            row = self.model.row_of(path)
+            if row is None:
+                continue
+            index = self.proxy.mapFromSource(self.model.index(row))
+            if index.isValid():
+                selection.select(index, selection.SelectionFlag.Select)
+                self.grid.setCurrentIndex(index) if len(wanted) == 1 else None
+                self.grid.scrollTo(index)
+
+    def _apply_filter(self, **values) -> None:
+        self.proxy.update_filter(**values)
+        for box in (self._rating, self._label, self._kind):
+            active = box.currentIndex() > 0
+            if bool(box.property("active")) != active:
+                box.setProperty("active", active)
+                box.style().polish(box)
+        self._update_empty_text()
+        self._update_count()
+
+    def _update_loose(self, *_) -> None:
+        """„Nur ohne Album“ gilt überall im Raster, außer in einem Album: Dort bliebe nichts übrig."""
+        in_album = self._view[:1] == ("album",)
+        self._loose.setEnabled(self.pages.currentWidget() is self._browser and not in_album)
+        if self.proxy.without_album != (wanted := self._loose.isChecked() and not in_album):
+            self._apply_filter(without_album=wanted)
+
+    def _update_empty_text(self) -> None:
+        nothing = tr("Hier sind keine Bilder oder Videos.")
+        if self._view[:1] in (("identical",), ("duplicates",)):
+            nothing = tr("Keine Duplikate gefunden.")
+            if self._indexing:
+                nothing += tr(" Die Bibliothek wird noch erfasst, bitte später erneut aufrufen.")
+        elif self._view[:1] == ("album",):
+            nothing = (tr("Dieses Album ist noch leer. Wähle in einer anderen Ansicht Bilder oder Videos aus, "
+                       "klicke mit der rechten Maustaste darauf und dann auf „Zu Album hinzufügen“."))
+        elif self._view == ("all",) and self._indexing:
+            nothing = tr("Die Bibliothek wird erfasst. Gleich erscheinen hier deine Bilder und Videos.")
+        if self.model.rowCount():
+            nothing = tr("Keine Datei passt zu den Filtern.")
+            if self.proxy.without_album:
+                nothing += tr(" Links unten ist „Nur ohne Album“ eingeschaltet.")
+        self.grid.empty_text = nothing
+        self.grid.viewport().update()
+
+    def _set_direction(self, descending: bool) -> None:
+        self._descending.set_icon("descending" if descending else "ascending")
+        order = Qt.SortOrder.DescendingOrder if descending else Qt.SortOrder.AscendingOrder
+        self.proxy.sort(0, order)
+
+    def _update_count(self) -> None:
+        shown, total = self.proxy.rowCount(), self.model.rowCount()
+        text = tr("{n} Dateien", n=total) if shown == total else \
+            tr("{shown} von {total} Dateien", shown=shown, total=total)
+        if selected := len(self.grid.selectionModel().selectedIndexes()):
+            text += tr(", {selected} ausgewählt", selected=selected)
+        self._count.setText(text)
+        self._update_suggestion_buttons()
+
+    def _update_suggestion_buttons(self) -> None:
+        if self._view[:1] == ("suggestion",):
+            chosen = len(self.grid.selected_paths())
+            if chosen:
+                texts = ((tr("{n:n} verwerfen", n=chosen), tr("Den Vorschlag für die ausgewählten Dateien verwerfen")),
+                         (tr("{n:n} übernehmen", n=chosen),
+                          tr("Den Vorschlag für die ausgewählten Dateien übernehmen")))
+            else:
+                texts = ((tr("Alle verwerfen"), tr("Den Vorschlag für alle angezeigten Dateien verwerfen")),
+                         (tr("Alle übernehmen"), tr("Den Vorschlag für alle angezeigten Dateien übernehmen")))
+            for button, (text, tip) in zip((self._reject_shown, self._accept_shown), texts):
+                button.setText(text)
+                button.setEnabled(self.proxy.rowCount() > 0)
+                button.setToolTip(tip)
+
+    def _selection_changed(self) -> None:
+        if self.pages.currentWidget() is self._browser:
+            self.info_panel.show_paths(self.grid.selected_paths())
+        self._update_count()
+
+    # --- Bibliothek --------------------------------------------------------
+
+    def _load_library_tree(self) -> None:
+        def items():
+            iterator = QTreeWidgetItemIterator(self._library)
+            while item := iterator.value():
+                yield item, tuple(item.data(0, Qt.ItemDataRole.UserRole))
+                iterator += 1
+
+        # Beim ersten Aufbau offen; danach bleibt, was auf- oder zugeklappt wurde.
+        known = {view for _, view in items()}
+        expanded = {view for item, view in items() if item.isExpanded()} \
+            if self._library.topLevelItemCount() else \
+            {("persons",), ("tags",), ("copies",), ("folders",), ("albums",), ("timeline",)}
+        current = self._library.currentItem()
+        current = current and tuple(current.data(0, Qt.ItemDataRole.UserRole))
+        self._library.clear()
+
+        def add(parent, text: str, view: tuple, count: int | None = None) -> QTreeWidgetItem:
+            item = QTreeWidgetItem(parent, [text, "" if count is None else f"{count:n}"])
+            item.setData(0, Qt.ItemDataRole.UserRole, view)
+            item.setToolTip(0, text)
+            item.setForeground(1, theme["muted"])
+            item.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            if parent is self._library:
+                item.setIcon(0, theme.icon(_VIEW_ICONS[view[0]], "muted"))
+            return item
+
+        add(self._library, tr("Alle Medien"), ("all",))
+        add(self._library, tr("Favoriten"), ("favorites",))
+        add(self._library, tr("An diesem Tag"), ("today",))
+        persons = add(self._library, tr("Personen"), ("persons",))
+        add(persons, tr("Unbekannte"), ("strangers",), self.catalog.loose_count() or None)
+        tags = add(self._library, tr("Schlagwörter"), ("tags",))
+        add(tags, tr("Vorschläge"), ("suggestions",), self.catalog.suggestion_number() or None)
+        add(self._library, tr("Karte"), ("map",))
+        copies = add(self._library, tr("Duplikate"), ("copies",))
+        add(copies, tr("Bitgleiche Dateien"), ("identical",))
+        add(copies, tr("Fast gleiche Bilder"), ("duplicates",))
+        folders = add(self._library, tr("Ordner"), ("folders",))
+        hierarchy = self.catalog.folders()
+        mounts = volumes.mounted() if hierarchy else {}
+        drives: dict[str, QTreeWidgetItem] = {}
+        for root, counts in hierarchy.items():
+            volume = volumes.locate(root, mounts, self._system_name)
+            if volume.mount not in drives:
+                drive = drives[volume.mount] = add(
+                    folders, volume.name + ("" if volume.connected else tr(" (nicht verbunden)")),
+                    ("drive", volume.mount))
+                drive.setToolTip(0, volume.description)
+                drive.setIcon(0, theme.icon("network" if volume.kind == "network" else "drive", "muted"))
+                if not volume.connected:
+                    drive.setForeground(0, theme["muted"])
+            nodes: dict[str, QTreeWidgetItem] = {}
+            for folder, count in counts.items():
+                top = folder == root
+                missing = not volume.connected or root in self._unreachable
+                name = os.path.basename(folder) or folder
+                if top and missing and volume.connected:
+                    name += tr(" (nicht erreichbar)")
+                node = nodes[folder] = add(drives[volume.mount] if top else nodes[os.path.dirname(folder)],
+                                           name, ("folder", folder), count)
+                node.setToolTip(0, f"{folder}\n{volume.description}")
+                if missing:
+                    node.setForeground(0, theme["muted"])
+        self._check_roots(list(hierarchy))
+        self._update_include()
+        albums = add(self._library, tr("Alben"), ("albums",))
+        for album_id, name, count in self.catalog.albums():
+            add(albums, name, ("album", album_id, name), count)
+        places = add(self._library, tr("Orte"), ("places",))
+        countries: dict[str, QTreeWidgetItem] = {}
+        for country, city, count in sorted(self.catalog.places(), key=lambda p: (i18n.country(p[0]), p[1])):
+            if country not in countries:
+                countries[country] = add(places, i18n.country(country), ("place", country, None))
+            add(countries[country], city, ("place", country, city), count)
+        cameras = add(self._library, tr("Kameras"), ("cameras",))
+        models: dict[str, QTreeWidgetItem] = {}
+        gear = self.catalog.gear()
+        for camera, lens, count in gear:
+            if camera not in models:
+                total = sum(n for c, _, n in gear if c == camera)
+                models[camera] = add(cameras, camera or tr("Ohne Kameraangabe"), ("camera", camera, None), total)
+            # Objektive nur zeigen, wenn es etwas zu unterscheiden oder zu benennen gibt
+            if any(name for c, name, _ in gear if c == camera):
+                add(models[camera], i18n.lens(lens) or tr("Ohne Objektivangabe"), ("camera", camera, lens), count)
+        timeline = add(self._library, tr("Zeitleiste"), ("timeline",))
+        years: dict[str, QTreeWidgetItem] = {}
+        for month, count in self.catalog.months():
+            year, number = month.split("-")
+            if year not in years:
+                years[year] = add(timeline, year, ("period", year))
+            add(years[year], _MONTHS[int(number) - 1], ("period", month), count)
+        for item, view in items():
+            item.setExpanded(view in expanded or view[0] == "drive" and view not in known)
+            if view == current:
+                self._library.setCurrentItem(item)
+
+    def _check_roots(self, roots: list[str]) -> None:
+        """Im Hintergrund prüfen, ob die Ordner da sind; Netzlaufwerke antworten oft langsam."""
+        def done(missing):
+            if missing != self._unreachable:
+                self._unreachable = missing
+                self._load_library_tree()
+
+        if roots:
+            self.tasks.run(lambda: {r for r in roots if not os.path.isdir(r)}, done)
+
+    def _library_clicked(self, item: QTreeWidgetItem, _column: int = 0) -> None:
+        view = tuple(item.data(0, Qt.ItemDataRole.UserRole))
+        if view[0] in _GROUPS:
+            item.setExpanded(True)
+            return
+        if not self.catalog.roots() and view[0] not in _ROOTLESS:
+            view = ("all",)  # zeigt die Begrüßung
+        self.show_library(view)
+
+    def show_library(self, view: tuple) -> None:
+        today = date.today()
+        self._compare_stop.set()
+        if view == ("all",):
+            self._library.setCurrentItem(self._library.topLevelItem(0))
+        self._request += 1  # Ergebnisse früherer Anfragen nicht mehr anzeigen
+        match view:
+            case ("all",) if not self.catalog.roots():
+                self._show_welcome()
+            case ("all",):
+                self._show_paths(self.catalog.library_paths(), tr("Alle Medien"), view)
+            case ("favorites",):
+                self._show_paths(self.catalog.library_paths("rating>=4"), tr("Favoriten"), view)
+            case ("today",):
+                paths = self.catalog.on_this_day(today.strftime("%m-%d"), today.strftime("%Y"))
+                self._show_paths(paths, tr("Am {day}. {month} in früheren Jahren", day=today.day,
+                                           month=_MONTHS[today.month - 1]), view)
+            case ("period", prefix):
+                title = prefix
+                if "-" in prefix:
+                    title = f"{_MONTHS[int(prefix[5:]) - 1]} {prefix[:4]}"
+                self._show_paths(self.catalog.in_period(prefix), title, view)
+            case ("folder", folder):
+                self._show_paths(self.catalog.in_folder(folder), folder, view)
+            case ("place", country, city):
+                self._show_paths(self.catalog.at_place(country, city),
+                                 ", ".join(filter(None, (city, i18n.country(country)))), view)
+            case ("camera", camera, lens):
+                title = camera or tr("Ohne Kameraangabe")
+                if lens is not None:
+                    title += ", " + (i18n.lens(lens) or tr("ohne Objektivangabe"))
+                self._show_paths(self.catalog.taken_with(camera, lens), title, view)
+            case ("album", album_id, _) if album_id not in [a[0] for a in self.catalog.albums()]:
+                self.show_library(("all",))  # inzwischen gelöscht
+            case ("album", album_id, name):
+                self._show_paths(self.catalog.album_paths(album_id), tr("Album: {name}", name=name), view)
+            case ("person", person_id):
+                names = {p.id: p.name for p in self.catalog.persons()}
+                self._show_paths(self.catalog.person_paths(person_id),
+                                 tr("Person: {name}", name=names.get(person_id) or tr("Unbenannt")), view)
+            case ("tag", tag):
+                self._show_paths(self.catalog.tagged(tag), tr("Schlagwort: {tag}", tag=tag), view)
+            case ("suggestion", key):
+                if not (paths := self.catalog.suggested(key)):
+                    self.show_library(("suggestions",))  # alles erledigt
+                    return
+                self._show_paths(paths, tr("Vorschlag: {name}", name=keywords.label(key)), view)
+            case ("tags",) | ("suggestions",):
+                self._view = view
+                self._leave_viewer()
+                self._show_tags()
+            case ("faces", faces):
+                self._show_paths(self.catalog.face_paths(faces), tr("Wer ist das?"), view)
+            case ("persons",) | ("strangers",) | ("ignored",):
+                self._view = view
+                self._leave_viewer()
+                self._show_persons()
+            case ("map", *folder):
+                self._show_map(folder[0] if folder else "")
+            case ("spot", paths):
+                self._show_paths(list(paths), tr("{n} Fotos von der Karte", n=len(paths)), view)
+            case ("identical",):
+                self._show_identical()
+            case ("duplicates", *_):
+                self._show_duplicates(view)
+            case ("search", text):
+                self._run_search(text)
+            case ("similar", path):
+                self._show_similar(path)
+
+    def _show_welcome(self) -> None:
+        """Noch kein Ordner in der Bibliothek: erklären, wie es losgeht."""
+        self._view = ("all",)
+        self._leave_viewer()
+        self.model.set_items([])
+        self.info_panel.show_paths([])
+        self.pages.setCurrentWidget(self.welcome)
+        self._count.setText(tr("Noch kein Ordner in der Bibliothek"))
+
+    def _refresh_all(self) -> None:
+        """„Alle Medien“ nachführen, wenn der Abgleich etwas gefunden hat. Auswahl, Sortierung und Stelle bleiben."""
+        if self._view != ("all",) or not self.catalog.roots():
+            return
+        paths = self.catalog.library_paths()
+        if paths == [i.path for i in self.model.items]:
+            self._update_empty_text()
+            return
+        self.reload()
+        self._scroll_after = self.grid.verticalScrollBar().value()
+
+    def _show_map(self, folder: str, focus: tuple[str, float, float] | None = None) -> None:
+        """Weltkarte zeigen. Der Ausschnitt bleibt, solange derselbe Ordner gewählt ist."""
+        page = self.pages.currentWidget()
+        if page is not self.map and self._view[:1] not in (("map",), ("spot",)):
+            self._before_map = (self._view, self._browser if page is self.viewer else page)
+        self._leave_viewer()
+        self._view = ("map", folder)
+        roots = [(os.path.basename(root) or root, root) for root in self.catalog.roots()]
+        if folder and folder not in dict((r, n) for n, r in roots):
+            roots.append((os.path.basename(folder), folder))
+        self.map.set_folders(roots, folder)
+        located = self.catalog.located(folder)
+        if focus and all(path != focus[0] for path, *_ in located):
+            located.append(focus)  # Datei außerhalb der Bibliothek
+        self.pages.setCurrentWidget(self.map)
+        self.map.map.set_points(located, fit=folder != self._map_folder, focus=focus[0] if focus else "")
+        self._map_folder = folder
+        self._count.setText(tr("Auf eine Gruppe klicken oder hineinzoomen, um sie auseinanderzuziehen"))
+        self.map.setFocus()
+
+    def _close_map(self) -> None:
+        self._view, page = self._before_map
+        self.pages.setCurrentWidget(page)
+        if page is self._browser:
+            self._selection_changed()
+            self.grid.setFocus()
+            if self._view[:1] == ("map",) or not self.model.rowCount():
+                self.reload()
+
+    def _show_tags(self) -> None:
+        if self._view == ("suggestions",):
+            found = [(keywords.label(key), count, cover) for key, count, cover in self.catalog.suggestion_counts()]
+            self.tags_page.set_tags(found)
+            self.pages.setCurrentWidget(self.tags_page)
+            text = tr("Keine offenen Vorschläge.")
+            if not assets.available(self.model_dir, "tags"):
+                text = (tr("Für Vorschläge fehlt noch das Modell. Du lädst es im Menü Datei unter "
+                        "„KI-Modelle und Ortsdaten …“."))
+            elif self._indexing:
+                text = tr("Noch keine Vorschläge, die Bibliothek wird gerade ausgewertet.")
+            self._count.setText(tr("{n:n} Vorschläge", n=len(found)) if found else text)
+            return
+        tags = self.catalog.tag_counts()
+        self.tags_page.set_tags(tags)
+        self.pages.setCurrentWidget(self.tags_page)
+        self._count.setText(tr("{n:n} Schlagwörter", n=len(tags)) if tags else
+                            tr("Noch keine Schlagwörter. Fotos auswählen und im Info-Bereich rechts eintragen."))
+
+    def _show_persons(self) -> None:
+        """Personen, unbekannte Gesichter oder ignorierte Fremde, je nach Ansicht."""
+        kind = self._view[0]
+        view = self.persons_view
+        self._load_library_tree()
+        view.title.setText({"persons": tr("Personen"), "strangers": tr("Unbekannte Gesichter"),
+                            "ignored": tr("Ignorierte Gesichter")}[kind])
+        for button in (view.selection, view.everything, view.ignored):
+            button.setVisible(kind != "persons")
+        view.everything.setVisible(kind == "strangers")
+        ignored = self.catalog.ignored_count()
+        view.ignored.setText(tr("Ignorierte ({ignored:n})",
+                                ignored=ignored) if kind == "strangers" else tr("Zu den Unbekannten"))
+        view.ignored.setEnabled(kind != "strangers" or ignored > 0)
+        self._shown_faces: list[Person] = []
+        if self.pages.currentWidget() is not view or self._persons_kind != kind:
+            self.persons_page.set_persons([])
+        self._persons_kind = kind
+        self.info_panel.show_paths([])
+        self.persons_page.set_choosing(kind != "persons")
+        self.pages.setCurrentWidget(view)
+        if kind == "persons":
+            self._persons_ready(self.catalog.persons())
+            return
+        view.info.setText(tr("Gesichter werden verglichen …"))
+        self._persons_selected()
+        self._persons_request += 1
+        request = self._persons_request
+
+        def done(persons) -> None:
+            if request == self._persons_request and self._view == (kind,):
+                self._persons_ready(persons)
+
+        self.tasks.run(self.catalog.loose_faces if kind == "strangers" else
+                       lambda: self.catalog.persons(IGNORED), done)
+
+    def _persons_ready(self, persons: list[Person]) -> None:
+        kind, number = self._view[0], len(persons)
+        self._shown_faces = persons
+        self.persons_page.set_persons(persons if kind == "persons" else persons[:_MOST_FACES])
+        self._persons_selected()
+        if kind == "strangers":
+            text = (tr("Stift zum Benennen. Fremde anklicken und ignorieren.") if number
+                    else tr("Alle Gesichter sind benannt oder ignoriert."))
+        elif kind == "ignored":
+            text = tr("Bleiben ausgeblendet, auch auf neuen Fotos.") if number else tr("Niemand wird ignoriert.")
+        elif number:
+            text = tr("Stift zum Benennen, Rechtsklick zum Zusammenlegen und Ausblenden.")
+        elif assets.available(self.model_dir, "faces"):
+            text = tr("Noch niemand gefunden. Von allein erscheint eine Person ab drei ähnlichen Gesichtern.")
+        else:
+            text = tr("Für die Personenerkennung fehlen noch die KI-Modelle.")
+        if kind != "persons" and number > _MOST_FACES:
+            text = tr("Die ersten {most_faces} von {number:n}. ", most_faces=_MOST_FACES, number=number) + text
+        self.persons_view.info.setText(text)
+        self.persons_view.info.setToolTip(text)
+        self.persons_view.everything.setEnabled(bool(number))
+        self._count.setText({"persons": tr("{n:n} Personen", n=number),
+                             "strangers": tr("{number:n} Unbekannte", number=number),
+                             "ignored": tr("{number:n} Ignorierte", number=number)}[kind])
+        if kind == "persons" and not number and not assets.available(self.model_dir, "faces"):
+            self._offer_download(tr("Für die Personenerkennung fehlen noch die KI-Modelle."))
+
+    def _persons_selected(self) -> None:
+        number = len(self.persons_page.selectedItems())
+        button = self.persons_view.selection
+        if self._view == ("strangers",):
+            button.setText(tr("{n} ignorieren", n=number) if number else tr("Auswahl ignorieren"))
+        else:
+            button.setText(tr("{n} zurückholen", n=number) if number else tr("Auswahl zurückholen"))
+        button.setEnabled(bool(number))
+
+    def _ignore_selected(self) -> None:
+        selected = self.persons_page.selected()
+        if self._view == ("strangers",):
+            self._ignore(selected)
+        elif self._view == ("ignored",):
+            self.catalog.unignore([p.id for p in selected])
+            self._show_persons()
+
+    def _ignore(self, persons: list[Person]) -> None:
+        def done(number: int) -> None:
+            self.statusBar().showMessage(tr("{n:n} Personen werden ignoriert", n=number), 8000)
+            if self.pages.currentWidget() is self.persons_view:
+                self._show_persons()
+            elif self.pages.currentWidget() is self.viewer:
+                self._load_library_tree()
+                self.reload()
+                self._people_changed()
+                self._match_faces()  # ähnliche freie Gesichter gleich mit ignorieren
+
+        if persons:
+            self.tasks.run(lambda: self.catalog.ignore(persons), done)
+
+    def _ignore_all(self) -> None:
+        persons = self._shown_faces
+        if persons and QMessageBox.question(
+                self, tr("Alle ignorieren"),
+                tr("Alle {n:n} Unbekannten ignorieren? Sie tauchen dann nicht mehr auf, auch nicht auf "
+                   "neuen Fotos. Unter „Ignorierte“ kannst du sie zurückholen.\n\nBenenne vorher, wen du "
+                   "kennst.",
+                   n=len(persons))) == QMessageBox.StandardButton.Yes:
+            self._ignore(persons)
+
+    def _persons_menu(self, position) -> None:
+        selected, kind = self.persons_page.selected(), self._view[0]
+        menu = QMenu(self)
+        if len(selected) == 1:
+            menu.addAction(tr("Benennen …"), lambda: self._rename_person(selected[0]))
+        if len(selected) > 1 and kind != "ignored":
+            menu.addAction(tr("{n} Personen zusammenlegen", n=len(selected)), lambda: self._merge(selected))
+        if selected and kind == "persons":
+            menu.addAction(tr("Ausblenden"), lambda: self._hide_persons(selected))
+        elif selected:
+            menu.addAction(tr("Ignorieren") if kind == "strangers" else tr("Zurückholen"), self._ignore_selected)
+        if kind == "persons":
+            menu.addAction(tr("Ausgeblendete wieder zeigen"), self._unhide_persons)
+        if not menu.isEmpty():
+            menu.exec(self.persons_page.viewport().mapToGlobal(position))
+
+    def _ask_name(self, current: str = "", skip: int = 0) -> str | None:
+        names = sorted({p.name for p in self.catalog.persons() if p.name and p.id != skip}, key=str.casefold)
+        name, ok = QInputDialog.getItem(
+            self, tr("Person benennen"), tr("Name (ein vorhandener Name gehört zur selben Person):"),
+            [current, *names], 0, True)
+        return name.strip() if ok else None
+
+    def _rename_person(self, person) -> None:
+        name = self._ask_name(person.name, person.id)
+        if name is None or not person.id and not name:
+            return
+        if not (number := self._person_id(person)):
+            self.reload()  # inzwischen anderweitig zugeordnet
+            return
+        self.catalog.rename_person(number, name)
+        page = self.pages.currentWidget()
+        if page is self._browser and self._view[:1] in (("person",), ("faces",)):
+            # Beim Zusammenlegen bleibt die Person, die den Namen schon hatte
+            same = next((p.id for p in self.catalog.persons() if name and p.name == name), number)
+            self.show_library(("person", same))
+        elif page is self.persons_view:
+            self._show_persons()
+        elif page is self.viewer:
+            self.reload()  # beim Schließen
+        self._load_library_tree()
+        self._people_changed()
+        if not person.id:
+            self._match_faces()
+
+    def _match_faces(self) -> None:
+        """Nach dem Benennen eines Gesichts ähnliche noch freie gleich mit zuordnen."""
+        def done(number: int) -> None:
+            if not number:
+                return
+            if self.pages.currentWidget() is self.persons_view:
+                self._show_persons()
+            elif self._view[:1] == ("person",):
+                self.reload()
+            self._load_library_tree()
+            self._people_changed()
+            self.statusBar().showMessage(tr("{n} weitere Gesichter zugeordnet", n=number), 8000)
+
+        self.tasks.run(self.catalog.assign_persons, done)
+
+    def _add_person(self, path: str) -> None:
+        if name := self._ask_name():
+            if self._guarded(lambda: self.catalog.add_person_to(path, name), tr("Person hinzufügen")):
+                self._people_changed()
+
+    def _people_changed(self) -> None:
+        """Info-Bereich und Rahmen im Betrachter auffrischen."""
+        self.info_panel.show_paths(self.targets())
+        self._show_faces()
+
+    def _show_faces(self) -> None:
+        if self.pages.currentWidget() is self.viewer and self.viewer.path:
+            self.viewer.set_faces(self.catalog.faces_in(self.viewer.path))
+
+    def _face_menu(self, person: Person) -> QMenu:
+        """Menü eines Rahmens im Betrachter."""
+        menu = QMenu(self)
+        menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        if person.name:
+            menu.addAction(tr("Fotos von {name} zeigen", name=person.name),
+                           lambda: self.show_library(("person", person.id)))
+            menu.addAction(tr("Das ist nicht {name}", name=person.name), lambda: self._not_this_person(person))
+        else:
+            menu.addAction(tr("Benennen …"), lambda: self._rename_person(person))
+            menu.addAction(tr("Ignorieren"), lambda: self._ignore([person]))
+        return menu
+
+    def _not_this_person(self, person: Person) -> None:
+        self.catalog.reject_faces(person.id, [person.face_path])
+        self._load_library_tree()
+        self.reload()
+        self._people_changed()
+
+    def _rename_shown_person(self) -> None:
+        if self._view[:1] == ("faces",):
+            self._rename_person(Person(0, "", 0, "", (0, 0, 0, 0), self._view[1]))
+            return
+        person = next((p for p in self.catalog.persons() + self.catalog.persons(IGNORED)
+                       if ("person", p.id) == self._view), None)
+        if person:
+            self._rename_person(person)
+
+    def _person_id(self, person) -> int:
+        """Nummer der Person; aus unbekannten Gesichtern entsteht dabei eine."""
+        return person.id or self.catalog.create_person(person.faces)
+
+    def _merge(self, persons) -> None:
+        persons = sorted(persons, key=lambda p: (not p.name, not p.id))  # benannte zuerst
+        numbers = [n for n in map(self._person_id, persons) if n]
+        if numbers:
+            self.catalog.merge_persons(numbers[0], numbers[1:])
+        self._show_persons()
+
+    def _hide_persons(self, persons) -> None:
+        for person in persons:
+            self.catalog.hide_person(self._person_id(person))
+        self._show_persons()
+
+    def _unhide_persons(self) -> None:
+        self.catalog.show_all_persons()
+        self._show_persons()
+
+    def _show_identical(self) -> None:
+        """Bitgleiche Dateien suchen. Schon gelesene Dateien werden nicht erneut gelesen."""
+        view, title = ("identical",), tr("Bitgleiche Dateien")
+        if self._view != view:
+            self._identical = []
+            self._show_paths([], title, view)
+            self._request += 1  # das leere Raster nicht als Ergebnis melden
+            self.model.set_items([])
+        self.grid.empty_text = tr("Dateien werden verglichen …")
+        self._count.setText(self.grid.empty_text)
+        stop = self._compare_stop = threading.Event()
+        request = self._request
+
+        def done(result):
+            if result is None or request != self._request:
+                return
+            self._identical = result.groups
+            numbers = {path: n for n, group in enumerate(result.groups, 1) for path in group}
+            self._show_paths(list(numbers), tr("Bitgleiche Dateien: {n} Gruppen", n=len(result.groups)), view, numbers)
+            if result.unreadable:
+                self.statusBar().showMessage(
+                    tr("{n} Dateien konnten nicht gelesen werden", n=result.unreadable), 10000)
+
+        def failed(error):
+            if request == self._request:
+                self.grid.empty_text = tr("Der Vergleich ist fehlgeschlagen.")
+                self.grid.viewport().update()
+                self._count.setText(tr("Vergleich fehlgeschlagen: {error}", error=error))
+
+        self.tasks.run(lambda: duplicates.find_identical(
+            self.catalog, lambda n, total: self._compare_progress.emit(stop, n, total),
+            stop.is_set), done, failed)
+
+    def _show_compare_progress(self, search, number: int, total: int) -> None:
+        if search is self._compare_stop and not search.is_set():
+            self._count.setText(tr("Dateien werden verglichen: {number} von {total}", number=number, total=total))
+
+    def _select_copies(self) -> None:
+        shown = set(self.model.paths())
+        groups = [g for g in ([p for p in group if p in shown] for group in self._identical)
+                  if len(g) > 1]
+        copies, kept = duplicates.removable(self.catalog, groups)
+        count = self.grid.select_paths(copies)
+        self.grid.setFocus()
+        text = tr("{count} Kopien markiert", count=count)
+        if kept:
+            text += (tr(". {kept} weitere nicht, weil sie eigene Bewertungen, Farben, Schlagwörter oder Alben haben",
+                        kept=kept))
+        self.statusBar().showMessage(text, 10000)
+
+    def _show_duplicates(self, view: tuple) -> None:
+        self._compare_stop.set()
+        self._count.setText(tr("Suche fast gleiche Bilder …"))
+        stop = self._compare_stop = threading.Event()
+        request = self._request
+
+        def work():
+            return duplicates.find_similar(
+                self.catalog, lambda n, total: self._compare_progress.emit(stop, n, total), stop.is_set)
+
+        def failed(error):
+            if request == self._request:
+                self._count.setText(tr("Vergleich fehlgeschlagen: {error}", error=error))
+
+        def done(groups):
+            if groups is None or request != self._request:
+                return
+            if groups and view == ("duplicates",):
+                self._view = view
+                self._leave_viewer()
+                self.info_panel.show_paths([])
+                self.review.set_groups(groups)
+                self.pages.setCurrentWidget(self.review)
+                self.review.setFocus()
+                self._count.setText(tr("{n} Gruppen fast gleicher Bilder", n=len(groups)))
+                return
+            numbers = {path: n for n, group in enumerate(groups, 1) for path in group}
+            self._show_paths(list(numbers), tr("Fast gleiche Bilder: {n} Gruppen", n=len(groups)), view, numbers)
+
+        self.tasks.run(work, done, failed)
+
+    def _discard_similar(self, losers: list[str], winners: list[str]) -> None:
+        done = self._move_to_trash(losers)
+        if not done:
+            return
+        self._guarded(lambda: self.catalog.inherit_notes(winners[0], done), tr("Angaben übernehmen"))
+        if len(done) == len(losers):
+            if len(winners) > 1:
+                self.catalog.keep_all(winners)
+            self.review.remove_files(done)
+        else:
+            self.show_library(("duplicates",))
+        self._count.setText(tr("{moved} in den Papierkorb gelegt, noch {n} Gruppen", moved=len(done),
+                               n=len(self.review.groups)))
+
+    def _keep_similar(self, paths: list[str]) -> None:
+        self._guarded(lambda: self.catalog.keep_all(paths), tr("Alle behalten"))
+
+    def _clip_model(self) -> ml.ClipModel | None:
+        if self._clip is None and assets.available(self.model_dir, "clip"):
+            self._clip = ml.ClipModel(self.model_dir)
+        return self._clip
+
+    def _search_content(self) -> None:
+        if text := self._search.text().strip():
+            self._remember_view()
+            self._run_search(text)
+
+    def _remember_view(self) -> None:
+        if self._view[:1] not in (("search",), ("similar",)):
+            self._before_search = self._view
+            self._sort_before_search = self._sort.currentText(), self._descending.isChecked()
+
+    def _search_cleared(self) -> None:
+        self._search_run += 1  # auch eine Suche beenden, die noch läuft
+        if self._view[:1] == ("search",):
+            self._end_search()
+        elif self.pages.currentWidget() is self._browser:
+            self._update_count()
+
+    def _end_search(self) -> None:
+        """Zurück zu dem, was vor der Suche zu sehen war."""
+        if self._before_search:
+            self.show_library(self._before_search)
+        else:
+            self.open_folder(self._folder)
+        order, descending = self._sort_before_search
+        self._sort.setCurrentText(order)
+        self._descending.setChecked(descending)
+
+    def _run_search(self, text: str) -> None:
+        clip = self._clip_model()
+        if clip is None:
+            self._offer_download(tr("Für die Suche nach Bildinhalten fehlen noch die KI-Modelle."))
+            return
+        self._count.setText(tr("Suche läuft …"))
+        self._search_run += 1
+        start = self._search_run, self._view, self._folder, self.pages.currentWidget()
+
+        def current() -> bool:  # inzwischen nichts anderes geöffnet und das Feld nicht geleert
+            return start == (self._search_run, self._view, self._folder, self.pages.currentWidget())
+
+        def done(paths):
+            if current():
+                self._show_paths(paths, tr("Suche: {text}", text=text), ("search", text))
+
+        def failed(error):
+            if current():
+                self._update_count()
+                QMessageBox.warning(self, tr("Suche"), str(error))
+        self.tasks.run(lambda: self.catalog.search_vector(clip.embed_text(text)), done, failed)
+
+    def find_similar(self) -> None:
+        if paths := self.targets():
+            self._remember_view()
+            self._show_similar(paths[0])
+
+    def _show_similar(self, path: str) -> None:
+        vector = self.catalog.clip_vector(path)
+        if vector is None:
+            if not assets.available(self.model_dir, "clip"):
+                self._offer_download(tr("Für die Ähnlichkeitssuche fehlen noch die KI-Modelle."))
+            else:
+                QMessageBox.information(self, tr("Ähnliche Bilder"),
+                                        tr("Dieses Bild ist noch nicht in der Bibliothek erfasst."))
+            return
+        self._show_paths(self.catalog.search_vector(vector, 60),
+                         tr("Ähnlich wie {name}", name=os.path.basename(path)), ("similar", path))
+
+    def _offer_download(self, text: str) -> None:
+        if QMessageBox.question(self, tr("Zusatzdaten"), tr("{text} Auswahl öffnen?", text=text)) == \
+                QMessageBox.StandardButton.Yes:
+            self.manage_downloads()
+
+    def manage_downloads(self) -> None:
+        dialog = DownloadDialog(self.model_dir, self.tasks, self)
+        dialog.exec()
+        if dialog.changed:
+            self.start_index()
+
+    def edit_library(self) -> None:
+        before = self.catalog.roots()
+        LibraryDialog(self.catalog, self).exec()
+        if self.catalog.roots() != before:
+            self._roots_changed()
+
+    def back_up(self) -> None:
+        BackupDialog(self.catalog, self.settings, self.tasks, self).exec()
+
+    def restore(self) -> None:
+        start = self.settings.value("backup_folder", "")
+        path, _ = QFileDialog.getOpenFileName(self, tr("Katalog zurückspielen"), start if os.path.isdir(start) else
+                                              str(Path.home() / "Documents"),
+                                              tr("Sicherung von DIP Workbench ({pattern})", pattern=backup.PATTERN))
+        if path:
+            self.restore_from(path)
+
+    def restore_from(self, path: str) -> None:
+        # Während des Ersetzens darf niemand sonst in den Katalog schreiben.
+        self._restoring = True
+        self._index_stop.set()
+        self._compare_stop.set()
+        dialog = RestoreDialog(path, self.catalog, self.settings, self.tasks, self._index_tasks, self)
+        dialog.exec()
+        self._restoring = False
+        if dialog.restored:
+            self._catalog_replaced()
+        self.start_index()
+
+    def _catalog_replaced(self) -> None:
+        """Alles neu zeigen: Nummern von Personen und Alben gelten nicht mehr, Einstellungen sind andere."""
+        appearance = self.settings.value("appearance", "system")
+        theme.install(appearance)
+        for action in self._modes.actions():
+            action.setChecked(action.data() == appearance)
+        self._size.setValue(int(self.settings.value("thumb_size", 180)))
+        self.viewer.set_volume(int(self.settings.value("volume", 100)),
+                               self.settings.value("muted", False, type=bool))
+        self.viewer.show_faces(self.settings.value("faces", True, type=bool))
+        self._identical = []
+        self._leave_viewer()
+        self._load_library_tree()
+        self._show_side(1)
+        self.show_library(("all",))
+        self.statusBar().showMessage(tr("Katalog zurückgespielt"), 10000)
+
+    def start_index(self) -> None:
+        if self._restoring:
+            return
+        if self._indexing:
+            self._index_again = True
+            self._index_stop.set()
+            return
+        if not self.catalog.roots():
+            return
+        self._indexing = True
+        self._index_stop.clear()
+        self._progress.setMaximum(0)
+        self._progress.show()
+        self._stop_button.show()
+        clip = self._clip_model()
+        self._index_tasks.run(
+            lambda: indexer.run(self.catalog, self.model_dir, self._index_progress.emit,
+                                self._index_stop.is_set, clip),
+            lambda complete: self._index_finished(complete=complete), self._index_finished)
+
+    def _show_index_progress(self, number: int, total: int, path: str) -> None:
+        self._progress.setMaximum(total)
+        self._progress.setValue(number)
+        self._progress.setFormat(tr("Bibliothek: {number} von {total}", number=number, total=total))
+        # Neues schon während des Erfassens zeigen, aber nicht unter der Hand wegziehen
+        shown = len(self.model.items)
+        if (self._view == ("all",) and total > shown and self.pages.currentWidget() is self._browser
+                and time.monotonic() - self._last_refresh > (3 if shown else 0.5)
+                and not self.grid.verticalScrollBar().value() and not self.grid.selected_paths()):
+            self._last_refresh = time.monotonic()
+            self._refresh_all()
+
+    def _index_finished(self, error: Exception | None = None, complete: bool = False) -> None:
+        self._indexing = False
+        self._progress.hide()
+        self._stop_button.hide()
+        if error:
+            self.statusBar().showMessage(tr("Abgleich abgebrochen: {error}", error=error), 10000)
+        self._load_library_tree()
+        self.model.refresh_info([i.path for i in self.model.items])
+        self._refresh_all()
+        self.info_panel.refresh_details()
+        self._show_faces()
+        if self.pages.currentWidget() is self.persons_view:
+            self._show_persons()
+        if self.pages.currentWidget() is self.tags_page:
+            self._show_tags()
+        if self.pages.currentWidget() is self.map:
+            self.map.map.set_points(self.catalog.located(self._map_folder or ""), fit=False)
+        if self._index_again:
+            self._index_again = False
+            self.start_index()
+        elif self._clean_after_index:
+            self._clean_after_index = False
+            if complete:
+                self._confirm_clean_up()
+            else:
+                self.statusBar().showMessage(tr("Nicht bereinigt: Der Abgleich lief nicht ganz durch."), 10000)
+
+    def clean_up(self) -> None:
+        """Erst abgleichen, damit verschobene Dateien nicht als gelöscht gelten."""
+        if self.catalog.roots():
+            self._clean_after_index = True
+            if not self._indexing:
+                self.start_index()
+        else:
+            self._confirm_clean_up()
+
+    def _confirm_clean_up(self) -> None:
+        self.tasks.run(lambda: cleanup.mark(self.catalog), self._ask_clean_up,
+                       lambda error: QMessageBox.warning(self, tr("Bereinigen"), str(error)))
+
+    def _ask_clean_up(self, result: cleanup.Result) -> None:
+        self._load_library_tree()
+        skipped = ""
+        if result.unreachable:
+            skipped = (tr("\n\nNicht geprüft, weil nicht verbunden, nicht lesbar oder leer:\n")
+                       + "\n".join(result.unreachable[:10]))
+            if len(result.unreachable) > 10:
+                skipped += tr("\nund {n} weitere", n=len(result.unreachable) - 10)
+        number = len(result.missing)
+        if not number:
+            QMessageBox.information(self, tr("Bereinigen"), tr("Es gibt keine Einträge gelöschter Dateien.") + skipped)
+            return
+        noted = sum(map(bool, self.catalog.notes(result.missing).values()))
+        box = QMessageBox(QMessageBox.Icon.Question, tr("Bereinigen"),
+                          tr("{n:n} Dateien gibt es nicht mehr.", n=number), parent=self)
+        details = tr("Ihre Einträge werden endgültig aus der Datenbank gelöscht, samt Gesichtern.")
+        if noted:
+            details += (tr("\n\n{noted:n} davon mit Bewertung, Farbe, Schlagwörtern oder Alben. Diese Angaben "
+                           "gehen verloren.",
+                           noted=noted))
+        details += (tr("\n\nOhne Bereinigung bleiben sie ausgeblendet und werden {grace_days} Tage nach dem "
+                       "Verschwinden gelöscht.",
+                       grace_days=cleanup.GRACE_DAYS))
+        box.setInformativeText(details + skipped)
+        remove = box.addButton(tr("Einträge löschen"), QMessageBox.ButtonRole.DestructiveRole)
+        box.setDefaultButton(box.addButton(tr("Abbrechen"), QMessageBox.ButtonRole.RejectRole))
+        box.exec()
+        if box.clickedButton() is remove:
+            removed = self.catalog.forget(result.missing)
+            self._load_library_tree()
+            self.statusBar().showMessage(tr("{n:n} Einträge gelöscht", n=removed), 10000)
+
+    def _library_menu(self, position) -> None:
+        item = self._library.itemAt(position)
+        view = tuple(item.data(0, Qt.ItemDataRole.UserRole)) if item else ()
+        menu = QMenu(self)
+        menu.addAction(tr("Neues Album …"), lambda: self._new_album([]))
+        if view and view[0] == "album":
+            menu.addAction(tr("Album exportieren …"), lambda: self.export_albums(view[1]))
+            menu.addAction(tr("Album drucken …"), lambda: self._print_album(view[1]))
+            menu.addAction(tr("Album löschen (Bilder bleiben)"), lambda: self._delete_album(view[1]))
+        if view and view[0] in ("folders", "drive", "folder"):
+            menu.addAction(tr("Bibliotheksordner verwalten …"), self.edit_library)
+        if view and view[0] == "folder":
+            menu.addAction(tr("Auf der Karte zeigen"), lambda: self.show_library(("map", view[1])))
+            menu.addAction(tr("Im Finder zeigen") if sys.platform == "darwin" else
+                           _REVEAL, lambda: self._reveal(view[1]))
+        if view and view[0] in ("copies", "duplicates") and self.catalog.kept_pairs():
+            menu.addAction(tr("Behaltene Gruppen wieder vorschlagen"), lambda: (
+                self.catalog.forget_kept_pairs(), self.show_library(("duplicates",))))
+        menu.exec(self._library.viewport().mapToGlobal(position))
+
+    def _new_album(self, paths: list[str]) -> None:
+        name, ok = QInputDialog.getText(self, tr("Neues Album"), tr("Name:"))
+        if ok and name.strip():
+            self._add_to_album(self.catalog.create_album(name.strip()), paths)
+
+    def _add_to_album(self, album_id: int, paths: list[str]) -> None:
+        self.catalog.add_to_album(album_id, paths)
+        self._albums_changed(paths)
+
+    def _delete_album(self, album_id: int) -> None:
+        paths = self.catalog.album_paths(album_id)
+        self.catalog.delete_album(album_id)
+        self._albums_changed(paths)
+        if self._view[:2] == ("album", album_id):
+            self.show_library(self._view)
+
+    def _albums_changed(self, paths: list[str]) -> None:
+        self._load_library_tree()
+        self.model.refresh_info(paths)
+        self._update_empty_text()
+        self._update_count()
+
+    # --- Betrachter --------------------------------------------------------
+
+    def open_viewer(self, path: str) -> None:
+        self.pages.setCurrentWidget(self.viewer)
+        paths = self.grid.visible_paths()
+        self.viewer.open(paths if path in paths else [path], path)
+        self.viewer.setFocus()
+
+    def open_compare(self) -> None:
+        paths = [p for p in self.grid.selected_paths() if self._is_image(p)]
+        if self.pages.currentWidget() is not self._browser:
+            return
+        if not 2 <= len(paths) <= 4:
+            self.statusBar().showMessage(tr("Zum Vergleichen 2 bis 4 Bilder auswählen"), 5000)
+            return
+        self.pages.setCurrentWidget(self.compare)
+        self.compare.open(paths)
+        self.compare.setFocus()
+
+    @staticmethod
+    def _is_image(path: str) -> bool:
+        return formats.kind(path) != "video"
+
+    def _leave_viewer(self) -> None:
+        if self.pages.currentWidget() in (self.viewer, self.compare):
+            self.viewer.stop()
+            if self.isFullScreen():
+                self.toggle_fullscreen()
+
+    def close_viewer(self) -> None:
+        if self.pages.currentWidget() is self.viewer and self.viewer.path:
+            self._select_after = [self.viewer.path]
+        self._leave_viewer()
+        self.pages.setCurrentWidget(self._browser)
+        self.grid.clearSelection() if self._select_after else None
+        self._restore_selection()
+        self._selection_changed()
+        self.grid.setFocus()
+        if self._stale:
+            self._stale = False
+            self.reload()
+
+    def _toggle_slideshow(self) -> None:
+        if self.pages.currentWidget() is self._browser:
+            paths = self.grid.selected_paths() or self.grid.visible_paths()
+            if not paths:
+                return
+            self.open_viewer(paths[0])
+        if self.pages.currentWidget() is self.viewer:
+            self.viewer.toggle_slideshow()
+
+    def toggle_fullscreen(self) -> None:
+        if self._docks_before_fullscreen is None:
+            if self.pages.currentWidget() is self._browser:
+                paths = self.grid.selected_paths()
+                if not paths:
+                    return
+                self.open_viewer(paths[0])
+            self._docks_before_fullscreen = [d for d in self._docks if d.isVisible()]
+            for dock in self._docks:
+                dock.hide()
+            self.statusBar().hide()
+            self.menuBar().hide()
+            self.viewer.set_chrome_visible(False)
+            self.showFullScreen()
+        else:
+            for dock in self._docks_before_fullscreen:
+                dock.show()
+            self._docks_before_fullscreen = None
+            self.statusBar().show()
+            self.menuBar().show()
+            self.viewer.set_chrome_visible(True)
+            self.showNormal()
+
+    # --- Aktionen auf Dateien ----------------------------------------------
+
+    def targets(self) -> list[str]:
+        """Dateien, auf die eine Aktion wirkt."""
+        page = self.pages.currentWidget()
+        if page is self.viewer:
+            return [self.viewer.path] if self.viewer.path else []
+        return self.grid.selected_paths() if page is self._browser else []
+
+    def _changed(self, paths: list[str]) -> None:
+        self.model.refresh_info(paths)
+        self.info_panel.show_paths(self.targets())
+
+    def _guarded(self, action, title: str) -> bool:
+        try:
+            action()
+            return True
+        except OSError as error:
+            QMessageBox.warning(self, title, str(error))
+            return False
+
+    def set_rating(self, rating: int) -> None:
+        if paths := self.targets():
+            self._guarded(lambda: self.catalog.set_rating(paths, rating), tr("Bewertung"))
+            self._changed(paths)
+
+    def set_label(self, label: int) -> None:
+        if paths := self.targets():
+            self._guarded(lambda: self.catalog.set_label(paths, label), tr("Farbe"))
+            self._changed(paths)
+
+    def _add_tags(self, tags: list[str]) -> None:
+        if paths := self.targets():
+            self._guarded(lambda: self.catalog.add_tags(paths, tags), tr("Schlagwörter"))
+            self._changed(paths)
+
+    def _remove_tag(self, tag: str) -> None:
+        if paths := self.targets():
+            self.catalog.remove_tag(paths, tag)
+            self._changed(paths)
+            if self._view[:1] == ("tag",) and self._view[1].casefold() == tag.casefold():
+                self.reload()  # die Fotos gehören nicht mehr in diese Ansicht
+
+    def _settle_suggestion(self, key: str, accept: bool, paths: list[str] | None = None) -> None:
+        """Einen Vorschlag übernehmen oder verwerfen, ohne Angabe für die ausgewählten Dateien."""
+        if not (paths := paths or self.targets()):
+            return
+        settle = self.catalog.accept_suggestion if accept else self.catalog.reject_suggestion
+        number = settle(paths, key)
+        self._changed(paths)
+        self._load_library_tree()
+        name = keywords.label(key)
+        self.statusBar().showMessage(tr("„{name}“ bei {n:n} Dateien übernommen", name=name, n=number) if accept else
+                                     tr("„{name}“ bei {n:n} Dateien verworfen", name=name, n=number), 5000)
+        if self._view == ("suggestion", key):
+            self.reload()  # die erledigten Dateien gehören nicht mehr in diese Ansicht
+
+    def _settle_shown(self, accept: bool) -> None:
+        """Knöpfe über dem Raster: für die Auswahl, sonst für alle angezeigten Dateien."""
+        key = self._view[1]
+        paths = self.grid.selected_paths()
+        if not paths:
+            paths = [self.proxy.index(row, 0).data(ITEM_ROLE).path for row in range(self.proxy.rowCount())]
+            text = tr("„{name}“ bei allen {n:n} angezeigten Dateien übernehmen?", name=keywords.label(key),
+                      n=len(paths)) if accept else \
+                tr("„{name}“ bei allen {n:n} angezeigten Dateien verwerfen?", name=keywords.label(key), n=len(paths))
+            if len(paths) > 1 and QMessageBox.question(self, tr("Vorschlag"), text) != QMessageBox.StandardButton.Yes:
+                return
+        if paths:
+            self._settle_suggestion(key, accept, paths)
+
+    def export(self) -> None:
+        """Für die Auswahl, in einem Album ohne Auswahl für das ganze Album."""
+        if paths := self.targets():
+            ExportDialog(self.tasks, self.settings, self, paths).exec()
+        elif self._view[:1] == ("album",) and self.pages.currentWidget() is self._browser:
+            self.export_albums(self._view[1])
+
+    def export_albums(self, album_id: int | None = None) -> None:
+        """Fenster mit allen Alben, angehakt ist das übergebene oder das gerade geöffnete."""
+        if not self.catalog.albums():
+            QMessageBox.information(self, tr("Alben exportieren"), tr("Es gibt noch kein Album."))
+            return
+        if album_id is None and self._view[:1] == ("album",):
+            album_id = self._view[1]
+        ExportDialog(self.tasks, self.settings, self, catalog=self.catalog,
+                     chosen=(album_id,) if album_id else ()).exec()
+
+    def print_files(self) -> None:
+        """Für die Auswahl, in einem Album ohne Auswahl für das ganze Album."""
+        if paths := self.targets():
+            self._open_print(paths)
+        elif self._view[:1] == ("album",) and self.pages.currentWidget() is self._browser:
+            self._print_album(self._view[1])
+
+    def _print_album(self, album_id: int) -> None:
+        name = next(name for number, name, _ in self.catalog.albums() if number == album_id)
+        if paths := self.catalog.album_paths(album_id):
+            self._open_print(paths, name)
+        else:
+            QMessageBox.information(self, tr("Drucken"), tr("Das Album ist leer."))
+
+    def _open_print(self, paths: list[str], name: str = "") -> None:
+        dialog = PrintDialog(paths, self.tasks, self.settings, self, name)
+        dialog.exec()
+        if dialog.report:
+            self.statusBar().showMessage(dialog.report, 10000)
+
+    def rename(self) -> None:
+        if self.pages.currentWidget() is self.persons_view:
+            if len(selected := self.persons_page.selected()) == 1:
+                self._rename_person(selected[0])
+            return
+        paths = self.targets()
+        if not paths:
+            return
+        dialog = RenameDialog(paths, self.tasks, self.settings, self)
+        if dialog.exec() != RenameDialog.DialogCode.Accepted:
+            return
+        if self._guarded(lambda: batch.rename(dialog.plan, self.catalog.moved), tr("Umbenennen")):
+            self._after_move(dict(dialog.plan))
+
+    def write_dates(self) -> None:
+        """Für die Auswahl, ohne Auswahl für alle angezeigten Dateien."""
+        paths = self.targets()
+        if not paths and self.pages.currentWidget() is self._browser:
+            paths = self.grid.visible_paths()
+        if not paths:
+            return
+        if self.pages.currentWidget() is self.viewer:
+            self.viewer.stop()  # ein laufendes Video hält die Datei offen
+        dialog = DateDialog(paths, self.catalog, self.tasks, self)
+        dialog.exec()
+        if dialog.written:
+            self._load_library_tree()
+            self.info_panel.refresh_details()
+            self.reload()
+
+    def _after_move(self, plan: dict[str, str]) -> None:
+        if self.pages.currentWidget() is self.viewer:
+            for old, new in plan.items():
+                self.viewer.replace_path(old, new)
+            self.close_viewer()
+        self.reload()
+        self._select_after = list(plan.values())  # wird nach dem Laden gesetzt
+
+    def transfer(self, move: bool) -> None:
+        paths = self.targets()
+        if not paths:
+            return
+        title = tr("Verschieben nach") if move else tr("Kopieren nach")
+        start = self.settings.value("transfer_folder", self._folder or "")
+        folder = QFileDialog.getExistingDirectory(self, title, start)
+        if not folder:
+            return
+        self.settings.setValue("transfer_folder", folder)
+
+        def done(results):
+            self.statusBar().showMessage(
+                tr("{n} Dateien verschoben", n=len(results)) if move else
+                tr("{n} Dateien kopiert", n=len(results)), 5000)
+            if move and self.pages.currentWidget() is self.viewer:
+                self.viewer.remove_current()
+            self.reload()
+
+        def failed(error):
+            QMessageBox.warning(self, title, str(error))
+            self.reload()
+
+        self.tasks.run(lambda: batch.transfer(paths, Path(folder), move, self.catalog.moved),
+                       done, failed)
+
+    def trash(self) -> None:
+        if self.pages.currentWidget() is self.review:
+            self.review.discard()
+            return
+        paths = self.targets()
+        if not paths:
+            return
+        if len(paths) > 1 and QMessageBox.question(
+                self, tr("Papierkorb"), tr("{n} Dateien in den Papierkorb legen?", n=len(paths))) != \
+                QMessageBox.StandardButton.Yes:
+            return
+        if self._move_to_trash(paths) and self.pages.currentWidget() is self.viewer:
+            self.viewer.remove_current()
+        self.reload()
+
+    def _move_to_trash(self, paths: list[str]) -> list[str]:
+        """Liefert die Dateien, die im Papierkorb gelandet sind."""
+        done = []
+        failed = []
+        for path in paths:
+            ok = QFile.moveToTrash(path)
+            # PySide liefert je nach Überladung bool oder (bool, Pfad im Papierkorb)
+            (done if (ok[0] if isinstance(ok, tuple) else ok) else failed).append(path)
+        if done:
+            self._guarded(lambda: self.catalog.set_missing(done), tr("Papierkorb"))
+            self._load_library_tree()
+        if failed:
+            QMessageBox.warning(self, tr("Papierkorb"), tr("Nicht verschoben:\n") + "\n".join(failed[:10]))
+        return done
+
+    def reveal(self) -> None:
+        if paths := self.targets():
+            self._reveal(paths[0])
+
+    def _reveal(self, path: str) -> None:
+        if not os.path.exists(path):
+            QMessageBox.warning(self, tr("Speicherort"), tr("Die Datei ist nicht mehr dort oder das "
+                                "Laufwerk ist nicht verbunden."))
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", "-R", path])
+        elif sys.platform == "win32":
+            subprocess.Popen(f'explorer /select,"{path}"')
+        else:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(os.path.dirname(path)))
+
+    def _open_containing_folder(self, path: str) -> None:
+        """Ordner der Datei in DIP Workbench zeigen, die Datei bleibt ausgewählt."""
+        folder = os.path.dirname(path)
+        if not os.path.isdir(folder):
+            QMessageBox.warning(self, tr("Speicherort"), tr("Der Ordner ist nicht erreichbar."))
+            return
+        self.open_folder(folder)
+        self._select_after = [path]
+
+    def _grid_menu(self, position) -> None:
+        paths = self.grid.selected_paths()
+        if not paths:
+            return
+        menu = QMenu(self)
+        menu.addAction(tr("Öffnen"), lambda: self.open_viewer(paths[0]))
+        menu.addSeparator()
+        menu.addActions(self._file_actions)
+        menu.addAction(self._print_action)
+        menu.addSeparator()
+        albums = menu.addMenu(tr("Zu Album hinzufügen"))
+        for album_id, name, _ in self.catalog.albums():
+            albums.addAction(name, lambda a=album_id: self._add_to_album(a, paths))
+        albums.addAction(tr("Neues Album …"), lambda: self._new_album(paths))
+        if self._view[:1] == ("album",):
+            album_id = self._view[1]
+            menu.addAction(tr("Aus Album entfernen"), lambda: (
+                self.catalog.remove_from_album(album_id, paths), self._load_library_tree(), self.reload()))
+        if self._view[:1] == ("person",):
+            person_id = self._view[1]
+            menu.addAction(tr("Das ist nicht diese Person"), lambda: (
+                self.catalog.reject_faces(person_id, paths), self._load_library_tree(), self.reload()))
+        menu.addAction(tr("Ähnliche Bilder finden"), self.find_similar)
+        menu.addAction(_REVEAL, self.reveal)
+        menu.exec(self.grid.viewport().mapToGlobal(position))
+
+    def closeEvent(self, event) -> None:
+        theme.changed.disconnect(self._retheme)
+        self._volume_watcher.blockSignals(True)
+        self._watcher.blockSignals(True)
+        self._volume_timer.stop()
+        self._refresh_timer.stop()
+        self._index_again = False
+        self._index_stop.set()
+        self._compare_stop.set()
+        self.viewer.stop()
+        if self._docks_before_fullscreen is None:
+            self.settings.setValue("geometry", self.saveGeometry())
+        self.settings.setValue("thumb_size", self._size.value())
+        volume, muted = self.viewer.volume
+        self.settings.setValue("volume", volume)
+        self.settings.setValue("muted", muted)
+        self.thumbs.shutdown()
+        self.loader.shutdown()
+        self.tasks.shutdown()
+        self._index_tasks.shutdown()
+        self.catalog.close()
+        super().closeEvent(event)

@@ -1,0 +1,148 @@
+# DIP Workbench: Testplan
+
+Was die App können muss und wie das geprüft wird. Die Bedienung steht im [Benutzerhandbuch](benutzerhandbuch.md), der Aufbau der Tests im [Entwicklerhandbuch](entwicklerhandbuch.md#tests).
+
+- **Muss:** Geht das nicht, wird die Version nicht installiert.
+- **Soll:** Ein Fehler kommt in die [TODO.md](../TODO.md), die Version darf trotzdem erscheinen.
+- **Automatisch:** Name des Tests in `tests/`. Alle laufen mit `uv run pytest -q`.
+- **Von Hand:** Nummer aus der [Liste unten](#von-hand-prüfen).
+
+Automatische Tests arbeiten mit erzeugten Bildern und Gesichtsdaten. Echte KI-Modelle, echte Kameradateien und das Verhalten auf dem Bildschirm prüfen sie nicht.
+
+## Anforderungen
+
+### Daten schützen
+
+| Die App … | Stufe | Automatisch | Von Hand |
+|---|---|---|---|
+| ändert den Inhalt von Fotos nur beim Schreiben eines fehlenden Datums | Muss | `test_write_jpeg_keeps_everything_else`, `test_write_video`, `test_write_jpeg_without_exif_and_failure` | |
+| sichert den Katalog, auch während geschrieben wird | Muss | `test_backup_round_trip`, `test_backup_while_writing`, `test_failed_backup_keeps_previous`, `test_back_up_and_restore_catalog` | |
+| spielt ihn zurück, auch mit neuen Ordnern, ohne neue Analyse | Muss | `test_restore_moves_folders_without_new_analysis`, `test_other_folders_follow`, `test_home_folder_is_guessed`, `test_two_folders_in_one_place`, `test_older_backup_is_extended` | |
+| verliert beim Zurückspielen nichts | Muss | `test_restore_keeps_missing_files`, `test_restore_saves_current_catalog_first`, `test_unusable_backups`, `test_unusable_backup_changes_nothing` | |
+| führt vorhandene Kataloge ohne Verlust weiter | Muss | `test_old_catalog_is_extended` | H1 |
+| behält Angaben, wenn Dateien umbenannt oder verschoben werden | Muss | `test_rename_swap_keeps_catalog`, `test_catalog_follows_external_move`, `test_moved_files_keep_their_notes` | |
+| löscht nur in den Papierkorb | Muss | `test_rename_and_trash_flow` | H2 |
+| vergisst gelöschte Dateien erst nach der Schonfrist | Muss | `test_hidden_then_purged`, `test_clean_up_missing` | |
+| lässt Einträge auf getrennten Laufwerken unangetastet | Muss | `test_disconnected_drive`, `test_unreachable_folders_stay_untouched`, `test_present_files_are_never_forgotten` | H4 |
+| lädt nur nach Zustimmung etwas aus dem Netz | Muss | | H12 |
+
+### Ansehen und sortieren
+
+| Die App … | Stufe | Automatisch | Von Hand |
+|---|---|---|---|
+| zeigt alle unterstützten Formate | Muss | `test_formats_load`, `test_sixteen_bit_and_transparency`, `test_multipage`, `test_video_thumbnail` | H3 |
+| bewertet, filtert und sortiert | Muss | `test_browse_rate_filter` | |
+| zeigt Bilder einzeln mit Zoom, Seiten und Vollbild | Muss | `test_viewer` | H5 |
+| vergleicht 2 bis 4 Bilder mit gemeinsamem Zoom | Soll | `test_compare_syncs_zoom` | |
+| spielt Videos mit Ton ab | Soll | `test_video_volume` | H6 |
+| zeigt im Menü „Bearbeiten“ nur eigene Befehle | Soll | `test_macos_adds_nothing_to_edit_menu` | |
+| scrollt so weit, wie der Finger sich bewegt | Soll | `test_scrolling_follows_finger` | |
+| öffnet Dateien aus dem Finder | Soll | `test_open_path_from_finder` | |
+| zeigt alle Texte auf Deutsch und Englisch, auch Datum, Länder und vorgeschlagene Schlagwörter | Muss | `test_every_text_is_translated`, `test_placeholders_match`, `test_no_text_bypasses_the_translation`, `test_counts_dates_and_places`, `test_keywords_are_known_in_both_languages`, `test_english_window` | H14 |
+| bleibt für bisherige Benutzer deutsch und richtet sich neu installiert nach dem System | Muss | `test_language_choice` | H14 |
+| versteht Namensmuster in beiden Sprachen | Muss | `test_name_patterns_in_both_languages` | |
+| sieht hell und dunkel ordentlich aus | Soll | `test_appearance_and_layout`, `test_only_theme_values`, `test_text_is_readable`, `test_controls_share_one_height`, `test_dialogs_fit_and_show_all_text`, `test_side_panels_toggle`, `test_scrollbar_only_when_needed`, `test_info_panel_scrolls` | H7 |
+
+### Ordner und Bibliothek
+
+| Die App … | Stufe | Automatisch | Von Hand |
+|---|---|---|---|
+| zeigt Laufwerke und öffnet ihre Ordner | Muss | `test_browsable_drives`, `test_mac_volumes`, `test_other_systems`, `test_drives_and_include_folder` | H4 |
+| startet mit „Alle Medien“, ohne Bibliothek mit einer Begrüßung, und zeigt beim Wechsel zu „Ordner“ den letzten Ordner | Muss | `test_start_shows_welcome_then_library` | |
+| zeigt beim Abgleich Gefundenes in „Alle Medien“ von selbst, Auswahl und Sortierung bleiben | Soll | `test_all_media_follow_the_index` | |
+| zeigt mit „Nur ohne Album“ nur Dateien, die in keinem Album liegen, auch zusammen mit anderen Filtern | Muss | `test_only_without_album` | |
+| nimmt einen Ordner direkt in die Bibliothek auf | Muss | `test_drives_and_include_folder`, `test_library_folders` | |
+| erfasst die Bibliothek auch ohne KI-Modelle | Muss | `test_index_without_models`, `test_library` | |
+| ordnet nach Ordnern und Laufwerken | Soll | `test_library_folder_tree`, `test_drives_in_library`, `test_folder_in_info_panel` | |
+| ordnet nach Kameras und Objektiven | Soll | `test_camera_name`, `test_gear_in_catalog`, `test_cameras_in_sidebar` | |
+| zeigt Schlagwörter als Kacheln mit Anzahl | Soll | `test_tags_as_tiles` | |
+| zeigt nach einer Bildinhaltssuche den Suchtext und kehrt mit **Zurück** oder dem X im Feld zur vorigen Ansicht zurück | Muss | `test_search_can_be_ended` | |
+| bricht eine laufende Suche ab, wenn du das Feld leerst oder etwas anderes öffnest | Soll | `test_running_search_gives_way` | |
+| zeigt in den Auswahlfeldern der Filterleiste jeden Eintrag vollständig, auch bei 1280 Breite | Soll | `test_filter_boxes_show_whole_text` | |
+| filtert nach Name, Ort und Schlagwort ab dem Wortanfang, ohne die Dateiendung | Soll | `test_text_filter_matches_word_starts` | |
+| schlägt Schlagwörter für Fotos und Videos vor, jede Datei wird nur einmal ausgewertet | Muss | `test_index_suggests_once_for_photos_and_videos` | |
+| vergibt nie ein Schlagwort von selbst, Verworfenes und wieder Entferntes kommt nicht zurück, auch nicht nach einer Änderung der Datei | Muss | `test_decided_suggestions_stay_decided` | |
+| übernimmt oder verwirft Vorschläge einzeln, für eine Auswahl und nach Rückfrage für alle angezeigten | Muss | `test_settle_suggestions`, `test_many_files_at_once` | |
+| unterscheidet eine Person und mehrere, blauen, teils bewölkten und bedeckten Himmel | Soll | `test_one_or_several_people`, `test_kind_of_sky` | |
+| wertet bei einer neuen Begriffsliste alle Dateien neu aus, Verworfenes bleibt verworfen | Muss | `test_new_terms_evaluate_again` | |
+| schlägt nur Begriffe vor, die das Modell kennt, und ordnet Menschen nicht nach Geschlecht, Beruf oder Herkunft ein | Muss | `test_terms_exist_in_model`, `test_people_are_not_classified` | |
+| findet Orte und zeigt die Weltkarte | Soll | `test_metadata_and_gps`, `test_places`, `test_world_map`, `test_groups_split_when_zooming_in`, `test_same_place_and_speed` | H8 |
+| findet Bilder nach ihrem Inhalt | Soll | | H9 |
+
+### Personen
+
+| Die App … | Stufe | Automatisch | Von Hand |
+|---|---|---|---|
+| fasst ab drei ähnlichen Gesichtern eine Person zusammen | Muss | `test_persons`, `test_similarity_transform` | H10 |
+| lässt jedes Gesicht am Foto oder mit dem Stift benennen | Muss | `test_name_face_from_photo`, `test_name_person_with_pencil`, `test_loose_faces_and_manual_persons` | H10 |
+| behält Namen, wenn ein Foto bearbeitet wurde | Muss | `test_changed_file_keeps_its_persons`, `test_library_uses_name_and_keeps_faces` | |
+| lässt niemanden unbemerkt verschwinden | Muss | `test_name_of_hidden_person_shows_them_again` | |
+| ignoriert Fremde einzeln, mehrere oder alle und holt sie zurück | Muss | `test_ignore_strangers`, `test_choose_several_faces_by_clicking` | H10 |
+| zeigt Gesichtsrahmen zum Benennen und Ignorieren | Soll | `test_face_frames_in_viewer` | H11 |
+
+### Duplikate
+
+| Die App … | Stufe | Automatisch | Von Hand |
+|---|---|---|---|
+| erkennt nur wirklich gleiche Dateien als bitgleich | Muss | `test_identical_across_types`, `test_links_are_not_copies`, `test_results_are_cached_and_invalidated`, `test_cancel_and_unreadable`, `test_identical_files` | |
+| markiert keine Kopie mit eigenen Angaben | Muss | `test_copies_with_own_notes_are_kept` | |
+| erkennt kleiner gerechnete, umgewandelte und gekürzte Videos, meldet aber keine mit nur gleichem Anfang | Muss | `test_similar_videos`, `test_long_videos_are_sampled_coarser` | |
+| vergleicht Videos nur einmal und nach Änderungen neu, kommt mit defekten und schwarzen Videos zurecht | Muss | `test_video_prints_are_kept_and_renewed`, `test_broken_black_and_photo` | |
+| schlägt bei verschieden langen Videos das längere vor | Soll | `test_longer_video_is_recommended` | |
+| stellt fast gleiche Bilder gegenüber und begründet den Vorschlag | Soll | `test_recommendation`, `test_review_similar`, `test_inherit_notes_and_kept_pairs` | |
+| meldet RAW und JPG einer Aufnahme nicht als Duplikat | Soll | `test_raw_pairs_are_not_duplicates` | |
+
+### Stapelverarbeitung
+
+| Die App … | Stufe | Automatisch | Von Hand |
+|---|---|---|---|
+| benennt nach Vorlagen um, ohne etwas zu überschreiben | Muss | `test_rename_templates`, `test_dates_and_templates`, `test_rename_swap_keeps_catalog` | |
+| exportiert in andere Formate und Größen, vergrößert nie | Muss | `test_convert`, `test_export_sizes`, `test_export_pdf`, `test_batch_dialog` | |
+| exportiert ganze Alben in eigene Unterordner und nennt fehlende Dateien vorher | Muss | `test_export_albums`, `test_export_albums_window` | H15 |
+| kopiert Originale und Videos beim Export unverändert | Muss | `test_export_originals_and_videos`, `test_export_videos_only_copies` | |
+| lässt nach Abbruch oder Fehler keine halben Dateien liegen | Muss | `test_export_cancel_and_failure_leave_nothing_behind` | |
+| schneidet beim Export ein einzelnes Foto zu, das Original bleibt ganz | Soll | `test_export_crop`, `test_crop_by_dragging`, `test_export_one_picture` | H15 |
+| hält eine gewünschte Dateigröße ein und zeigt die voraussichtliche | Soll | `test_export_to_a_file_size`, `test_export_one_picture` | |
+| exportiert mit Vorlagen für Instagram und Facebook in genau den nötigen Maßen, ohne Aufnahmeort | Soll | `test_export_templates`, `test_export_templates_in_the_window` | H17 |
+| entfernt auf Wunsch Aufnahmeort und EXIF | Muss | `test_convert_strips_gps_and_metadata` | |
+| teilt Fotos auf Druckseiten auf: einzeln, mehrere, feste Größe, Kontaktabzug | Muss | `test_cells_fill_the_page`, `test_fixed_sizes_use_the_paper_well`, `test_layouts_in_the_window` | H16 |
+| druckt, was die Vorschau zeigt, und verändert kein Foto | Muss | `test_prints_into_a_pdf`, `test_moving_the_visible_part` | H16 |
+| hält den Rand des Druckers ein und bietet randlos nur an, wo er es kann | Soll | `test_margins_respect_the_printer`, `test_papers_of_a_printer` | H16 |
+| warnt vor zu wenig Auflösung und nennt Dateien, die fehlen oder defekt sind | Soll | `test_resolution`, `test_layouts_in_the_window`, `test_broken_picture_leaves_its_field_empty` | |
+| lässt beim Abbrechen kein halbes PDF liegen | Muss | `test_cancelling_leaves_no_file` | |
+| liest das Datum aus Dateinamen und kennzeichnet 12 Uhr als Platzhalter | Soll | `test_date_from_name`, `test_placeholder_time_is_shown` | |
+| zeigt die Lizenzen aller mitgelieferten Teile unter „Über DIP Workbench“ | Muss | `test_collects_texts_and_names_gaps`, `test_license_window` | |
+
+## Von Hand prüfen
+
+Vor jeder Installation H1, danach die Punkte, deren Bereich sich geändert hat. Nimm Kopien von Fotos, keine Originale. Trage Datum und Ergebnis ein.
+
+| Nr. | So geht es | Erwartet | Zuletzt geprüft |
+|---|---|---|---|
+| H1 | Nach der Installation die Bibliothek öffnen | Anzahl der Dateien, Personen und Schlagwörter wie vorher | |
+| H2 | Ein kopiertes Foto löschen, im Finder zurücklegen, **Bibliothek neu abgleichen** | Foto liegt erst im Papierkorb, danach ist es mit Sternen wieder da | |
+| H3 | Je eine echte RAF-, HEIC-, PDF- und MP4-Datei öffnen, beim RAF zusätzlich **R** drücken | Bild erscheint richtig herum und in glaubhaften Farben | |
+| H4 | Externe Festplatte anschließen, Ordner aufnehmen, Platte auswerfen, App neu starten | Platte erscheint und verschwindet von allein, Einträge bleiben als „nicht verbunden“ | |
+| H5 | Auf dem Trackpad zoomen, Bild verschieben, **F** drücken | Bild folgt den Fingern, Vollbild geht an und mit F wieder aus | |
+| H6 | Video abspielen, Lautstärke ändern, **M** drücken | Bild und Ton laufen, Einstellung bleibt beim nächsten Video | |
+| H7 | Darstellung zwischen **Hell** und **Dunkel** wechseln, Fenster schmal ziehen | Alles lesbar, nichts abgeschnitten, Abstände gleichmäßig | |
+| H8 | Karte öffnen, in eine Gruppe hineinzoomen, einen Ort wählen | Gruppe zieht sich auseinander, Fotos liegen am richtigen Ort | |
+| H9 | Nach etwas suchen, das sicher auf einem Foto ist, zum Beispiel „Auto“ | Passendes Foto unter den ersten Treffern | |
+| H10 | Ein Profilfoto einer bekannten Person mit ihrem Namen benennen, drei Fremde anklicken und ignorieren | Foto steht bei der Person, Fremde sind weg und stehen unter **Ignorierte** | |
+| H11 | Gruppenfoto doppelklicken, auf einen Rahmen klicken, **G** drücken | Rahmen sitzen auf den Gesichtern, Menü öffnet sich, G blendet sie aus | |
+| H12 | Mit neuem Datenordner starten: `uv run dip-workbench --data-dir /tmp/dip-workbench-test` | Kein Download und keine Kartenbilder ohne Zustimmung | |
+| H13 | Unter **Schlagwörter → Vorschläge** einen Begriff öffnen, Falsche auswählen und verwerfen, den Rest übernehmen | Schlagwort steht nur an den richtigen Fotos, der Begriff verschwindet aus den Vorschlägen | |
+| H14 | **Ansicht → Sprache → English**, App neu starten, **File → Open Folder …** öffnen, danach zurück auf Deutsch | Fenster, Menüs und der Öffnen-Dialog von macOS sind englisch, danach wieder deutsch | |
+| H15 | Rechtsklick auf ein Album mit Foto und Video → **Album exportieren …**; danach ein RAW-Foto mit Zuschnitt 4:3 und höchstens 2 MB exportieren | Unterordner mit allen Dateien, Video spielt; Foto zeigt genau den Ausschnitt und ist kleiner als 2 MB | |
+| H16 | Ein Foto mit Cmd + P drucken: randlos auf 10 × 15 cm, dann zwei Fotos in fester Größe 10 × 15 auf A4. Im Druckfenster von macOS einmal ein anderes Papier wählen | Nichts fehlt am Rand, 10 × 15 ist nachgemessen 10 × 15 cm, Farben wie erwartet, mit anderem Papier stimmt die Aufteilung | |
+| H17 | Ein Querformat mit der Vorlage „Instagram: Hochformat 4:5“ exportieren, Ausschnitt verschieben, auf dem Handy hochladen | Instagram schneidet nichts weiter ab, das Foto zeigt den gewählten Ausschnitt | |
+| H18 | Nach dem Wechsel von Bildwerk auf DIP Workbench zum ersten Mal starten, danach eine alte Sicherung `.bildwerk` auswählen | Alle Fotos, Personen, Alben und Einstellungen sind da, nichts wird neu geladen; die alte Sicherung lässt sich öffnen | |
+
+## Wann gilt eine Version als gut?
+
+1. Alle automatischen Tests laufen durch.
+2. Der Katalog ist gesichert.
+3. H1 und die Handprüfungen der geänderten Bereiche sind in Ordnung.
+4. Kein offener Fehler bei einer Muss-Anforderung.
+
+Jeder gefundene Fehler bekommt zuerst einen Test, der ihn zeigt, und wird dann behoben. Neue Funktionen kommen mit einer Zeile in die Tabellen oben.
