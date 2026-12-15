@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.14.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.15.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -703,12 +703,12 @@ Sind Dateien nicht zu finden, steht das unten im Fenster, bevor du exportierst. 
 
 ### Hochladen mit rclone
 
-DIP Workbench kann die exportierten Dateien gleich zu einem Speicher im Internet hochladen, etwa zu pCloud. Dafür nutzt es das freie Programm [rclone](https://rclone.org). Ausprobiert ist das mit pCloud.
+DIP Workbench kann die exportierten Dateien gleich zu einem Speicher im Internet oder zu einem eigenen Server hochladen, etwa zu pCloud oder per FTP. Dafür nutzt es das freie Programm [rclone](https://rclone.org). Ausprobiert ist das Hochladen mit pCloud.
 
-**Einmal vorbereiten:** Installiere rclone selbst, zum Beispiel mit Homebrew (`brew install rclone`), und richte im Terminal mit `rclone config` mindestens ein Ziel ein. Dabei meldest du dich beim Anbieter an. DIP Workbench richtet keine Ziele ein und speichert keine Zugangsdaten, es fragt rclone nur nach den Namen der Ziele. Ohne rclone sieht das Exportfenster aus wie bisher.
+**Einmal vorbereiten:** Installiere rclone selbst, zum Beispiel mit Homebrew (`brew install rclone`). Richte dann mindestens ein Ziel ein, wie unter [Ziele zum Hochladen einrichten](#ziele-zum-hochladen-einrichten) beschrieben. Ohne rclone öffnet **Wählen …** wie bisher gleich die Auswahl eines Ordners auf dem Mac.
 
 1. Öffne das Exportfenster wie oben und stelle Format, Größe und alles Weitere ein. Auch Vorlagen, Zuschnitt, Nachschärfen und Vergrößern mit KI gelten.
-2. Klicke neben dem **Zielordner** auf **Wählen …** und wähle **Hochladen nach** mit dem Namen deines Ziels. Mit **Ordner auf dem Mac …** wählst du wie bisher einen Ordner.
+2. Klicke neben dem **Zielordner** auf **Wählen …** und wähle **Hochladen nach** mit dem Namen deines Ziels. Mit **Ordner auf dem Mac …** wählst du wie bisher einen Ordner. Ganz unten im Menü öffnet **Ziele zum Hochladen …** das Fenster zum Einrichten.
 3. Im Feld steht jetzt das Ziel mit einem Ordner, etwa `pcloud:DIP Workbench`. Der Ordnername ist markiert, du kannst ihn gleich überschreiben, zum Beispiel mit `Fotos/Urlaub`. Du kannst Ziel und Ordner auch selbst eintippen.
 4. Klicke auf **Exportieren**.
 
@@ -724,6 +724,33 @@ Gut zu wissen:
 - Videos werden unverändert hochgeladen, samt Aufnahmeort, siehe [Aufnahmeort und andere Angaben](#aufnahmeort-und-andere-angaben).
 - Am Ziel ersetzt DIP Workbench nichts. Liegt dort schon eine Datei mit demselben Namen, bekommt die neue „(2)“ angehängt, wie bei Ordnern auf dem Mac.
 - Instagram und Facebook kann rclone nicht. Dafür gibt es die [Vorlagen](#vorlagen-für-instagram-und-facebook).
+
+### Ziele zum Hochladen einrichten
+
+Wähle im Menü **Datei → Ziele zum Hochladen …** oder im Exportfenster unter **Wählen …** den Eintrag **Ziele zum Hochladen …**. Das Fenster zeigt alle Ziele, die in rclone eingerichtet sind, mit ihrer Art, etwa „pcloud · pCloud“. Fehlt rclone, steht dort, wie du es installierst. **Anleitung öffnen** zeigt dann die Anleitung auf der Seite von rclone in deinem Browser.
+
+1. Klicke auf **Hinzufügen** und wähle die Art: **FTP**, **SFTP (SSH)**, **WebDAV**, **pCloud**, **Google Drive**, **Dropbox** oder **Microsoft OneDrive**.
+2. Unter **Name** steht ein Vorschlag, etwa „ftp“. Unter diesem Namen erscheint das Ziel im Export, zum Beispiel als `ftp:Fotos`. Erlaubt sind Buchstaben ohne Umlaute, Ziffern, Punkt, Bindestrich und Unterstrich.
+3. Fülle die übrigen Felder aus, siehe unten, und klicke auf **Einrichten**.
+
+Danach prüft DIP Workbench gleich die Verbindung. Klappt sie, steht das Ziel in der Liste und im Exportmenü. Klappt sie nicht, entfernt DIP Workbench das Ziel wieder und zeigt die Meldung von rclone. Dann kannst du die Angaben berichtigen und es noch einmal versuchen.
+
+**FTP, SFTP und WebDAV:** Gib **Server** (Name oder Adresse, ohne `ftp://` davor), **Port**, **Benutzer** und **Passwort** ein.
+
+- Bei FTP ist **Verschlüsselt (FTPS)** angehakt. Das können die meisten Anbieter. Meldet der Server einen Fehler, nimm den Haken heraus, aber nur, wenn du weißt, dass er keine Verschlüsselung kann. **Ohne Verschlüsselung gehen Passwort und Fotos lesbar durchs Netz.**
+- Bei SFTP kannst du unter **SSH-Schlüssel** den Pfad zu deiner Schlüsseldatei angeben, etwa `~/.ssh/id_ed25519`. Lass das Feld leer, wenn du dich mit Passwort oder über den ssh-agent anmeldest.
+- Bei WebDAV trägst du statt des Servers die **Adresse** ein und wählst unter **Server** Nextcloud, ownCloud oder **Anderer WebDAV-Server**. Bei Nextcloud steht die Adresse unten links unter „Dateien-Einstellungen“.
+
+**pCloud, Google Drive, Dropbox und Microsoft OneDrive:** Nach dem Klick auf **Einrichten** öffnet sich dein Browser. Melde dich dort beim Anbieter an und erlaube rclone den Zugriff. Danach geht es im Fenster weiter. Klickst du vorher auf **Abbrechen**, bleibt nichts zurück.
+
+**Andere Anbieter**, etwa S3 oder SMB: Wähle unter **Hinzufügen** den Eintrag **Anderer Anbieter im Terminal …**. Das Terminal öffnet die Einrichtung von rclone, dort beantwortest du die Fragen. Kommst du danach ins Fenster zurück, steht das neue Ziel in der Liste.
+
+Ein Ziel in der Liste auswählen und dann:
+
+- **Verbindung prüfen** zeigt, ob rclone das Ziel erreicht.
+- **Entfernen …** löscht das Ziel nach einer Rückfrage aus rclone. Es fehlt dann auch in anderen Programmen, die rclone nutzen. Deine Dateien beim Anbieter bleiben erhalten.
+
+Die Zugangsdaten speichert rclone in seinen eigenen Einstellungen, DIP Workbench speichert nichts davon. Passwörter legt rclone dort nur verschleiert ab, nicht echt verschlüsselt: Wer diese Datei hat, kann sie zurückrechnen. DIP Workbench gibt dein Passwort nie im Klartext an rclone weiter, wo andere Programme es sehen könnten.
 
 ### Aufnahmeort und andere Angaben
 
@@ -941,6 +968,8 @@ Der Katalog enthält Namen und Merkmale der erkannten Gesichter. Er ist nicht ve
 |---|---|---|
 | Du klickst auf **Herunterladen** | huggingface.co (KI-Modelle), download.geonames.org (Ortsdaten) | Deine IP-Adresse, welche Datei du lädst und die Version von DIP Workbench |
 | Du hast **Kartenbilder laden** zugestimmt und eine Karte ist zu sehen | tile.openstreetmap.org | Deine IP-Adresse, der gezeigte Kartenausschnitt und die Version von DIP Workbench |
+| Du richtest ein Ziel ein oder klickst auf **Verbindung prüfen** | der Anbieter oder Server des Ziels | Deine IP-Adresse und deine Anmeldung, also Benutzer und Passwort oder die Erlaubnis aus dem Browser. rclone fragt dabei die Ordner der obersten Ebene ab |
+| Du richtest pCloud, Google Drive, Dropbox oder OneDrive ein | die Anmeldeseite des Anbieters in deinem Browser | Was du dort eingibst. Der Anbieter erfährt, dass du rclone den Zugriff erlaubst |
 | Du exportierst zu einem Ziel aus rclone | der Anbieter, den du in rclone eingerichtet hast, etwa pCloud | Die exportierten Dateien mit allem, was sie enthalten, auch Aufnahmeort und EXIF-Angaben, wenn du sie nicht abwählst. Dazu deine IP-Adresse und deine Anmeldung bei diesem Anbieter |
 | Du klickst nach dem Hochladen auf **Link kopieren** | derselbe Anbieter | Die Bitte um einen öffentlichen Link zum Zielordner. Wer den Link hat, sieht den ganzen Ordner |
 
@@ -948,7 +977,7 @@ Die Zustimmung zu den Kartenbildern gilt dauerhaft, auch für die kleine Karte i
 
 Die Ortsnamen ermittelt DIP Workbench nach dem Download ohne Internet.
 
-Das Hochladen erledigt rclone, ein eigenes Programm, das du selbst installierst. Es gehört nicht zu DIP Workbench. Was der Anbieter mit deinen Dateien macht, regeln seine Bedingungen.
+Das Einrichten, Prüfen und Hochladen erledigt rclone, ein eigenes Programm, das du selbst installierst. Es gehört nicht zu DIP Workbench. Was der Anbieter mit deinen Dateien macht, regeln seine Bedingungen.
 
 ## Häufige Fragen
 

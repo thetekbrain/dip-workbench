@@ -25,6 +25,7 @@ from .. import assets, backup, batch, cleanup, duplicates, formats, i18n, indexe
 from ..catalog import IGNORED, LABELS, Catalog, Person
 from ..i18n import tr
 from .backup_dialogs import BackupDialog, RestoreDialog
+from .cloud_dialogs import RemotesDialog
 from .common import Tasks
 from .dialogs import DateDialog, DownloadDialog, LibraryDialog, LicenseDialog, RenameDialog
 from .export_dialog import ExportDialog
@@ -491,6 +492,7 @@ class MainWindow(QMainWindow):
         self._action(file_menu, tr("Bibliothek neu abgleichen"), self.start_index)
         self._action(file_menu, tr("Fehlende Dateien bereinigen …"), self.clean_up)
         self._action(file_menu, tr("KI-Modelle und Ortsdaten …"), self.manage_downloads)
+        self._action(file_menu, tr("Ziele zum Hochladen …"), self.manage_remotes)
         file_menu.addSeparator()
         self._action(file_menu, tr("Katalog sichern …"), self.back_up)
         self._action(file_menu, tr("Katalog zurückspielen …"), self.restore)
@@ -1596,6 +1598,9 @@ class MainWindow(QMainWindow):
         dialog.exec()
         if dialog.changed:
             self.start_index()
+
+    def manage_remotes(self) -> None:
+        RemotesDialog(self.tasks, self).exec()
 
     def edit_library(self) -> None:
         before = self.catalog.roots()

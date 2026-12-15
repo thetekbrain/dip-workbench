@@ -3,6 +3,38 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.15.0 (15.12.2026)
+
+### Neu
+
+- **Ziele zum Hochladen in der App einrichten:** Unter Datei → Ziele zum Hochladen … siehst du alle Ziele aus rclone
+  mit ihrer Art. Mit „Hinzufügen“ richtest du ein neues ein, mit „Verbindung prüfen“ testest du eines, mit
+  „Entfernen …“ löschst du es nach einer Rückfrage. Das Terminal brauchst du dafür nicht mehr.
+- **FTP, SFTP (SSH) und WebDAV:** Ein Formular fragt Name, Server oder Adresse, Port, Benutzer und Passwort ab. Bei FTP
+  ist „Verschlüsselt (FTPS)“ angehakt, bei SFTP kannst du einen SSH-Schlüssel angeben, bei WebDAV wählst du Nextcloud,
+  ownCloud oder „Anderer WebDAV-Server“.
+- **pCloud, Google Drive, Dropbox und Microsoft OneDrive:** Nach „Einrichten“ öffnet sich dein Browser. Dort meldest du
+  dich beim Anbieter an und erlaubst rclone den Zugriff. Brichst du ab, bleibt nichts zurück.
+- **Verbindung wird gleich geprüft:** Nach dem Einrichten testet DIP Workbench das neue Ziel. Klappt die Verbindung
+  nicht, entfernt es das Ziel wieder und zeigt die Meldung von rclone.
+- **Andere Anbieter:** „Anderer Anbieter im Terminal …“ öffnet die Einrichtung von rclone im Terminal, etwa für S3
+  oder SMB. Kommst du ins Fenster zurück, steht das neue Ziel in der Liste.
+- **Im Exportfenster:** Ist rclone installiert, zeigt „Wählen …“ immer ein Menü, auch ohne eingerichtete Ziele. Unten
+  steht „Ziele zum Hochladen …“.
+- **Ohne rclone** erklärt das Fenster, wie du es installierst. „Anleitung öffnen“ zeigt die Anleitung auf der Seite
+  von rclone.
+
+**Gut zu wissen**
+
+- Die Zugangsdaten speichert rclone in seinen eigenen Einstellungen, DIP Workbench speichert nichts davon. Passwörter
+  sind dort nur verschleiert, nicht echt verschlüsselt: Wer die Datei hat, kann sie zurückrechnen.
+- **FTP ohne den Haken bei „Verschlüsselt (FTPS)“ schickt Passwort und Fotos lesbar durchs Netz.** Nimm den Haken nur
+  heraus, wenn dein Server keine Verschlüsselung kann.
+- „Entfernen …“ löscht das Ziel aus rclone, also auch für andere Programme, die rclone nutzen. Deine Dateien beim
+  Anbieter bleiben erhalten.
+- Ausprobiert ist das Einrichten mit FTP, SFTP und WebDAV auf eigenen Testservern. Die Anmeldung im Browser bei
+  Cloud-Diensten ist nur bis zum Öffnen des Browsers geprüft, noch nicht mit einem echten Konto.
+
 ## 0.14.0 (15.12.2026)
 
 ### Neu

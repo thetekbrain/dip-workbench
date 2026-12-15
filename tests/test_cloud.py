@@ -1,4 +1,6 @@
+import json
 import os
+import pathlib
 import sys
 import textwrap
 
@@ -111,3 +113,74 @@ def test_link(tmp_path):
     """)
     with pytest.raises(RuntimeError, match="public links"):
         cloud.link(refusing, "nas:x")
+
+
+SETUP = """
+    log = pathlib.Path(__file__).with_suffix(".log")
+    with log.open("a") as f:
+        f.write(json.dumps(args) + "\\n")
+    store = pathlib.Path(__file__).with_suffix(".json")
+    remotes = json.loads(store.read_text()) if store.exists() else {}
+    if args[0] == "obscure":
+        print("X" + sys.stdin.read()[::-1])
+    elif args[:2] == ["config", "create"]:
+        if args[3] == "pcloud":
+            time.sleep(30)  # wartet auf die Anmeldung im Browser
+        if "host=kaputt" in args:
+            print("2026/12/15 12:00:00 CRITICAL: Failed to create: kaputt", file=sys.stderr)
+            sys.exit(1)
+        remotes[args[2]] = args[3]
+        store.write_text(json.dumps(remotes))
+    elif args[:2] == ["config", "delete"]:
+        remotes.pop(args[2], None)
+        store.write_text(json.dumps(remotes))
+    elif args[0] == "listremotes":
+        print(json.dumps([{"name": n, "type": t} for n, t in remotes.items()]))
+    elif args[0] == "lsf":
+        if args[4] == "aus:":
+            print("2026/12/15 12:00:00 ERROR : Verbindung abgelehnt", file=sys.stderr)
+            sys.exit(1)
+"""
+
+
+def calls(rclone):
+    """Aufrufe des Ersatz-rclone, je als Liste der Argumente."""
+    log = pathlib.Path(rclone).with_suffix(".log")
+    return [json.loads(line) for line in log.read_text().splitlines()]
+
+
+def test_create_ftp_with_hidden_password(tmp_path):
+    rclone = fake_rclone(tmp_path, SETUP)
+    ftp = next(p for p in cloud.PROVIDERS if p.key == "ftp")
+    assert cloud.suggest_name(ftp, {}) == "ftp"
+    assert cloud.create(rclone, "ftp", ftp, {"host": " ftp.example.com ", "port": "21", "user": "ich",
+                                             "pass": "geheim", "explicit_tls": "true"})
+    assert cloud.remote_types(rclone) == {"ftp": "ftp"}
+    assert cloud.suggest_name(ftp, {"ftp": "ftp"}) == "ftp2"
+    create = next(c for c in calls(rclone) if c[:2] == ["config", "create"])
+    assert create == ["config", "create", "ftp", "ftp", "host=ftp.example.com", "port=21", "user=ich",
+                      "pass=Xmieheg", "explicit_tls=true", "--no-obscure"]
+    assert not any("geheim" in arg for c in calls(rclone) for arg in c)  # nie im Klartext als Argument
+    cloud.check(rclone, "ftp")
+    cloud.delete(rclone, "ftp")
+    assert cloud.remotes(rclone) == []
+
+
+def test_create_errors_and_cancel(tmp_path):
+    rclone = fake_rclone(tmp_path, SETUP)
+    ftp = next(p for p in cloud.PROVIDERS if p.key == "ftp")
+    with pytest.raises(RuntimeError) as error:
+        cloud.create(rclone, "x", ftp, {"host": "kaputt"})
+    assert str(error.value) == "Failed to create: kaputt"
+    pcloud = next(p for p in cloud.PROVIDERS if p.key == "pcloud")
+    assert cloud.create(rclone, "wolke", pcloud, {}, cancelled=lambda: True) is False
+    assert ["config", "delete", "wolke"] in calls(rclone)  # nichts Halbes bleibt zurück
+    with pytest.raises(RuntimeError, match="Verbindung abgelehnt"):
+        cloud.check(rclone, "aus")
+
+
+def test_name_problem():
+    assert cloud.name_problem("mein-ftp_2.x", {"pcloud": ""}) == ""
+    assert cloud.name_problem("pcloud", {"pcloud": ""})
+    for bad in ("", "mit leer", "ümlaut", "a:b", "-x", "x" * 41):
+        assert cloud.name_problem(bad, {}), bad

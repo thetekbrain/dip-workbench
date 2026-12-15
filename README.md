@@ -64,6 +64,7 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 - **[Exportieren](docs/benutzerhandbuch.md#exportieren):** Format, Größe, Zuschnitt, Nachschärfen,
   Vergrößern mit KI und Wasserzeichen, auch ganze Alben und mit Vorlagen für Instagram und Facebook. Auf Wunsch
   [hochladen](docs/benutzerhandbuch.md#hochladen-mit-rclone) mit einem selbst installierten rclone, etwa zu pCloud
+  oder per FTP. Die Ziele dafür richtest du in der App ein
 - **[Drucken](docs/benutzerhandbuch.md#drucken):** einzelne Fotos, feste Größen oder Kontaktabzug, auch als PDF
 - **[Formate](docs/benutzerhandbuch.md#welche-dateien-dip-workbench-kennt):** die üblichen Bild- und Videoformate, RAW
   vieler Kameras, PSD, TIFF und PDF
@@ -94,6 +95,7 @@ denn von selbst geschieht das nicht. Mehr dazu unter [Datensicherung](docs/benut
 | Du klickst in der App auf **Herunterladen** | KI-Modelle, auch das für Vergrößern mit KI | huggingface.co |
 | Du klickst in der App auf **Herunterladen** | Ortsdaten | download.geonames.org |
 | Du hast Kartenbildern zugestimmt und siehst eine Karte | Kartenbilder | tile.openstreetmap.org |
+| Du richtest ein Ziel zum Hochladen ein oder prüfst es | Anmeldung und Prüfung der Verbindung, bei Cloud-Diensten über deinen Browser | der Anbieter oder Server des Ziels |
 | Du exportierst zu einem Ziel aus rclone | Hochladen der exportierten Dateien, auf Wunsch ein Link zum Ordner | der Anbieter, den du in rclone eingerichtet hast |
 | Du startest oder baust aus dem Quelltext, vor allem beim ersten Mal | Python-Pakete | pypi.org, files.pythonhosted.org |
 | Du startest oder baust aus dem Quelltext und Python fehlt | Python | lädt `uv` von seiner eigenen Quelle |

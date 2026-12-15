@@ -11,9 +11,11 @@ was fehlt. Ist ein ganzer Abschnitt fertig, kommt er ans Ende unter „Erledigt�
       Treibers (macOS-Druckvorgaben) aus DIP Workbench heraus wählen und speichern lassen
 - [x] Vergrößern mit KI (Real-ESRGAN) beim Export (0.13.0)
 - [x] Hochladen über rclone beim Export, mit Link zum Teilen (0.14.0)
-- [ ] rclone-Ziele in DIP Workbench einrichten (Schritt 2) über die Remote-Control-Schnittstelle (`rclone rcd`):
-      Formular aus der Anbieterliste von rclone, Anmeldung im Browser, Uploads als Aufträge im Hintergrund.
-      Nicht als C-Bibliothek (librclone) einbauen: macht die App 50–60 MB größer, und rclone müsste mitgepflegt werden
+- [x] rclone-Ziele in DIP Workbench einrichten (Schritt 2): FTP, SFTP, WebDAV, pCloud, Google Drive, Dropbox,
+      OneDrive, übrige Anbieter über `rclone config` im Terminal (0.15.0). Ging mit `rclone config create`, ohne
+      Remote Control. Nicht als C-Bibliothek (librclone): macht die App 50–60 MB größer
+- [ ] Uploads als Aufträge im Hintergrund, damit man während des Hochladens weiterarbeiten kann (dafür wäre
+      `rclone rcd` sinnvoll)
 - [ ] **Recherche Bildbearbeitung:** Was lässt sich mit heutigen Bibliotheken und lokalen Modellen sinnvoll
       einbauen, damit weniger andere Programme nötig sind? Zum Beispiel Belichtung und Weißabgleich für RAW,
       Rauschminderung, Objektivkorrektur, Zuschneiden und Ausrichten, KI-Freistellen. Ergebnis als Vorschlag mit

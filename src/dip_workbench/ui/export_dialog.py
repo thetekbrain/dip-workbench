@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDia
 from .. import batch, cloud, formats, ml
 from ..catalog import Catalog
 from ..i18n import tr
+from .cloud_dialogs import RemotesDialog
 from .common import Tasks, to_qimage
 from .dialogs import _PATTERN_HELP, _button_box, _form, _layout
 from .theme import CONTROL, GAP, GROUP, PAD, ROW, theme
@@ -658,15 +659,24 @@ class ExportDialog(QDialog):
         return cloud.split(self._folder.text(), self._remotes)
 
     def _choose_folder(self) -> None:
-        if self._remotes:  # mit rclone: Ordner auf dem Mac oder ein Ziel zum Hochladen
+        if self._rclone:  # mit rclone: Ordner auf dem Mac oder ein Ziel zum Hochladen
             menu = QMenu(self)
             menu.addAction(tr("Ordner auf dem Mac …"), self._choose_local)
             menu.addSeparator()
             for name in self._remotes:
                 menu.addAction(tr("Hochladen nach {name}", name=name), lambda name=name: self._choose_remote(name))
+            if self._remotes:
+                menu.addSeparator()
+            menu.addAction(tr("Ziele zum Hochladen …"), self._manage_remotes)
             menu.exec(self._choose.mapToGlobal(self._choose.rect().bottomLeft()))
         else:
             self._choose_local()
+
+    def _manage_remotes(self) -> None:
+        dialog = RemotesDialog(self._tasks, self)
+        dialog.exec()
+        if dialog.changed:
+            self._remotes = cloud.remotes(self._rclone)
 
     def _choose_local(self) -> None:
         start = "" if self._target() else self._folder.text()

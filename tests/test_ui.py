@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QAbstractItemView, QApplication, QLabel, QMessageBox
+from PySide6.QtWidgets import QAbstractItemView, QApplication, QDialog, QLabel, QMessageBox
 
 from dip_workbench import formats
 from dip_workbench.ui.dialogs import RenameDialog
@@ -1590,3 +1590,74 @@ def test_export_uploads_with_rclone(window, folder, tmp_path, monkeypatch):
     assert sorted(p.name for p in (cloud_dir / "pcloud" / "Fotos" / "Urlaub").iterdir()) == ["Bild 10.jpg", "Bild 5.jpg"]
     assert not list(scratch.iterdir())  # Zwischenordner aufgeräumt
     assert window.settings.value("batch/remote/pcloud") == "Fotos/Urlaub"
+
+
+def test_remotes_dialog_set_up_check_remove(window, tmp_path, monkeypatch):
+    from dip_workbench import cloud
+    from dip_workbench.ui.cloud_dialogs import AddRemoteDialog, RemotesDialog
+    from test_cloud import SETUP, calls, fake_rclone
+    rclone = fake_rclone(tmp_path, SETUP)
+    monkeypatch.setattr(cloud, "find", lambda: rclone)
+    dialog = RemotesDialog(window.tasks, window)
+    wait_for(lambda: dialog._list.count() == 1)
+    assert not dialog._list.item(0).flags() & Qt.ItemFlag.ItemIsSelectable  # Hinweis, dass es noch nichts gibt
+
+    def fill(add):  # statt des modalen Fensters: ausfüllen, einrichten, warten
+        add._inputs["host"].setText("ftp.example.com")
+        add._inputs["pass"].setText("geheim")
+        add._name.setText("mein ftp")
+        add._begin()
+        assert not add._error.isHidden() and not add._running  # Leerzeichen im Namen
+        add._name.setText("meinftp")
+        add._begin()
+        wait_for(lambda: not add._running)
+        return add.result()
+    monkeypatch.setattr(AddRemoteDialog, "exec", fill)
+    dialog._add(next(p for p in cloud.PROVIDERS if p.key == "ftp"))
+    wait_for(lambda: dialog._selected() == "meinftp")
+    assert dialog.changed and cloud.remote_types(rclone) == {"meinftp": "ftp"}
+    assert dialog._list.currentItem().text() == "meinftp  ·  FTP"
+    dialog._check_selected()
+    wait_for(lambda: "klappt" in dialog._status.text())
+    monkeypatch.setattr(QMessageBox, "exec", lambda self: 0)
+    monkeypatch.setattr(QMessageBox, "clickedButton", lambda self: next(
+        b for b in self.buttons() if self.buttonRole(b) == QMessageBox.ButtonRole.DestructiveRole))
+    dialog._remove_selected()
+    wait_for(lambda: dialog._list.count() == 1 and not dialog._selected())
+    assert cloud.remote_types(rclone) == {}
+    assert ["config", "delete", "meinftp"] in calls(rclone)
+
+
+def test_add_remote_cancel_while_waiting_for_browser(window, tmp_path):
+    from dip_workbench import cloud
+    from dip_workbench.ui.cloud_dialogs import AddRemoteDialog
+    from test_cloud import SETUP, calls, fake_rclone
+    rclone = fake_rclone(tmp_path, SETUP)
+    pcloud = next(p for p in cloud.PROVIDERS if p.key == "pcloud")
+    add = AddRemoteDialog(rclone, pcloud, {"pcloud": "pcloud"}, window.tasks, window)
+    assert add._name.text() == "pcloud2"
+    add.show()
+    add._begin()
+    assert "Browser" in add._status.text() and not add._start.isEnabled()
+    add.reject()  # wartet noch auf die Anmeldung
+    wait_for(lambda: not add._running, 10)
+    assert add.result() == QDialog.DialogCode.Rejected and not add.isVisible()
+    assert ["config", "delete", "pcloud2"] in calls(rclone)
+
+
+def test_add_remote_cancel_leaves_nothing(window, tmp_path):
+    """Auch wer erst abbricht, während schon die Verbindung geprüft wird, behält kein halbes Ziel."""
+    from dip_workbench import cloud
+    from dip_workbench.ui.cloud_dialogs import AddRemoteDialog
+    from test_cloud import SETUP, fake_rclone
+    rclone = fake_rclone(tmp_path, SETUP.replace('elif args[0] == "lsf":', 'elif args[0] == "lsf":\n        time.sleep(1)'))
+    ftp = next(p for p in cloud.PROVIDERS if p.key == "ftp")
+    add = AddRemoteDialog(rclone, ftp, {}, window.tasks, window)
+    add._inputs["host"].setText("ftp.example.com")
+    add.show()
+    add._begin()
+    wait_for(lambda: "Verbindung" in add._status.text(), 10)  # rclone hat das Ziel schon angelegt
+    add.reject()
+    wait_for(lambda: not add._running, 10)
+    assert add.result() == QDialog.DialogCode.Rejected
+    assert cloud.remote_types(rclone) == {}
