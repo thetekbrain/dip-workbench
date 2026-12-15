@@ -539,6 +539,8 @@ Modelle und Ortsdaten liegen nicht im Projekt und nicht in der App. Sie werden e
 | Paket | Quelle | Lizenz laut `assets.py` |
 |---|---|---|
 | `faces` | `immich-app/buffalo_l` auf Hugging Face | InsightFace, **nur nicht-kommerzielle Nutzung** |
+| `eyes` | `public-data/insightface` auf Hugging Face, Datei `2d106det.onnx` aus `buffalo_l` | InsightFace, **nur nicht-kommerzielle Nutzung** |
+| `upscale` | `julienkay/Real-ESRGAN-onnx` auf Hugging Face | BSD-3-Clause |
 | `tags` | `anakhiu/ram-plus-onnx-int8` auf Hugging Face, eine verkleinerte Fassung von RAM++ | Apache 2.0 |
 | `clip` | `Xenova/clip-vit-base-patch32` und `sentence-transformers/clip-ViT-B-32-multilingual-v1` auf Hugging Face | MIT und Apache 2.0 |
 | `geo` | `download.geonames.org` | GeoNames, CC BY 4.0 |

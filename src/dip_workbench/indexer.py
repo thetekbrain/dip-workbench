@@ -7,10 +7,10 @@ import os
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
-from . import assets, cleanup, formats, metadata
+from . import assets, cleanup, formats, metadata, quality
 from .catalog import Catalog
 from .geo import Geocoder
-from .ml import ClipModel, FaceModel, TagModel, difference_hash
+from .ml import ClipModel, EyeModel, FaceModel, TagModel, difference_hash
 
 log = logging.getLogger(__name__)
 # Kantenlänge, mit der Bilder analysiert werden (entspricht Immichs Vorschaugröße)
@@ -39,13 +39,14 @@ def run(catalog: Catalog, model_dir: Path, progress: Callable[[int, int, str], N
     if clip is None and assets.available(model_dir, "clip"):
         clip = ClipModel(model_dir)
     tagger = TagModel(model_dir) if assets.available(model_dir, "tags") else None
+    eyes = EyeModel(model_dir) if assets.available(model_dir, "eyes") else None
     progress(0, 0, "")
     pending = []
     for path in paths:
         if cancelled():
             break
         try:
-            if _needs_work(catalog, path, faces, clip, tagger):
+            if _needs_work(catalog, path, faces, clip, tagger, eyes):
                 pending.append(path)
         except Exception as error:
             log.warning("%s nicht geprüft: %s", path, error)
@@ -54,7 +55,7 @@ def run(catalog: Catalog, model_dir: Path, progress: Callable[[int, int, str], N
             break
         progress(number, len(pending), path)
         try:
-            _index_file(catalog, path, faces, clip, tagger)
+            _index_file(catalog, path, faces, clip, tagger, eyes)
         except Exception as error:  # eine defekte Datei darf den Lauf nicht beenden
             log.warning("%s nicht indexiert: %s", path, error)
     if faces:
@@ -70,27 +71,34 @@ def run(catalog: Catalog, model_dir: Path, progress: Callable[[int, int, str], N
     return True
 
 
-def _needs_work(catalog: Catalog, path: str, faces, clip, tagger) -> bool:
-    """Trägt die Datei ein und sagt, ob noch etwas zu lesen oder zu berechnen ist (wie `_index_file`)."""
-    file_id = catalog.ensure(path)
-    meta_done, faces_done, clip_done, gear_done, tags_done = catalog.index_state(file_id)
+def _wanted(catalog: Catalog, file_id: int, path: str, faces, clip, tagger, eyes):
+    """Was für eine Datei noch fehlt: (Metadaten, Kamera, Gesichter, Bildinhalt, Vorschläge, Schärfe, Augen)."""
+    meta_done, faces_done, clip_done, gear_done, tags_done, sharp_done, eyes_done = catalog.index_state(file_id)
     kind = formats.kind(path)
-    want_faces = bool(faces) and not faces_done and kind in ("image", "raw")
-    return (not (meta_done and gear_done) or want_faces or (bool(clip) and not clip_done)
-            or (bool(tagger) and (not tags_done or want_faces) and kind in ("image", "raw", "video")))
+    is_photo = kind in ("image", "raw")
+    want_faces = bool(faces) and not faces_done and is_photo
+    return (not meta_done, not gear_done, want_faces, bool(clip) and not clip_done,
+            bool(tagger) and (not tags_done or want_faces) and kind in ("image", "raw", "video"),
+            # Neu erkannte Gesichter ändern, wo gemessen wird
+            (not sharp_done or want_faces) and kind in ("image", "raw", "video"),
+            bool(eyes) and is_photo and (want_faces or not eyes_done))
 
 
-def _index_file(catalog: Catalog, path: str, faces, clip, tagger=None) -> None:
+def _needs_work(catalog: Catalog, path: str, faces, clip, tagger, eyes=None) -> bool:
+    """Trägt die Datei ein und sagt, ob noch etwas zu lesen oder zu berechnen ist (wie `_index_file`)."""
+    return any(_wanted(catalog, catalog.ensure(path), path, faces, clip, tagger, eyes))
+
+
+def _index_file(catalog: Catalog, path: str, faces, clip, tagger=None, eyes=None) -> None:
     file_id = catalog.ensure(path)
-    meta_done, faces_done, clip_done, gear_done, tags_done = catalog.index_state(file_id)
-    is_photo = formats.kind(path) in ("image", "raw")
-    want_faces = faces and not faces_done and is_photo
-    want_clip = clip and not clip_done
-    want_tags = tagger and (not tags_done or want_faces) and formats.kind(path) in ("image", "raw", "video")
-    meta = None if meta_done and gear_done else metadata.read(path)
+    (want_meta, want_gear, want_faces, want_clip, want_tags, want_sharp,
+     want_eyes) = _wanted(catalog, file_id, path, faces, clip, tagger, eyes)
+    meta_done = not want_meta
+    is_video = formats.kind(path) == "video"
+    meta = None if meta_done and not want_gear else metadata.read(path)
     if meta:
         catalog.save_gear(file_id, *metadata.gear(meta))
-    if meta_done and not want_faces and not want_clip and not want_tags:
+    if meta_done and not any((want_faces, want_clip, want_tags, want_sharp, want_eyes)):
         return
     image = None
     try:
@@ -107,9 +115,19 @@ def _index_file(catalog: Catalog, path: str, faces, clip, tagger=None) -> None:
         catalog.save_faces(file_id, faces.analyze(image))
     if want_clip:
         catalog.save_clip(file_id, clip.embed_image(image))
+    views = None
     if want_tags:
-        views = formats.video_samples(path) if formats.kind(path) == "video" else [image]
+        views = formats.video_samples(path) if is_video else [image]
         catalog.save_suggestions(file_id, tagger.suggest(views, catalog.face_number(file_id)))
+    if want_eyes:
+        catalog.save_eyes(eyes.openness(image, catalog.faces_without_eyes(file_id)))
+    if want_sharp:
+        if is_video:
+            # Gemeldet wird ein Video nur, wenn es überall unscharf ist.
+            values = [quality.sharpness(v) for v in (views or formats.video_samples(path))]
+            catalog.save_sharpness(file_id, max(values, default=quality.UNKNOWN))
+        else:
+            catalog.save_sharpness(file_id, quality.sharpness(image, catalog.face_boxes(file_id)))
 
 
 def assign_places(catalog: Catalog, data_dir: Path, cancelled: Callable[[], bool]) -> None:

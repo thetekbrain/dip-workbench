@@ -3,6 +3,42 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.16.0 (15.12.2026)
+
+### Neu
+
+- **Unscharfe Fotos finden:** Beim Abgleich misst DIP Workbench die Schärfe jedes Fotos und Videos, ohne Download.
+  Was vermutlich unscharf oder verwackelt ist, findest du in der Seitenleiste unter Aussortieren → Vermutlich unscharf.
+- **Weicher Hintergrund zählt nicht:** Es zählt die schärfste Stelle im Bild, bei Personen das schärfste Gesicht.
+  Ein Porträt mit unscharfem Hintergrund gilt also nicht als unscharf. Himmel, Nebel und glatte Flächen bewertet die
+  App gar nicht. Ein Video meldet sie nur, wenn alle geprüften Einzelbilder unscharf sind.
+- **Geschlossene Augen erkennen:** Neues Paket „Geschlossene Augen erkennen“ (5 MB) unter Datei → KI-Modelle und
+  Ortsdaten …. Fotos, auf denen jemand beide Augen zu hat, stehen dann unter Aussortieren → Augen geschlossen.
+  Zwinkern zählt nicht.
+- **Hinweis im Info-Bereich:** Bei einem solchen Foto steht in der Zeile „Hinweis“ zum Beispiel „vermutlich unscharf“
+  oder „Augen geschlossen: Anna“.
+
+### Behoben
+
+- **Zurück zur Übersicht:** Öffnest du unter Schlagwörter, Vorschläge, Personen, Unbekannte oder Ignorierte eine
+  Kachel, steht oben wieder der Knopf „Zurück“. Er führt zu der Übersicht, von der du gekommen bist. Bisher musstest du
+  sie über die Seitenleiste neu öffnen.
+- **Zurück mit Cmd+[:** Neu unter Ansicht → Zurück, wie im Finder. Das Kürzel beendet auch eine Suche oder die Suche
+  nach ähnlichen Bildern.
+
+**Gut zu wissen**
+
+- **Nach dem Update misst der erste Abgleich alle Fotos und Videos einmal nach.** Bei großen Bibliotheken dauert das
+  eine Weile. Dein Katalog wird ohne Verlust ergänzt, Sicherungen enthalten die neuen Werte.
+- Beides sind Hinweise zum Durchsehen, kein sicheres Urteil. DIP Workbench löscht und versteckt nichts von selbst.
+  „Aussortieren“ erscheint nur, wenn es etwas zu zeigen gibt.
+- Die Augen prüft DIP Workbench nur auf Fotos und nur, wenn auch die Gesichtserkennung geladen ist. Kleine und stark
+  zur Seite gedrehte Gesichter bewertet es nicht. Geprüft ist das erst an wenigen Gesichtern, bei stark
+  zusammengekniffenen Augen kann es sich irren.
+- Das Modell für die Augen stammt wie die Gesichtserkennung von InsightFace und ist nur für nicht-kommerzielle Nutzung
+  freigegeben.
+- Öffnest du etwas direkt über die Seitenleiste, gibt es kein Zurück. „Zurück zur Karte“ bleibt wie bisher.
+
 ## 0.15.1 (15.12.2026)
 
 ### Geändert

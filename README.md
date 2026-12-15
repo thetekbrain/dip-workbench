@@ -44,7 +44,7 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 
    ```bash
    cd ~/Downloads
-   shasum -a 256 -c DIP-Workbench-0.14.0.dmg.sha256
+   shasum -a 256 -c DIP-Workbench-0.16.0.dmg.sha256
    ```
 
 3. Steht hinter dem Dateinamen **OK**, stimmt die Datei. Steht dort **FAILED**, öffne sie nicht und lade sie neu.
@@ -59,7 +59,8 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
   [Personen](docs/benutzerhandbuch.md#personen), auf der [Karte](docs/benutzerhandbuch.md#karte-und-orte) oder mit einer
   [Suche](docs/benutzerhandbuch.md#nach-bildinhalten-suchen) wie „Hund am Strand“
 - **[Aufräumen](docs/benutzerhandbuch.md#duplikate-und-fast-gleiche-bilder):** gleiche und fast gleiche Fotos und Videos
-  finden. Gelöscht wird nichts von selbst.
+  finden, dazu [vermutlich unscharfe Aufnahmen und Fotos mit geschlossenen Augen](docs/benutzerhandbuch.md#aussortieren).
+  Gelöscht wird nichts von selbst.
 - **[Umbenennen](docs/benutzerhandbuch.md#dateien-umbenennen):** viele Dateien auf einmal, nach Datum, Kamera oder Nummer
 - **[Exportieren](docs/benutzerhandbuch.md#exportieren):** Format, Größe, Zuschnitt, Nachschärfen,
   Vergrößern mit KI und Wasserzeichen, auch ganze Alben und mit Vorlagen für Instagram und Facebook. Auf Wunsch
@@ -74,13 +75,13 @@ Mit der Leertaste öffnest du ein Bild, mit 0 bis 5 bewertest du es. Alle Tasten
 
 ## Zusatzdaten
 
-Gesichtserkennung, Suche nach Bildinhalten, vorgeschlagene Schlagwörter, Vergrößern mit KI und Ortsnamen brauchen
-einen einmaligen Download von zusammen etwa 1,6 GB. Du wählst jedes Paket
-[einzeln aus](docs/benutzerhandbuch.md#ki-modelle-und-ortsdaten-laden), anfangs ist keines angehakt. Alles andere geht ohne. Ausgewertet wird auf
-deinem Mac.
+Gesichtserkennung, Suche nach Bildinhalten, vorgeschlagene Schlagwörter, Vergrößern mit KI, das Erkennen geschlossener
+Augen und Ortsnamen brauchen einen einmaligen Download von zusammen etwa 1,6 GB. Du wählst jedes Paket
+[einzeln aus](docs/benutzerhandbuch.md#ki-modelle-und-ortsdaten-laden), anfangs ist keines angehakt. Alles andere geht
+ohne, auch das Finden unscharfer Aufnahmen. Ausgewertet wird auf deinem Mac.
 
 **Die Gesichtsmodelle von InsightFace sind nur für nicht-kommerzielle Nutzung freigegeben.** Setzt du DIP Workbench
-beruflich ein, lass das Paket „Gesichtserkennung“ weg.
+beruflich ein, lass die Pakete „Gesichtserkennung“ und „Geschlossene Augen erkennen“ weg.
 
 ## Wo deine Daten liegen
 
@@ -151,8 +152,8 @@ uv run pytest
 Die direkt verwendeten Pakete stehen in [`pyproject.toml`](pyproject.toml), die genauen Versionen aller Pakete in
 [`uv.lock`](uv.lock).
 
-Nicht in der App enthalten sind die Zusatzdaten: Gesichtsmodelle von InsightFace (nur nicht-kommerziell), Modelle für die
-Bildsuche (MIT, Apache 2.0), RAM++ für Schlagwörter (Apache 2.0), Real-ESRGAN zum Vergrößern (BSD-3-Clause) und
+Nicht in der App enthalten sind die Zusatzdaten: Gesichtsmodelle von InsightFace, auch das für geschlossene Augen (nur
+nicht-kommerziell), Modelle für die Bildsuche (MIT, Apache 2.0), RAM++ für Schlagwörter (Apache 2.0), Real-ESRGAN zum Vergrößern (BSD-3-Clause) und
 Ortsdaten von GeoNames (CC BY 4.0). Die Kartenbilder stammen von OpenStreetMap-Mitwirkenden. Auch rclone (MIT) zum
 Hochladen ist nicht enthalten, du installierst es bei Bedarf selbst.
 

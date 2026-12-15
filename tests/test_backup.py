@@ -33,6 +33,7 @@ def fill(path, folder):
         c.save_gear(file_id, "X-T5", "")
         c.save_faces(file_id, [face(1)])
         c.save_clip(file_id, np.ones(512))
+        c.save_sharpness(file_id, 0.7)
     c.assign_persons()
     c.rename_person(c.persons()[0].id, "Testperson")
     c.set_rating(files[:1], 5)
@@ -121,7 +122,7 @@ def test_restore_moves_folders_without_new_analysis(tmp_path, saved, monkeypatch
     monkeypatch.setattr(indexer.formats, "load", lambda *_: pytest.fail("neu berechnet"))
     assert indexer.run(new, tmp_path / "ohne-modelle", lambda *_: None, lambda: False)
     assert new.persons()[0].count == 3 and len(new.all_paths()) == 3
-    assert new.index_state(new.ensure(moved[0])) == (True, True, True, True, False)
+    assert new.index_state(new.ensure(moved[0]))[:5] == (True, True, True, True, False)
     new.close()
 
 

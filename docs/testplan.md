@@ -58,8 +58,12 @@ Automatische Tests arbeiten mit erzeugten Bildern und Gesichtsdaten. Echte KI-Mo
 | ordnet nach Ordnern und Laufwerken | Soll | `test_library_folder_tree`, `test_drives_in_library`, `test_folder_in_info_panel` | |
 | ordnet nach Kameras und Objektiven | Soll | `test_camera_name`, `test_gear_in_catalog`, `test_cameras_in_sidebar` | |
 | liest Bildprofile von Fujifilm und Nikon und filtert danach | Soll | `test_fujifilm_film_simulation`, `test_nikon_picture_control`, `test_profiles_in_catalog_and_old_catalogs`, `test_picture_profiles_in_sidebar` | |
+| misst beim Abgleich die Schärfe, auch bei Rauschen, Verwackeln und wenig Kontrast, bei Personen am Gesicht; Himmel und glatte Flächen gelten nicht als unscharf | Soll | `test_sharp_and_blurry`, `test_shaken_in_one_direction`, `test_nothing_to_measure`, `test_sharp_face_counts_more_than_background`, `test_index_measures_sharpness` | |
+| erkennt geschlossene Augen mit dem Zusatzmodell; Zwinkern, kleine und zur Seite gedrehte Gesichter und ignorierte Gesichter zählen nicht | Soll | `test_eye_openness`, `test_index_finds_closed_eyes` | |
+| zeigt unter „Aussortieren“ vermutlich unscharfe Fotos und solche mit geschlossenen Augen, mit Hinweis im Info-Bereich; ältere Kataloge bekommen die neuen Spalten | Soll | `test_review_blurry_and_closed_eyes`, `test_old_catalog_gets_new_columns` | |
 | zeigt Schlagwörter als Kacheln mit Anzahl | Soll | `test_tags_as_tiles` | |
 | zeigt nach einer Bildinhaltssuche den Suchtext und kehrt mit **Zurück** oder dem X im Feld zur vorigen Ansicht zurück | Muss | `test_search_can_be_ended` | |
+| führt mit **Zurück** oder Cmd+[ zur Übersicht der Schlagwörter, Vorschläge oder Personen, aus der etwas geöffnet wurde; über die Seitenleiste Geöffnetes hat kein Zurück | Muss | `test_back_to_overview` | |
 | bricht eine laufende Suche ab, wenn du das Feld leerst oder etwas anderes öffnest | Soll | `test_running_search_gives_way` | |
 | zeigt in den Auswahlfeldern der Filterleiste jeden Eintrag vollständig, auch bei 1280 Breite | Soll | `test_filter_boxes_show_whole_text` | |
 | filtert nach Name, Ort und Schlagwort ab dem Wortanfang, ohne die Dateiendung | Soll | `test_text_filter_matches_word_starts` | |

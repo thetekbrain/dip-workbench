@@ -317,6 +317,12 @@ class InfoPanel(QScrollArea):
                           + tr("\naus dem Dateinamen"))
         self._add_row(tr("Dateigröße"), self.locale().formattedDataSize(
             stat.st_size, 1, QLocale.DataSizeFormat.DataSizeSIFormat))
+        blurry, closed = self._catalog.review_notes(path)
+        notes = [tr("vermutlich unscharf")] if blurry else []
+        if closed:
+            notes.append(tr("Augen geschlossen: {names}", names=", ".join(n or tr("Unbenannt") for n in closed)))
+        if notes:
+            self._add_row(tr("Hinweis"), "\n".join(notes))
         for name, value in meta.fields.items():
             self._add_row(tr(name), value)
         if meta.lat is not None:

@@ -837,6 +837,36 @@ def test_picture_profiles_in_sidebar(window, folder):
     wait_for(lambda: names(window) == ["Bild 10.jpg"])
 
 
+def test_review_blurry_and_closed_eyes(window, folder):
+    import numpy as np
+    window.catalog.add_root(str(folder))
+    window.start_index()
+    wait_for(lambda: not window._indexing)
+    tree = window._library
+    labels = lambda: [tree.topLevelItem(i).text(0) for i in range(tree.topLevelItemCount())]
+    assert "Aussortieren" not in labels()  # die Testbilder sind nicht unscharf
+    db = window.catalog._db
+    db.execute("UPDATE files SET sharpness=0.1 WHERE name='Bild 5.jpg'")
+    db.execute("INSERT INTO persons(id,name) VALUES(1,'Anna')")
+    db.execute("INSERT INTO faces(file_id,x,y,w,h,score,embedding,person_id,eyes) VALUES("
+               "(SELECT id FROM files WHERE name='Bild 10.jpg'),.2,.2,.4,.4,1,?,1,0.02)",
+               (np.zeros(512, dtype=np.float32).tobytes(),))
+    window._load_library_tree()
+    top = next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount())
+               if tree.topLevelItem(i).text(0) == "Aussortieren")
+    assert top.isExpanded()
+    assert [(top.child(i).text(0), top.child(i).text(1)) for i in range(top.childCount())] == \
+        [("Vermutlich unscharf", "1"), ("Augen geschlossen", "1")]
+    window._library_clicked(top.child(0))
+    wait_for(lambda: names(window) == ["Bild 5.jpg"])
+    window._library_clicked(top.child(1))
+    wait_for(lambda: names(window) == ["Bild 10.jpg"])
+    window.grid.setCurrentIndex(window.proxy.index(0, 0))
+    form = window.info_panel._form
+    wait_for(lambda: any(form.itemAt(i).widget() and form.itemAt(i).widget().text() == "Augen geschlossen: Anna"
+                         for i in range(form.count())))
+
+
 def test_name_person_with_pencil(window, folder, monkeypatch):
     import numpy as np
     from PySide6.QtCore import QPoint
@@ -1676,3 +1706,28 @@ def test_add_remote_cancel_leaves_nothing(window, tmp_path):
     wait_for(lambda: not add._running, 10)
     assert add.result() == QDialog.DialogCode.Rejected
     assert cloud.remote_types(rclone) == {}
+
+
+def test_back_to_overview(window, folder):
+    """Aus der Übersicht der Schlagwörter Geöffnetes führt mit „Zurück“ wieder zu ihr, wie bei der Suche."""
+    select(window, "Bild 5.jpg", "Bild 10.jpg")
+    window._add_tags(["Urlaub"])
+    window.show_library(("tags",))
+    assert not window._back.isVisible()
+    window.tags_page.opened.emit("Urlaub")
+    wait_for(lambda: window._view == ("tag", "Urlaub") and window.model.rowCount() == 2)
+    assert window._back.isVisible() and "Übersicht" in window._back.toolTip()
+    window._back.click()
+    assert window._view == ("tags",) and window.pages.currentWidget() is window.tags_page
+    assert not window._back.isVisible()
+    window.tags_page.opened.emit("Urlaub")  # auch mit Cmd+[
+    wait_for(lambda: window._view == ("tag", "Urlaub"))
+    assert window._back_action.isEnabled() and window._back_action.shortcut().toString() == "Ctrl+["
+    window._back_action.trigger()
+    assert window._view == ("tags",)
+    window.tags_page.opened.emit("Urlaub")
+    wait_for(lambda: window._view == ("tag", "Urlaub"))
+    window._library_clicked(window._library.topLevelItem(0))  # weg über die Seitenleiste
+    assert window._view == ("all",) and not window._back.isVisible() and not window._back_action.isEnabled()
+    window.show_library(("tag", "Urlaub"))  # direkt geöffnet: nichts, wohin es zurückginge
+    assert not window._back.isVisible()

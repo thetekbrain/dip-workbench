@@ -105,6 +105,59 @@ class FaceModel:
         return normalize(output[0][0])
 
 
+class EyeModel:
+    """Wie weit die Augen offen sind, aus 106 Punkten im Gesicht (InsightFace 2d106det)."""
+
+    SIZE = 192
+    # Punkte am Rand der Augen: beide Winkel, dann Oberlid und Unterlid paarweise übereinander
+    # (am Modell nachgemessen; 34, 38, 88 und 92 sind die Pupillen)
+    _EYES = ((35, 39, (41, 36), (40, 33), (42, 37)), (89, 93, (95, 90), (94, 87), (96, 91)))
+
+    def __init__(self, directory: Path):
+        self._model = _session(directory / "face_landmarks.onnx")
+
+    def points(self, im: Image.Image, box: tuple[float, float, float, float]) -> np.ndarray:
+        """106 Punkte (x, y) in Bildpixeln für ein Gesicht, `box` in Pixeln (x, y, Breite, Höhe)."""
+        x, y, w, h = box
+        step = max(w, h) * 1.5 / self.SIZE  # Bildpixel je Pixel im Ausschnitt
+        left, top = x + w / 2 - step * self.SIZE / 2, y + h / 2 - step * self.SIZE / 2
+        crop = im.transform((self.SIZE, self.SIZE), Image.Transform.AFFINE, (step, 0, left, 0, step, top),
+                            Image.Resampling.BILINEAR)
+        tensor = np.asarray(crop.convert("RGB"), dtype=np.float32).transpose(2, 0, 1)[None]
+        output = self._model.run(None, {self._model.get_inputs()[0].name: tensor})[0]
+        points = (output.reshape(-1, 2) + 1) * (self.SIZE / 2)
+        return points * step + (left, top)
+
+    def openness(self, im: Image.Image, faces: list[tuple[int, float, float, float, float]]) -> list[tuple[int, float]]:
+        """[(Gesicht, Öffnung)] für Gesichter mit Kasten relativ zum Bild. Öffnung: Höhe durch Breite des
+        offeneren Auges; -1, wenn sich das nicht beurteilen lässt (zu klein, stark zur Seite gedreht)."""
+        im = im.convert("RGB")
+        result = []
+        for face_id, x, y, w, h in faces:
+            box = (x * im.width, y * im.height, w * im.width, h * im.height)
+            if min(box[2], box[3]) < MIN_EYE_FACE_PIXELS:
+                result.append((face_id, -1.0))
+                continue
+            result.append((face_id, eye_openness(self.points(im, box), self._EYES)))
+        return result
+
+
+MIN_EYE_FACE_PIXELS = 48  # kleinere Gesichter zeigen die Lider nicht verlässlich
+
+
+def eye_openness(points: np.ndarray, eyes) -> float:
+    widths, values = [], []
+    for outer, inner, *pairs in eyes:
+        width = float(np.linalg.norm(points[outer] - points[inner]))
+        height = float(np.mean([np.linalg.norm(points[a] - points[b]) for a, b in pairs]))
+        widths.append(width)
+        values.append(height / width if width > 0 else 0.0)
+    if min(widths) < 0.5 * max(widths):
+        return -1.0  # stark zur Seite gedreht: ein Auge ist kaum zu sehen
+    # Zwinkern zählt nicht: Erst wenn beide zu sind, gelten die Augen als geschlossen.
+    return max(values)
+
+
 def non_max_suppression(boxes: np.ndarray, scores: np.ndarray, threshold: float) -> list[int]:
     order = np.argsort(-scores)
     area = np.prod(boxes[:, 2:] - boxes[:, :2], axis=1)

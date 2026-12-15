@@ -48,7 +48,7 @@ _MONTHS = (tr("Januar"), tr("Februar"), tr("März"), tr("April"), tr("Mai"), tr(
 _VIEW_ICONS = {"all": "image", "favorites": "star", "today": "today", "persons": "people",
                "map": "map", "copies": "copies", "folders": "folder", "albums": "album", "places": "pin",
                "timeline": "clock", "tags": "tag", "cameras": "camera",
-               "profiles": "film"}
+               "profiles": "film", "review": "eye"}
 
 
 class _FolderIcons(QAbstractFileIconProvider):
@@ -59,7 +59,8 @@ class _FolderIcons(QAbstractFileIconProvider):
 
 
 _REVEAL = tr("Im Finder zeigen") if sys.platform == "darwin" else tr("Im Dateimanager zeigen")
-_GROUPS = ("copies", "folders", "drive", "albums", "places", "cameras", "profiles", "timeline")  # klappen nur auf
+_GROUPS = ("copies", "review", "folders", "drive", "albums", "places", "cameras", "profiles",
+           "timeline")  # klappen nur auf
 _ROOTLESS = ("album", "tags")  # gibt es auch ohne Bibliotheksordner
 _MOST_FACES = 200  # so viele unbekannte Gesichter auf einmal zeigen
 
@@ -207,6 +208,9 @@ class MainWindow(QMainWindow):
         self._search.textChanged.connect(lambda text: None if text else self._search_cleared())
         self._searched = ""  # Suchtext der gezeigten Trefferliste
         self._before_search: tuple = ()  # Ansicht, zu der „Zurück“ führt, leer für den Ordner
+        # Aus einer Übersicht (Schlagwörter, Vorschläge, Personen) Geöffnetes und die Übersicht dazu
+        self._from_overview: tuple = ()
+        self._overview: tuple = ()
         self._sort_before_search = (tr("Name"), False)
         self._search_run = 0  # zählt hoch, wenn eine laufende Suche nicht mehr gilt
         self._search.setMinimumWidth(220)
@@ -253,8 +257,7 @@ class MainWindow(QMainWindow):
             button.hide()
             top.addWidget(button)
         self._back = QPushButton(tr("Zurück"))
-        self._back.setToolTip(tr("Suche beenden und wieder anzeigen, was vorher zu sehen war"))
-        self._back.clicked.connect(self._end_search)
+        self._back.clicked.connect(self._go_back)
         self._back.hide()
         top.addWidget(self._back)
         self._back_to_map = QPushButton(tr("Zurück zur Karte"))
@@ -306,7 +309,7 @@ class MainWindow(QMainWindow):
         self.compare = CompareView(self.loader)
         self.compare.closed.connect(self.close_viewer)
         self.persons_page = PersonsPage(self.tasks)
-        self.persons_page.opened.connect(lambda p: self.show_library(
+        self.persons_page.opened.connect(lambda p: self._open_from_overview(
             ("person", p.id) if p.id else ("faces", p.faces)))
         self.persons_page.rename_requested.connect(self._rename_person)
         self.persons_page.customContextMenuRequested.connect(self._persons_menu)
@@ -319,7 +322,7 @@ class MainWindow(QMainWindow):
         self._persons_request, self._persons_kind = 0, ""
         self._shown_faces: list[Person] = []
         self.tags_page = TagsPage(self.thumbs)
-        self.tags_page.opened.connect(lambda tag: self.show_library(
+        self.tags_page.opened.connect(lambda tag: self._open_from_overview(
             ("suggestion", keywords.KEYS.get(tag.casefold(), tag)) if self._view == ("suggestions",) else ("tag", tag)))
         self.tiles = TileStore(cache_dir / "tiles", self.settings.value("map_tiles", False, type=bool), self)
         self.tiles.permitted.connect(lambda: self.settings.setValue("map_tiles", True))
@@ -532,6 +535,8 @@ class MainWindow(QMainWindow):
         self._action(view, tr("Vollbild"), self.toggle_fullscreen, "F", "F11")
         self._action(view, tr("Diashow"), self._toggle_slideshow, "Ctrl+Shift+D")
         self._action(view, tr("Aktualisieren"), self.reload, "F5")
+        self._back_action = self._action(view, tr("Zurück"), self._go_back, "Ctrl+[")  # wie im Finder
+        self._back_action.setEnabled(False)
         view.addSeparator()
         for dock in self._docks:
             action = dock.toggleViewAction()
@@ -784,7 +789,7 @@ class MainWindow(QMainWindow):
         for button in (self._reject_shown, self._accept_shown):
             button.setVisible(self._view[:1] == ("suggestion",))
         self._search.setVisible(self._view[:1] != ("suggestion",))  # sonst bleibt für den Titel kein Platz
-        self._back.setVisible(self._view[:1] in (("search",), ("similar",)))
+        self._update_back()
         # Das Feld zeigt immer, wonach gesucht wurde. Halb Getipptes bleibt beim Neuladen stehen.
         searched = self._view[1] if self._view[:1] == ("search",) else ""
         if searched != self._searched:
@@ -970,6 +975,14 @@ class MainWindow(QMainWindow):
         copies = add(self._library, tr("Duplikate"), ("copies",))
         add(copies, tr("Bitgleiche Dateien"), ("identical",))
         add(copies, tr("Fast gleiche Bilder"), ("duplicates",))
+        blurry, closed = self.catalog.review_counts()
+        if blurry or closed:
+            # Fotos zum Durchsehen: unscharf oder mit geschlossenen Augen
+            review = add(self._library, tr("Aussortieren"), ("review",))
+            if blurry:
+                add(review, tr("Vermutlich unscharf"), ("blurry",), blurry)
+            if closed:
+                add(review, tr("Augen geschlossen"), ("closed_eyes",), closed)
         folders = add(self._library, tr("Ordner"), ("folders",))
         hierarchy = self.catalog.folders()
         mounts = volumes.mounted() if hierarchy else {}
@@ -1030,7 +1043,7 @@ class MainWindow(QMainWindow):
                 years[year] = add(timeline, year, ("period", year))
             add(years[year], _MONTHS[int(number) - 1], ("period", month), count)
         for item, view in items():
-            item.setExpanded(view in expanded or view[0] == "drive" and view not in known)
+            item.setExpanded(view in expanded or view[0] in ("drive", "review") and view not in known)
             if view == current:
                 self._library.setCurrentItem(item)
 
@@ -1051,7 +1064,28 @@ class MainWindow(QMainWindow):
             return
         if not self.catalog.roots() and view[0] not in _ROOTLESS:
             view = ("all",)  # zeigt die Begrüßung
+        self._from_overview = ()  # über die Seitenleiste gekommen: kein Zurück zur Übersicht
         self.show_library(view)
+
+    def _open_from_overview(self, view: tuple) -> None:
+        """Etwas aus einer Übersicht öffnen; „Zurück“ führt dann wieder zu ihr."""
+        self._overview, self._from_overview = self._view, view
+        self.show_library(view)
+
+    def _update_back(self) -> None:
+        """„Zurück“ nach einer Suche und bei allem, was aus einer Übersicht geöffnet wurde."""
+        searching = self._view[:1] in (("search",), ("similar",))
+        self._back.setVisible(searching or (bool(self._from_overview) and self._view == self._from_overview))
+        self._back_action.setEnabled(not self._back.isHidden())
+        self._back.setToolTip(tr("Suche beenden und wieder anzeigen, was vorher zu sehen war") if searching
+                              else tr("Wieder die Übersicht anzeigen, von der du gekommen bist"))
+
+    def _go_back(self) -> None:
+        if self._view[:1] in (("search",), ("similar",)):
+            self._end_search()
+        elif self._from_overview and self._view == self._from_overview:
+            self._from_overview = ()
+            self.show_library(self._overview)
 
     def show_library(self, view: tuple) -> None:
         today = date.today()
@@ -1082,6 +1116,10 @@ class MainWindow(QMainWindow):
                                  ", ".join(filter(None, (city, i18n.country(country)))), view)
             case ("profile", profile):
                 self._show_paths(self.catalog.with_profile(profile), profile, view)
+            case ("blurry",):
+                self._show_paths(self.catalog.blurry_paths(), tr("Vermutlich unscharf"), view)
+            case ("closed_eyes",):
+                self._show_paths(self.catalog.closed_eyes_paths(), tr("Augen geschlossen"), view)
             case ("camera", camera, lens):
                 title = camera or tr("Ohne Kameraangabe")
                 if lens is not None:
@@ -1124,6 +1162,7 @@ class MainWindow(QMainWindow):
                 self._run_search(text)
             case ("similar", path):
                 self._show_similar(path)
+        self._update_back()
 
     def _show_welcome(self) -> None:
         """Noch kein Ordner in der Bibliothek: erklären, wie es losgeht."""

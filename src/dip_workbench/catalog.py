@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import i18n, keywords
+from . import i18n, keywords, quality
 
 LABELS = {1: "Rot", 2: "Gelb", 3: "Grün", 4: "Blau", 5: "Violett"}
 # Cosinus-Ähnlichkeit, ab der zwei Gesichter als dieselbe Person gelten (wie Immich).
@@ -39,7 +39,8 @@ CREATE TABLE IF NOT EXISTS files(
   taken TEXT, lat REAL, lon REAL, city TEXT, region TEXT, country TEXT,
   dhash BLOB, clip BLOB, probe BLOB, digest BLOB, missing_since REAL,
   camera TEXT, lens TEXT,  -- NULL: noch nicht gelesen, leer: keine Angabe
-  video_keys BLOB, video_frames BLOB, tags_done INTEGER NOT NULL DEFAULT 0);
+  video_keys BLOB, video_frames BLOB, tags_done INTEGER NOT NULL DEFAULT 0,
+  sharpness REAL);  -- NULL: noch nicht gemessen, -1: nichts Messbares im Bild
 CREATE INDEX IF NOT EXISTS files_identity ON files(name, size, mtime_ns);
 CREATE INDEX IF NOT EXISTS files_taken ON files(taken);
 CREATE TABLE IF NOT EXISTS tags(
@@ -63,7 +64,8 @@ CREATE TABLE IF NOT EXISTS faces(
   id INTEGER PRIMARY KEY, file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
   x REAL, y REAL, w REAL, h REAL, score REAL, embedding BLOB NOT NULL,
   person_id INTEGER REFERENCES persons(id) ON DELETE SET NULL,
-  rejected INTEGER NOT NULL DEFAULT 0);
+  rejected INTEGER NOT NULL DEFAULT 0,
+  eyes REAL);  -- wie weit die Augen offen sind; NULL: noch nicht gemessen, -1: nicht beurteilbar
 CREATE INDEX IF NOT EXISTS faces_person ON faces(person_id);
 CREATE INDEX IF NOT EXISTS faces_file ON faces(file_id);
 CREATE TABLE IF NOT EXISTS roots(path TEXT PRIMARY KEY);
@@ -103,6 +105,12 @@ def _similar(vectors: np.ndarray, rows: np.ndarray):
         yield from zip(block, vectors[block] @ vectors.T)
 
 
+# Auf der Datei hat jemand die Augen zu; abgelehnte Gesichter und ignorierte Personen zählen nicht
+_COUNTED_FACE = ("faces.rejected=0 AND faces.eyes>=0 AND faces.eyes<? AND (faces.person_id IS NULL OR "
+                 "(SELECT hidden FROM persons WHERE persons.id=faces.person_id)<>2)")
+_CLOSED_EYES = f"EXISTS(SELECT 1 FROM faces WHERE faces.file_id=files.id AND {_COUNTED_FACE})"
+
+
 def _chunks(values: list, size: int = 500):
     for i in range(0, len(values), size):
         yield values[i:i + size]
@@ -135,9 +143,11 @@ class Catalog:
         for name, kind in (("probe", "BLOB"), ("digest", "BLOB"), ("missing_since", "REAL"),
                            ("camera", "TEXT"), ("lens", "TEXT"), ("video_keys", "BLOB"),
                            ("video_frames", "BLOB"), ("tags_done", "INTEGER NOT NULL DEFAULT 0"),
-                           ("profile", "TEXT NOT NULL DEFAULT ''")):
+                           ("profile", "TEXT NOT NULL DEFAULT ''"), ("sharpness", "REAL")):
             if name not in columns:
                 self._db.execute(f"ALTER TABLE files ADD COLUMN {name} {kind}")
+        if "eyes" not in {row[1] for row in self._db.execute("PRAGMA table_info(faces)")}:
+            self._db.execute("ALTER TABLE faces ADD COLUMN eyes REAL")
         if "profile" not in columns:
             # Bildprofil gibt es seit 0.12.0: Kameradaten von Fujifilm und Nikon einmal neu lesen
             self._db.execute("UPDATE files SET camera=NULL WHERE camera LIKE 'fujifilm%' OR camera LIKE 'nikon%'")
@@ -516,11 +526,50 @@ class Catalog:
 
     # --- Index -------------------------------------------------------------
 
-    def index_state(self, file_id: int) -> tuple[bool, bool, bool, bool, bool]:
-        """Was schon erfasst ist: Metadaten, Gesichter, Bildinhalt, Kamera, Vorschläge."""
-        row = self._all("SELECT meta_done,faces_done,clip IS NOT NULL,camera IS NOT NULL,tags_done>=? FROM files WHERE id=?",
-                        (keywords.VERSION, file_id))[0]
+    def index_state(self, file_id: int) -> tuple[bool, bool, bool, bool, bool, bool, bool]:
+        """Was schon erfasst ist: Metadaten, Gesichter, Bildinhalt, Kamera, Vorschläge, Schärfe, Augen."""
+        row = self._all("SELECT meta_done,faces_done,clip IS NOT NULL,camera IS NOT NULL,tags_done>=?,"
+                        "sharpness IS NOT NULL,NOT EXISTS(SELECT 1 FROM faces WHERE file_id=files.id AND score>0 "
+                        "AND eyes IS NULL) FROM files WHERE id=?", (keywords.VERSION, file_id))[0]
         return tuple(map(bool, row))
+
+    def save_sharpness(self, file_id: int, value: float) -> None:
+        with self._write() as db:
+            db.execute("UPDATE files SET sharpness=? WHERE id=?", (value, file_id))
+
+    def face_boxes(self, file_id: int) -> list[tuple[float, float, float, float]]:
+        """Erkannte Gesichter als (x, y, Breite, Höhe) relativ zum Bild."""
+        return self._all("SELECT x,y,w,h FROM faces WHERE file_id=? AND score>0", (file_id,))
+
+    def faces_without_eyes(self, file_id: int) -> list[tuple[int, float, float, float, float]]:
+        return self._all("SELECT id,x,y,w,h FROM faces WHERE file_id=? AND score>0 AND eyes IS NULL", (file_id,))
+
+    def save_eyes(self, values: list[tuple[int, float]]) -> None:
+        with self._write() as db:
+            db.executemany("UPDATE faces SET eyes=? WHERE id=?", [(v, i) for i, v in values])
+
+    def blurry_paths(self) -> list[str]:
+        return self.library_paths("sharpness>=0 AND sharpness<?", (quality.BLURRY,))
+
+    def closed_eyes_paths(self) -> list[str]:
+        return self.library_paths(_CLOSED_EYES, (quality.EYES_CLOSED,))
+
+    def review_counts(self) -> tuple[int, int]:
+        """Wie viele Dateien vermutlich unscharf sind und auf wie vielen jemand die Augen zu hat."""
+        scope, args = self._library()
+        return self._all(f"SELECT COALESCE(SUM(sharpness>=0 AND sharpness<?),0),COALESCE(SUM({_CLOSED_EYES}),0) "
+                         f"FROM files WHERE {scope}", (quality.BLURRY, quality.EYES_CLOSED, *args))[0]
+
+    def review_notes(self, path: str) -> tuple[bool, list[str]]:
+        """(vermutlich unscharf, Namen derer mit geschlossenen Augen; leer heißt unbenannt)."""
+        rows = self._all("SELECT id,sharpness FROM files WHERE path=?", (path,))
+        if not rows:
+            return False, []
+        file_id, value = rows[0]
+        names = [r[0] or "" for r in self._all(
+            "SELECT persons.name FROM faces LEFT JOIN persons ON persons.id=person_id "
+            f"WHERE faces.file_id=? AND {_COUNTED_FACE} ORDER BY x", (file_id, quality.EYES_CLOSED))]
+        return quality.is_blurry(value), names
 
     def save_metadata(self, file_id: int, taken: str, lat, lon, dhash: bytes | None) -> None:
         with self._write() as db:

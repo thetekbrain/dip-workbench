@@ -19,6 +19,7 @@ _TEXT = (f"{_HF}/sentence-transformers/clip-ViT-B-32-multilingual-v1/resolve/"
          "58edf8cada9e398793dca955574a48cbb7f18be2")
 _TAGS = f"{_HF}/anakhiu/ram-plus-onnx-int8/resolve/f5226bd4d7667a08fe475b95dcf0be66c86aa4fb"
 _UPSCALE = f"{_HF}/julienkay/Real-ESRGAN-onnx/resolve/1ce5efdac214aba21df96f678ccbb8f823c4ab56"
+_LANDMARKS = f"{_HF}/public-data/insightface/resolve/33c1063c49c785b7652d3fd529f86fa4f149392b"
 _GEO = "https://download.geonames.org/export/dump"
 
 
@@ -84,6 +85,12 @@ BUNDLES = {
         "BSD-3-Clause",
         (Asset("upscale_x4.onnx", f"{_UPSCALE}/onnx/RealESRGAN_x4plus.onnx", 33732421,
                "249541812cd304f157c230e5019e2710c3ae91204e7f5bb292cd792b4a44cd0d"),),
+    ),
+    "eyes": Bundle(
+        "eyes", tr("Geschlossene Augen erkennen"), "huggingface.co/public-data/insightface (2d106det aus buffalo_l)",
+        tr("InsightFace, nur nicht-kommerzielle Nutzung"),
+        (Asset("face_landmarks.onnx", f"{_LANDMARKS}/models/buffalo_l/2d106det.onnx", 5030888,
+               "f001b856447c413801ef5c42091ed0cd516fcd21f2d6b79635b1e733a7109dbf"),),
     ),
     "geo": Bundle(
         "geo", tr("Ortsnamen zu GPS-Koordinaten"), "download.geonames.org", "GeoNames, CC BY 4.0",

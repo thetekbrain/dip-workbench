@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.15.1. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.16.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -20,6 +20,7 @@ Dieses Handbuch beschreibt die Bedienung auf dem Mac und nennt die deutschen Nam
 - [Ein Bild groß ansehen](#ein-bild-groß-ansehen)
 - [Bilder vergleichen](#bilder-vergleichen)
 - [Duplikate und fast gleiche Bilder](#duplikate-und-fast-gleiche-bilder)
+- [Aussortieren](#aussortieren)
 - [Karte und Orte](#karte-und-orte)
 - [Kameras und Objektive](#kameras-und-objektive)
 - [Dateien umbenennen](#dateien-umbenennen)
@@ -74,7 +75,7 @@ Im Hintergrund legt DIP Workbench einen **Katalog** an. Das ist eine Datenbank f
 
 ### KI-Modelle und Ortsdaten laden
 
-DIP Workbench funktioniert ohne Zusatzdaten. Nur diese fünf Funktionen brauchen einen einmaligen Download:
+DIP Workbench funktioniert ohne Zusatzdaten. Nur diese sechs Funktionen brauchen einen einmaligen Download:
 
 | Auswahl im Fenster | Wofür | Größe |
 |---|---|---|
@@ -82,6 +83,7 @@ DIP Workbench funktioniert ohne Zusatzdaten. Nur diese fünf Funktionen brauchen
 | Suche nach Bildinhalten | Suchen mit Worten wie „Hund am Strand“, ähnliche Bilder finden | 491 MB |
 | Schlagwörter vorschlagen | Passende Schlagwörter für Fotos und Videos vorschlagen | 873 MB |
 | Vergrößern mit KI | Fotos beim [Export](#mit-ki-vergrößern) vergrößern | 34 MB |
+| Geschlossene Augen erkennen | Fotos, auf denen jemand die Augen zu hat, [aussortieren](#aussortieren). Braucht die Gesichtserkennung | 5 MB |
 | Ortsnamen zu GPS-Koordinaten | Länder und Orte in der Bibliothek | 13 MB |
 
 1. Wähle im Menü **Datei → KI-Modelle und Ortsdaten …**.
@@ -93,7 +95,7 @@ Schließt du das Fenster vorher, bricht der Download ab. Fertig geladene Dateien
 
 Danach untersucht DIP Workbench die Ordner deiner Bibliothek. Hast du noch keine, lies [Ordner zur Bibliothek hinzufügen](#ordner-zur-bibliothek-hinzufügen).
 
-Die Gesichtserkennung verwendet Modelle von InsightFace. Sie sind nur für nicht-kommerzielle Nutzung freigegeben. Setzt du DIP Workbench beruflich ein, hake **Gesichtserkennung** nicht an.
+Die Gesichtserkennung und das Erkennen geschlossener Augen verwenden Modelle von InsightFace. Sie sind nur für nicht-kommerzielle Nutzung freigegeben. Setzt du DIP Workbench beruflich ein, hake **Gesichtserkennung** und **Geschlossene Augen erkennen** nicht an.
 
 ## Das Fenster im Überblick
 
@@ -201,6 +203,7 @@ DIP Workbench startet mit der Bibliothek. Aus der Ordneransicht kommst du mit ei
 | Schlagwörter | Alle Schlagwörter als Kacheln, darunter **Vorschläge** |
 | Karte | Fotos mit GPS-Daten auf der Weltkarte |
 | Duplikate | **Bitgleiche Dateien** und **Fast gleiche Bilder** |
+| Aussortieren | **Vermutlich unscharf** und **Augen geschlossen**, nur wenn es solche Fotos gibt |
 | Ordner | Deine Bibliotheksordner nach Laufwerk |
 | Alben | Deine Alben |
 | Orte | Länder und Orte |
@@ -230,7 +233,7 @@ Diese Suche braucht das Paket „Suche nach Bildinhalten“ und eine erfasste Bi
 
 DIP Workbench zeigt bis zu 200 Bilder, die besten Treffer zuerst. Weil es immer die ähnlichsten Bilder zeigt, passen die hinteren Treffer oft nicht mehr.
 
-Um die Suche zu beenden, klicke oben auf **Zurück** oder auf das X im Suchfeld. Du siehst dann wieder den Ordner oder die Ansicht von vor der Suche, auch wenn du mehrmals hintereinander gesucht hast. Auch die Sortierung ist wie vorher. Solange die Suche noch läuft, bricht das X sie ab.
+Um die Suche zu beenden, klicke oben auf **Zurück**, drücke Cmd + [ oder klicke auf das X im Suchfeld. Du siehst dann wieder den Ordner oder die Ansicht von vor der Suche, auch wenn du mehrmals hintereinander gesucht hast. Auch die Sortierung ist wie vorher. Solange die Suche noch läuft, bricht das X sie ab.
 
 ### Ähnliche Bilder finden
 
@@ -293,7 +296,7 @@ Die Farben sind **Rot**, **Gelb**, **Grün**, **Blau** und **Violett**. Was sie 
 
 Das kleine Kreuz entfernt ein Schlagwort von allen ausgewählten Bildern. Enthält die Datei schon Schlagwörter aus einem anderen Programm, bietet DIP Workbench einen Knopf wie „3 Schlagwörter aus der Datei übernehmen“ an.
 
-Unter **Bibliothek → Schlagwörter** öffnet ein Klick auf eine Kachel alle zugehörigen Bilder.
+Unter **Bibliothek → Schlagwörter** öffnet ein Klick auf eine Kachel alle zugehörigen Bilder. **Zurück** oben oder Cmd + [ führt wieder zur Übersicht.
 
 DIP Workbench kann dir auch passende Schlagwörter [vorschlagen](#schlagwörter-vorschlagen-lassen).
 
@@ -355,7 +358,7 @@ Bei Sonnenuntergang, Sonnenaufgang und Nacht soll keine der drei Angaben zum Him
 ### Viele Bilder auf einmal
 
 1. Klicke auf **Bibliothek → Schlagwörter → Vorschläge**. Jede Kachel steht für einen Begriff, die häufigsten zuerst.
-2. Klicke auf eine Kachel. Du siehst alle Bilder und Videos mit diesem Vorschlag. Vorne stehen die, bei denen sich das Modell am sichersten ist.
+2. Klicke auf eine Kachel. Du siehst alle Bilder und Videos mit diesem Vorschlag. Vorne stehen die, bei denen sich das Modell am sichersten ist. **Zurück** oben oder Cmd + [ führt wieder zu den Vorschlägen.
 3. Wähle aus, was nicht passt, und klicke oben zum Beispiel auf **3 verwerfen**.
 4. Klicke danach ohne Auswahl auf **Alle übernehmen** und bestätige die Rückfrage.
 
@@ -385,7 +388,7 @@ Findet DIP Workbench **mindestens drei ähnliche Gesichter**, legt es daraus von
 2. Klicke auf den **Stift** am Gesicht.
 3. Tippe den Namen ein oder wähle einen vorhandenen aus und bestätige.
 
-Hast du ein unbekanntes Gesicht benannt, ordnet DIP Workbench ähnliche freie Gesichter gleich mit zu. Ein Doppelklick auf eine Person zeigt ihre Bilder. Dort kannst du sie mit **Person benennen …** ebenfalls benennen.
+Hast du ein unbekanntes Gesicht benannt, ordnet DIP Workbench ähnliche freie Gesichter gleich mit zu. Ein Doppelklick auf eine Person zeigt ihre Bilder. Dort kannst du sie mit **Person benennen …** ebenfalls benennen. **Zurück** oben oder Cmd + [ führt wieder zur Übersicht, aus der du gekommen bist, ebenso bei Unbekannten und Ignorierten.
 
 ### Dieselbe Person steht zweimal da
 
@@ -523,6 +526,38 @@ Nicht alles wird gefunden:
 - Ausschnitte, die kürzer sind als die Hälfte des Originals, erkennt DIP Workbench nicht.
 - Videos über 10 Minuten vergleicht es gröber. Eine gekürzte Fassung kann dabei durchrutschen.
 - Zwei verschieden gekürzte Fassungen können fehlen, wenn das Original nicht in der Bibliothek ist.
+
+## Aussortieren
+
+Beim Abgleich prüft DIP Workbench, ob ein Foto vermutlich unscharf ist und ob jemand darauf die Augen geschlossen hat. Findet es etwas, steht in der Seitenleiste die Gruppe **Aussortieren**:
+
+- **Vermutlich unscharf**: unscharfe und verwackelte Fotos und Videos
+- **Augen geschlossen**: Fotos, auf denen jemand beide Augen zu hat
+
+Daneben steht jeweils die Anzahl. Wählst du ein solches Foto aus, steht im Info-Bereich unter **Hinweis** zum Beispiel „vermutlich unscharf“ oder „Augen geschlossen: Anna“. Bei Gesichtern ohne Namen steht dort „Unbenannt“.
+
+DIP Workbench löscht und versteckt nichts von selbst. Sieh dir die Fotos an und lösche, was du nicht brauchst, zum Beispiel mit **Bearbeiten → In den Papierkorb**. Beides sind Hinweise zum Durchsehen, kein sicheres Urteil.
+
+### Unscharfe Fotos
+
+Dafür brauchst du keinen Download. Es zählt die schärfste Stelle im Bild, bei Personen das schärfste Gesicht. Ein Porträt mit weichem Hintergrund gilt deshalb nicht als unscharf. Auch Verwackeln in nur eine Richtung erkennt DIP Workbench, Bildrauschen und wenig Kontrast stören nicht.
+
+- Himmel, Nebel und glatte Flächen ohne Struktur bewertet DIP Workbench nicht.
+- Von einem Video prüft es einige Einzelbilder. Gemeldet wird es nur, wenn alle unscharf sind.
+- Geprüft werden Fotos, RAW-Dateien und Videos, nicht TIFF, PSD und PDF.
+
+### Geschlossene Augen
+
+Dafür brauchst du die Pakete **Gesichtserkennung** und **Geschlossene Augen erkennen**, siehe [KI-Modelle und Ortsdaten laden](#ki-modelle-und-ortsdaten-laden). DIP Workbench misst die Augen an den Gesichtern, die die Gesichtserkennung gefunden hat. Deshalb gilt das nur für Fotos, nicht für Videos.
+
+- Zwinkern zählt nicht. Erst wenn beide Augen zu sind, meldet DIP Workbench das Foto.
+- Kleine Gesichter und stark zur Seite gedrehte bewertet es nicht, ebenso Gesichter, die du [von Hand eingetragen](#jemanden-von-hand-eintragen) hast.
+- Ignorierte Fremde und Gesichter, bei denen du „Das ist nicht …“ gewählt hast, zählen nicht.
+- Die Erkennung ist erst an wenigen Gesichtern geprüft. Bei stark zusammengekniffenen Augen kann sie sich irren.
+
+### Nach dem Update auf 0.16.0
+
+Der erste Abgleich misst alle Fotos und Videos einmal nach. Bei großen Bibliotheken dauert das eine Weile. Danach misst DIP Workbench nur noch neue Dateien. Lädst du das Paket für die Augen später, holt der nächste Abgleich nur das nach.
 
 ## Karte und Orte
 
@@ -847,7 +882,7 @@ Beim [Drucken](#drucken) nimmt DIP Workbench das Bild der Kamera. Nur wenn es f�
 
 Ein Video startet, sobald du es öffnest. In der Leiste darunter findest du Abspielen, Position und Lautstärke. Die Leertaste hält an und spielt weiter. **M** schaltet den Ton aus und ein. DIP Workbench merkt sich die Lautstärke.
 
-DIP Workbench kennt unter anderem MP4, MOV, M4V, AVI, MKV und WebM. Bewerten, Schlagwörter, vorgeschlagene Schlagwörter, Alben, Umbenennen, Bitgleiche Dateien und Fast gleiche Bilder funktionieren auch mit Videos. Vergleichen und Gesichtserkennung nicht. Beim [Export](#exportieren) werden Videos unverändert kopiert, samt Aufnahmeort. Beim [Drucken](#drucken) kommt ein Standbild aufs Papier.
+DIP Workbench kennt unter anderem MP4, MOV, M4V, AVI, MKV und WebM. Bewerten, Schlagwörter, vorgeschlagene Schlagwörter, Alben, Umbenennen, Bitgleiche Dateien, Fast gleiche Bilder und **Vermutlich unscharf** funktionieren auch mit Videos. Vergleichen, Gesichtserkennung und **Augen geschlossen** nicht. Beim [Export](#exportieren) werden Videos unverändert kopiert, samt Aufnahmeort. Beim [Drucken](#drucken) kommt ein Standbild aufs Papier.
 
 **Fast gleiche Bilder** vergleicht Videos über ihre ganze Länge, siehe [Fast gleiche Videos](#fast-gleiche-videos). Die Suche nach Bildinhalten beurteilt ein Video dagegen nur nach einem einzigen Bild daraus. Für [vorgeschlagene Schlagwörter](#schlagwörter-vorschlagen-lassen) zählen fünf Bilder.
 
@@ -873,6 +908,7 @@ Für F2 und andere F-Tasten musst du auf manchen Mac-Tastaturen zusätzlich fn d
 | Cmd + Umschalt + D | Diashow |
 | F oder F11 | Vollbild |
 | F5 | Aktualisieren |
+| Cmd + [ | Zurück zur Übersicht oder zur Ansicht vor einer Suche |
 | Cmd + Q | DIP Workbench beenden |
 
 ### Im Raster
@@ -959,7 +995,7 @@ Der Katalog und die Einstellungen liegen im Ordner `~/Library/Application Suppor
 
 ### Was auf deinem Mac bleibt
 
-Deine Fotos und Videos, alle Angaben im Katalog, die Gesichtserkennung, die Vorschläge für Schlagwörter, die Suche nach Bildinhalten und das Vergrößern mit KI. DIP Workbench hat kein Benutzerkonto. Fotos und Videos lädt es nur hoch, wenn du beim Export ausdrücklich ein Ziel aus rclone wählst, siehe [Hochladen mit rclone](#hochladen-mit-rclone).
+Deine Fotos und Videos, alle Angaben im Katalog, die Gesichtserkennung, die Vorschläge für Schlagwörter, die Suche nach Bildinhalten, das Vergrößern mit KI und die Prüfung auf Unschärfe und geschlossene Augen. DIP Workbench hat kein Benutzerkonto. Fotos und Videos lädt es nur hoch, wenn du beim Export ausdrücklich ein Ziel aus rclone wählst, siehe [Hochladen mit rclone](#hochladen-mit-rclone).
 
 Der Katalog enthält Namen und Merkmale der erkannten Gesichter. Er ist nicht verschlüsselt. Wer deinen Benutzerordner lesen kann, kann auch den Katalog lesen. Dasselbe gilt für jede [Sicherung des Katalogs](#katalog-sichern): Wer die Datei hat, kann Namen und Gesichtsmerkmale lesen.
 
