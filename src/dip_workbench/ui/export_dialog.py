@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import os
+import shutil
+import tempfile
 import threading
 from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import QLocale, QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QImage, QPainter, QPen
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QGroupBox,
-                               QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QGroupBox,
+                               QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox,
                                QProgressBar, QPushButton, QSizePolicy, QSlider, QSpinBox, QVBoxLayout, QWidget)
 
-from .. import batch, formats, ml
+from .. import batch, cloud, formats, ml
 from ..catalog import Catalog
 from ..i18n import tr
 from .common import Tasks, to_qimage
@@ -188,6 +190,7 @@ class ExportDialog(QDialog):
     """Für ausgewählte Dateien (`paths`) oder ganze Alben, dann mit Liste zum Anhaken (`albums`)."""
 
     _progress = Signal(int, int, str)
+    _uploaded = Signal(int, int)  # geladene und gesamte Bytes beim Hochladen
 
     def __init__(self, tasks: Tasks, settings, parent=None, paths: list[str] = (),
                  catalog: Catalog | None = None, chosen: tuple[int, ...] = (), model_dir: Path | None = None):
@@ -214,7 +217,12 @@ class ExportDialog(QDialog):
 
         standard = Path.home() / "Pictures" / "Export" if catalog else Path(self._paths[0]).parent / "Export"
         self._folder = QLineEdit(settings.value("batch/folder", str(standard)))
-        choose = QPushButton(tr("Wählen …"))
+        self._folder.setToolTip(tr("Ein Ordner auf dem Mac oder ein Ziel aus rclone wie pcloud:Fotos. "
+                                   "Dorthin lädt DIP Workbench nach dem Export hoch."))
+        self._rclone, self._remotes = cloud.find(), []
+        if self._rclone:  # Ziele im Hintergrund abfragen, rclone kann einen Moment brauchen
+            tasks.run(lambda: cloud.remotes(self._rclone), self._found_remotes)
+        self._choose = choose = QPushButton(tr("Wählen …"))
         choose.clicked.connect(self._choose_folder)
         self._template = QComboBox()
         self._template.addItem(tr("Eigene Einstellungen"), None)
@@ -336,6 +344,7 @@ class ExportDialog(QDialog):
         self._buttons.accepted.connect(self._run)
         self._buttons.rejected.connect(self.reject)
         self._progress.connect(self._show_progress)
+        self._uploaded.connect(self._show_upload)
 
         right = QVBoxLayout()
         right.setSpacing(PAD)
@@ -640,9 +649,35 @@ class ExportDialog(QDialog):
 
     # --- Ausführen ---------------------------------------------------------
 
+    def _found_remotes(self, names: list[str]) -> None:
+        if self._open:
+            self._remotes = names
+
+    def _target(self) -> tuple[str, str] | None:
+        """(Ziel, Ordner), wenn ein rclone-Ziel eingetragen ist."""
+        return cloud.split(self._folder.text(), self._remotes)
+
     def _choose_folder(self) -> None:
-        if folder := QFileDialog.getExistingDirectory(self, tr("Zielordner"), self._folder.text()):
+        if self._remotes:  # mit rclone: Ordner auf dem Mac oder ein Ziel zum Hochladen
+            menu = QMenu(self)
+            menu.addAction(tr("Ordner auf dem Mac …"), self._choose_local)
+            menu.addSeparator()
+            for name in self._remotes:
+                menu.addAction(tr("Hochladen nach {name}", name=name), lambda name=name: self._choose_remote(name))
+            menu.exec(self._choose.mapToGlobal(self._choose.rect().bottomLeft()))
+        else:
+            self._choose_local()
+
+    def _choose_local(self) -> None:
+        start = "" if self._target() else self._folder.text()
+        if folder := QFileDialog.getExistingDirectory(self, tr("Zielordner"), start):
             self._folder.setText(folder)
+
+    def _choose_remote(self, name: str) -> None:
+        folder = self._settings.value(f"batch/remote/{name}", "DIP Workbench")
+        self._folder.setText(f"{name}:{folder}")
+        self._folder.setFocus()
+        self._folder.setSelection(len(name) + 1, len(folder))  # Ordner gleich überschreibbar
 
     def options(self) -> batch.Options:
         crop, template = self._view.crop if self._single else None, self._template.currentData()
@@ -671,7 +706,11 @@ class ExportDialog(QDialog):
         groups = [(name, [p for p in paths if p not in lost]) for name, paths in self._groups()]
         if not any(paths for _, paths in groups):
             return
-        if not Path(self._folder.text()).expanduser().is_absolute():
+        target = self._target()
+        if not target and self._rclone and ":" in self._folder.text() and not self._folder.text().startswith("/"):
+            self._remotes = cloud.remotes(self._rclone)  # Abfrage im Hintergrund noch nicht fertig
+            target = self._target()
+        if not target and not Path(self._folder.text()).expanduser().is_absolute():
             QMessageBox.warning(self, tr("Zielordner"), tr("Bitte einen vollständigen Ordnerpfad angeben."))
             return
         options = self.options()
@@ -695,26 +734,71 @@ class ExportDialog(QDialog):
             self._list.setEnabled(False)
         self._bar.setMaximum(sum(len(paths) for _, paths in groups))
         self._bar.show()
-        self._tasks.run(lambda: batch.export(groups, options, self._progress.emit, self._cancel.is_set),
-                        self._done, self._failed)
+        if target:
+            self._settings.setValue(f"batch/remote/{target[0]}", target[1])
+        self._upload_target = f"{target[0]}:{target[1]}" if target else ""
+        rclone, cancelled = self._rclone, self._cancel.is_set
+
+        def work():
+            if not target:
+                return (*batch.export(groups, options, self._progress.emit, cancelled), False)
+            # Erst in einen eigenen Zwischenordner exportieren, dann hochladen und aufräumen
+            options.output_dir = Path(tempfile.mkdtemp(prefix="dip-workbench-export-"))
+            try:
+                written, errors = batch.export(groups, options, self._progress.emit, cancelled)
+                done = bool(written) and not cancelled() and cloud.upload(
+                    rclone, options.output_dir, self._upload_target, self._uploaded.emit, cancelled)
+                return written, errors, done
+            finally:
+                shutil.rmtree(options.output_dir, ignore_errors=True)
+        self._tasks.run(work, self._done, self._failed)
 
     def _show_progress(self, number: int, total: int, path: str) -> None:
         self._bar.setValue(number - 1)
         self._bar.setFormat(tr("{number} von {total}: {name}", number=number, total=total, name=os.path.basename(path)))
 
+    def _show_upload(self, done: int, total: int) -> None:
+        self._bar.setMaximum(1000)
+        self._bar.setValue(round(1000 * done / total) if total else 0)
+        locale = QLocale()
+        self._bar.setFormat(tr("Hochladen: {done} von {total}", done=locale.formattedDataSize(done),
+                               total=locale.formattedDataSize(total)))
+
     def _done(self, result) -> None:
         self._running = False
-        written, errors = result
+        written, errors, uploaded = result
         text = tr("{n} Dateien exportiert.", n=len(written))
-        if self._cancel.is_set():
+        if uploaded:
+            text = tr("{n} Dateien nach {target} hochgeladen.", n=len(written), target=self._upload_target)
+        elif self._upload_target and written:
+            text = tr("Abgebrochen. Nichts wurde vollständig hochgeladen.")
+        elif self._cancel.is_set():
             text = tr("Abgebrochen. {n} Dateien waren schon exportiert.", n=len(written))
         box = QMessageBox(QMessageBox.Icon.Warning if errors else QMessageBox.Icon.Information,
                           "Export", text, parent=self)
         if errors:
             box.setInformativeText(tr("{n} Dateien konnten nicht exportiert werden.", n=len(errors)))
             box.setDetailedText("\n".join(f"{os.path.basename(p)}: {e}" for p, e in errors))
+        share = box.addButton(tr("Link kopieren"), QMessageBox.ButtonRole.ActionRole) if uploaded else None
+        box.addButton(QMessageBox.StandardButton.Ok)
         box.exec()
+        if share and box.clickedButton() is share:
+            self._copy_link()
         self.accept()
+
+    def _copy_link(self) -> None:
+        """Öffentlichen Link zum Zielordner holen, sofern der Anbieter das kann."""
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            url = cloud.link(self._rclone, self._upload_target)
+        except Exception as error:
+            QApplication.restoreOverrideCursor()
+            QMessageBox.warning(self, tr("Link kopieren"), tr("Der Anbieter gibt keinen Link heraus: {error}",
+                                                              error=error))
+            return
+        QApplication.restoreOverrideCursor()
+        QApplication.clipboard().setText(url)
+        QMessageBox.information(self, tr("Link kopieren"), tr("Der Link ist in der Zwischenablage:\n{url}", url=url))
 
     def _failed(self, error: Exception) -> None:
         self._running = False

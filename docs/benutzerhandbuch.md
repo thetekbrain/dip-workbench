@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.13.2. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.14.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -611,7 +611,7 @@ Das Datum muss im Namen in der Reihenfolge Jahr, Monat, Tag stehen. Erkannt werd
 Beim Export entstehen neue Dateien. Die Originale bleiben unverändert und vorhandene Dateien werden nicht überschrieben. Gibt es einen Namen schon, hängt DIP Workbench „(2)“ an.
 
 1. Wähle Bilder oder Videos aus und drücke **Cmd + E** oder wähle **Bearbeiten → Exportieren …**. Für ganze Alben siehe [Ganze Alben exportieren](#ganze-alben-exportieren).
-2. Wähle den **Zielordner**. Beim ersten Mal schlägt DIP Workbench einen Ordner „Export“ neben deinen Bildern vor.
+2. Wähle den **Zielordner**. Beim ersten Mal schlägt DIP Workbench einen Ordner „Export“ neben deinen Bildern vor. Statt in einen Ordner kannst du auch direkt ins Internet hochladen, siehe [Hochladen mit rclone](#hochladen-mit-rclone).
 3. Stelle ein, was du brauchst:
    - **Vorlage**: fertige Einstellungen für Instagram und Facebook, siehe [Vorlagen für Instagram und Facebook](#vorlagen-für-instagram-und-facebook). Sonst bleibt es bei **Eigene Einstellungen**.
    - **Format**: JPEG, PNG, WebP, AVIF, HEIC, TIFF oder PDF. **Original unverändert** kopiert die Dateien, wie sie sind. Dann gelten nur noch Zielordner und Dateiname.
@@ -633,7 +633,7 @@ Sterne, Farben, Schlagwörter und Personen aus dem Katalog landen nicht in den e
 
 ### Vorlagen für Instagram und Facebook
 
-Eine Vorlage stellt alles passend ein: JPEG mit Qualität 85, **Normal nachschärfen**, Größe und Zuschnitt, ohne EXIF-Angaben und Aufnahmeort. DIP Workbench lädt nichts hoch. Die exportierten Dateien stellst du selbst bei Instagram oder Facebook ein.
+Eine Vorlage stellt alles passend ein: JPEG mit Qualität 85, **Normal nachschärfen**, Größe und Zuschnitt, ohne EXIF-Angaben und Aufnahmeort. Zu Instagram und Facebook lädt DIP Workbench nichts hoch. Die exportierten Dateien stellst du selbst dort ein.
 
 | Vorlage | Größe in Pixeln, höchstens |
 |---|---|
@@ -700,6 +700,30 @@ Jedes Album bekommt im Zielordner einen eigenen Unterordner mit seinem Namen. Di
 DIP Workbench exportiert immer das ganze Album, auch wenn gerade ein Filter eingestellt ist. Möchtest du nur die gefilterten Bilder, wähle sie vorher aus.
 
 Sind Dateien nicht zu finden, steht das unten im Fenster, bevor du exportierst. **Anzeigen …** nennt sie. Meist ist eine Festplatte nicht verbunden. DIP Workbench überspringt diese Dateien, die übrigen kannst du trotzdem exportieren.
+
+### Hochladen mit rclone
+
+DIP Workbench kann die exportierten Dateien gleich zu einem Speicher im Internet hochladen, etwa zu pCloud. Dafür nutzt es das freie Programm [rclone](https://rclone.org). Ausprobiert ist das mit pCloud.
+
+**Einmal vorbereiten:** Installiere rclone selbst, zum Beispiel mit Homebrew (`brew install rclone`), und richte im Terminal mit `rclone config` mindestens ein Ziel ein. Dabei meldest du dich beim Anbieter an. DIP Workbench richtet keine Ziele ein und speichert keine Zugangsdaten, es fragt rclone nur nach den Namen der Ziele. Ohne rclone sieht das Exportfenster aus wie bisher.
+
+1. Öffne das Exportfenster wie oben und stelle Format, Größe und alles Weitere ein. Auch Vorlagen, Zuschnitt, Nachschärfen und Vergrößern mit KI gelten.
+2. Klicke neben dem **Zielordner** auf **Wählen …** und wähle **Hochladen nach** mit dem Namen deines Ziels. Mit **Ordner auf dem Mac …** wählst du wie bisher einen Ordner.
+3. Im Feld steht jetzt das Ziel mit einem Ordner, etwa `pcloud:DIP Workbench`. Der Ordnername ist markiert, du kannst ihn gleich überschreiben, zum Beispiel mit `Fotos/Urlaub`. Du kannst Ziel und Ordner auch selbst eintippen.
+4. Klicke auf **Exportieren**.
+
+DIP Workbench exportiert zuerst in einen Zwischenordner auf deinem Mac, lädt dann alles hoch und löscht den Zwischenordner danach wieder. Der Balken zählt erst die Dateien, dann zeigt er zum Beispiel „Hochladen: 12 MB von 30 MB“. **Abbrechen** beendet auch das Hochladen. Dann steht dort „Abgebrochen. Nichts wurde vollständig hochgeladen.“
+
+Am Ende kannst du auf **Link kopieren** klicken. DIP Workbench holt dann über rclone einen öffentlichen Link zum Zielordner und legt ihn in die Zwischenablage. Das geht nur, wenn der Anbieter solche Links anbietet, sonst erscheint eine Meldung.
+
+Gut zu wissen:
+
+- **Wer den Link hat, sieht den ganzen Ordner**, auch Dateien, die schon vorher darin lagen. Nimm zum Teilen einen eigenen Ordner.
+- Für jedes Ziel merkt sich DIP Workbench den zuletzt benutzten Ordner. Beim ersten Mal schlägt es „DIP Workbench“ vor.
+- Bei [ganzen Alben](#ganze-alben-exportieren) bekommt jedes Album im Zielordner einen Unterordner.
+- Videos werden unverändert hochgeladen, samt Aufnahmeort, siehe [Aufnahmeort und andere Angaben](#aufnahmeort-und-andere-angaben).
+- Am Ziel ersetzt DIP Workbench nichts. Liegt dort schon eine Datei mit demselben Namen, bekommt die neue „(2)“ angehängt, wie bei Ordnern auf dem Mac.
+- Instagram und Facebook kann rclone nicht. Dafür gibt es die [Vorlagen](#vorlagen-für-instagram-und-facebook).
 
 ### Aufnahmeort und andere Angaben
 
@@ -907,7 +931,7 @@ Der Katalog und die Einstellungen liegen im Ordner `~/Library/Application Suppor
 
 ### Was auf deinem Mac bleibt
 
-Deine Fotos und Videos, alle Angaben im Katalog, die Gesichtserkennung, die Vorschläge für Schlagwörter, die Suche nach Bildinhalten und das Vergrößern mit KI. DIP Workbench hat kein Benutzerkonto und lädt keine Bilder hoch.
+Deine Fotos und Videos, alle Angaben im Katalog, die Gesichtserkennung, die Vorschläge für Schlagwörter, die Suche nach Bildinhalten und das Vergrößern mit KI. DIP Workbench hat kein Benutzerkonto. Fotos und Videos lädt es nur hoch, wenn du beim Export ausdrücklich ein Ziel aus rclone wählst, siehe [Hochladen mit rclone](#hochladen-mit-rclone).
 
 Der Katalog enthält Namen und Merkmale der erkannten Gesichter. Er ist nicht verschlüsselt. Wer deinen Benutzerordner lesen kann, kann auch den Katalog lesen. Dasselbe gilt für jede [Sicherung des Katalogs](#katalog-sichern): Wer die Datei hat, kann Namen und Gesichtsmerkmale lesen.
 
@@ -917,10 +941,14 @@ Der Katalog enthält Namen und Merkmale der erkannten Gesichter. Er ist nicht ve
 |---|---|---|
 | Du klickst auf **Herunterladen** | huggingface.co (KI-Modelle), download.geonames.org (Ortsdaten) | Deine IP-Adresse, welche Datei du lädst und die Version von DIP Workbench |
 | Du hast **Kartenbilder laden** zugestimmt und eine Karte ist zu sehen | tile.openstreetmap.org | Deine IP-Adresse, der gezeigte Kartenausschnitt und die Version von DIP Workbench |
+| Du exportierst zu einem Ziel aus rclone | der Anbieter, den du in rclone eingerichtet hast, etwa pCloud | Die exportierten Dateien mit allem, was sie enthalten, auch Aufnahmeort und EXIF-Angaben, wenn du sie nicht abwählst. Dazu deine IP-Adresse und deine Anmeldung bei diesem Anbieter |
+| Du klickst nach dem Hochladen auf **Link kopieren** | derselbe Anbieter | Die Bitte um einen öffentlichen Link zum Zielordner. Wer den Link hat, sieht den ganzen Ordner |
 
 Die Zustimmung zu den Kartenbildern gilt dauerhaft, auch für die kleine Karte im Info-Bereich. Bei einem Bild mit GPS-Daten zeigt der Ausschnitt die Umgebung des Aufnahmeorts.
 
 Die Ortsnamen ermittelt DIP Workbench nach dem Download ohne Internet.
+
+Das Hochladen erledigt rclone, ein eigenes Programm, das du selbst installierst. Es gehört nicht zu DIP Workbench. Was der Anbieter mit deinen Dateien macht, regeln seine Bedingungen.
 
 ## Häufige Fragen
 

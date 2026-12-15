@@ -109,6 +109,7 @@ Automatische Tests arbeiten mit erzeugten Bildern und Gesichtsdaten. Echte KI-Mo
 | exportiert mit Vorlagen für Instagram und Facebook in genau den nötigen Maßen, ohne Aufnahmeort | Soll | `test_export_templates`, `test_export_templates_in_the_window` | H17 |
 | schärft beim Export nach dem Verkleinern nach, Transparenz bleibt | Soll | `test_sharpening_after_resize`, `test_export_templates_in_the_window` | |
 | vergrößert beim Export mit KI (Real-ESRGAN) in Kacheln ohne Nähte, höchstens 50 Megapixel, und merkt sich die Wahl | Kann | `test_upscale_in_tiles_without_seams`, `test_export_upscales_before_resize`, `test_export_remembers_upscaling` | |
+| lädt nach dem Export über ein installiertes rclone hoch, ersetzt am Ziel nichts, räumt den Zwischenordner auf und holt auf Wunsch einen Link | Kann | `test_split_target`, `test_remotes`, `test_upload_reports_progress_and_copies`, `test_upload_error_and_cancel`, `test_upload_never_replaces_files_at_the_target`, `test_link`, `test_export_uploads_with_rclone` | |
 | entfernt auf Wunsch Aufnahmeort und EXIF | Muss | `test_convert_strips_gps_and_metadata` | |
 | teilt Fotos auf Druckseiten auf: einzeln, mehrere, feste Größe, Kontaktabzug | Muss | `test_cells_fill_the_page`, `test_fixed_sizes_use_the_paper_well`, `test_layouts_in_the_window` | H16 |
 | druckt, was die Vorschau zeigt, und verändert kein Foto | Muss | `test_prints_into_a_pdf`, `test_moving_the_visible_part` | H16 |

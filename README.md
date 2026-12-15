@@ -1,8 +1,9 @@
 # DIP Workbench
 
 DIP Workbench ist eine Fotoverwaltung für den Mac, mit der du Fotos und Videos ansiehst, sortierst, wiederfindest,
-exportierst und druckst. Alles läuft auf deinem Rechner, ohne Konto und ohne Cloud. Deine Dateien bleiben in ihren
-Ordnern, und ihr Bild bleibt unverändert: Was die App am Bild ändert, etwa beim Export, landet in neuen Dateien.
+exportierst und druckst. Alles läuft auf deinem Rechner, ohne Konto und ohne Cloud; hochgeladen wird nur, wenn du es
+beim Export ausdrücklich wählst. Deine Dateien bleiben in ihren Ordnern, und ihr Bild bleibt unverändert: Was die App am
+Bild ändert, etwa beim Export, landet in neuen Dateien.
 
 ## Inhalt
 
@@ -43,7 +44,7 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 
    ```bash
    cd ~/Downloads
-   shasum -a 256 -c DIP-Workbench-0.13.2.dmg.sha256
+   shasum -a 256 -c DIP-Workbench-0.14.0.dmg.sha256
    ```
 
 3. Steht hinter dem Dateinamen **OK**, stimmt die Datei. Steht dort **FAILED**, öffne sie nicht und lade sie neu.
@@ -61,7 +62,8 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
   finden. Gelöscht wird nichts von selbst.
 - **[Umbenennen](docs/benutzerhandbuch.md#dateien-umbenennen):** viele Dateien auf einmal, nach Datum, Kamera oder Nummer
 - **[Exportieren](docs/benutzerhandbuch.md#exportieren):** Format, Größe, Zuschnitt, Nachschärfen,
-  Vergrößern mit KI und Wasserzeichen, auch ganze Alben und mit Vorlagen für Instagram und Facebook
+  Vergrößern mit KI und Wasserzeichen, auch ganze Alben und mit Vorlagen für Instagram und Facebook. Auf Wunsch
+  [hochladen](docs/benutzerhandbuch.md#hochladen-mit-rclone) mit einem selbst installierten rclone, etwa zu pCloud
 - **[Drucken](docs/benutzerhandbuch.md#drucken):** einzelne Fotos, feste Größen oder Kontaktabzug, auch als PDF
 - **[Formate](docs/benutzerhandbuch.md#welche-dateien-dip-workbench-kennt):** die üblichen Bild- und Videoformate, RAW
   vieler Kameras, PSD, TIFF und PDF
@@ -92,11 +94,12 @@ denn von selbst geschieht das nicht. Mehr dazu unter [Datensicherung](docs/benut
 | Du klickst in der App auf **Herunterladen** | KI-Modelle, auch das für Vergrößern mit KI | huggingface.co |
 | Du klickst in der App auf **Herunterladen** | Ortsdaten | download.geonames.org |
 | Du hast Kartenbildern zugestimmt und siehst eine Karte | Kartenbilder | tile.openstreetmap.org |
+| Du exportierst zu einem Ziel aus rclone | Hochladen der exportierten Dateien, auf Wunsch ein Link zum Ordner | der Anbieter, den du in rclone eingerichtet hast |
 | Du startest oder baust aus dem Quelltext, vor allem beim ersten Mal | Python-Pakete | pypi.org, files.pythonhosted.org |
 | Du startest oder baust aus dem Quelltext und Python fehlt | Python | lädt `uv` von seiner eigenen Quelle |
 
-Sonst lädt die App nichts, und deine Fotos und Videos lädt sie nie hoch. Was bei den Anbietern ankommt, steht unter
-[Datenschutz](docs/benutzerhandbuch.md#datenschutz).
+Sonst lädt die App nichts. Fotos und Videos verlassen deinen Mac nur, wenn du beim Export ausdrücklich ein Ziel aus
+rclone wählst. Was bei den Anbietern ankommt, steht unter [Datenschutz](docs/benutzerhandbuch.md#datenschutz).
 
 ## Aus dem Quelltext starten und bauen
 
@@ -148,7 +151,8 @@ Die direkt verwendeten Pakete stehen in [`pyproject.toml`](pyproject.toml), die 
 
 Nicht in der App enthalten sind die Zusatzdaten: Gesichtsmodelle von InsightFace (nur nicht-kommerziell), Modelle für die
 Bildsuche (MIT, Apache 2.0), RAM++ für Schlagwörter (Apache 2.0), Real-ESRGAN zum Vergrößern (BSD-3-Clause) und
-Ortsdaten von GeoNames (CC BY 4.0). Die Kartenbilder stammen von OpenStreetMap-Mitwirkenden.
+Ortsdaten von GeoNames (CC BY 4.0). Die Kartenbilder stammen von OpenStreetMap-Mitwirkenden. Auch rclone (MIT) zum
+Hochladen ist nicht enthalten, du installierst es bei Bedarf selbst.
 
 Gebaut wird mit Python 3.13 und PyInstaller 6.22. Gebaut und geprüft ist die App auf einem Mac mit Apple-Chip und macOS
 27.2.

@@ -3,6 +3,32 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.14.0 (15.12.2026)
+
+### Neu
+
+- **Hochladen beim Export:** Ist [rclone](https://rclone.org) auf deinem Mac eingerichtet, öffnet „Wählen …“ neben dem
+  Zielordner ein Menü mit „Ordner auf dem Mac …“ und „Hochladen nach …“ für jedes Ziel aus rclone. Du kannst auch
+  direkt Ziel und Ordner eintippen, etwa `pcloud:Fotos/Urlaub`. DIP Workbench exportiert mit allen Einstellungen,
+  lädt die Dateien hoch und löscht danach seine Zwischenkopie.
+- **Fortschritt beim Hochladen:** Nach den Dateien zeigt der Balken „Hochladen: 12 MB von 30 MB“. „Abbrechen“ beendet
+  auch das Hochladen.
+- **Link kopieren:** Am Ende holt dieser Knopf einen öffentlichen Link zum Zielordner und legt ihn in die
+  Zwischenablage, wenn der Anbieter das kann. **Wer den Link hat, sieht den ganzen Ordner**, auch was schon vorher darin lag.
+- **Ordner je Ziel:** DIP Workbench merkt sich für jedes Ziel den zuletzt benutzten Ordner. Beim ersten Mal schlägt
+  es „DIP Workbench“ vor.
+
+**Gut zu wissen**
+
+- **Damit verlassen zum ersten Mal Fotos deinen Mac**, aber nur, wenn du ausdrücklich ein Ziel aus rclone wählst.
+  Ohne rclone sieht das Exportfenster aus wie bisher.
+- rclone installierst du selbst, etwa mit Homebrew, und richtest dort deine Ziele mit `rclone config` ein.
+  DIP Workbench richtet keine Ziele ein und speichert keine Zugangsdaten. Ausprobiert ist es mit pCloud.
+- Alben landen als Unterordner, Videos werden unverändert hochgeladen.
+- Am Ziel wird nie etwas ersetzt. Liegt dort schon eine Datei mit demselben Namen, bekommt die neue „(2)“ angehängt,
+  wie beim Export auf den Mac.
+- Zu Instagram und Facebook kann rclone nicht hochladen. Dafür bleiben die Vorlagen im Export.
+
 ## 0.13.2 (15.12.2026)
 
 ### Behoben

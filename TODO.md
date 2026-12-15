@@ -10,6 +10,10 @@ was fehlt. Ist ein ganzer Abschnitt fertig, kommt er ans Ende unter „Erledigt�
       Einstellungen wie Papiersorte und Qualität kommen vom Druckertreiber; zu prüfen, ob sich Voreinstellungen des
       Treibers (macOS-Druckvorgaben) aus DIP Workbench heraus wählen und speichern lassen
 - [x] Vergrößern mit KI (Real-ESRGAN) beim Export (0.13.0)
+- [x] Hochladen über rclone beim Export, mit Link zum Teilen (0.14.0)
+- [ ] rclone-Ziele in DIP Workbench einrichten (Schritt 2) über die Remote-Control-Schnittstelle (`rclone rcd`):
+      Formular aus der Anbieterliste von rclone, Anmeldung im Browser, Uploads als Aufträge im Hintergrund.
+      Nicht als C-Bibliothek (librclone) einbauen: macht die App 50–60 MB größer, und rclone müsste mitgepflegt werden
 - [ ] **Recherche Bildbearbeitung:** Was lässt sich mit heutigen Bibliotheken und lokalen Modellen sinnvoll
       einbauen, damit weniger andere Programme nötig sind? Zum Beispiel Belichtung und Weißabgleich für RAW,
       Rauschminderung, Objektivkorrektur, Zuschneiden und Ausrichten, KI-Freistellen. Ergebnis als Vorschlag mit

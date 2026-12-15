@@ -1552,3 +1552,41 @@ def test_export_remembers_upscaling(window, folder, tmp_path, monkeypatch):
     assert again.options().upscale == 2
     without = ExportDialog(window.tasks, window.settings, paths=[path], model_dir=tmp_path / "leer")
     assert without.options().upscale == 1 and not without._upscale.isEnabled()
+
+
+def test_export_uploads_with_rclone(window, folder, tmp_path, monkeypatch):
+    import tempfile
+    from dip_workbench import cloud
+    from test_cloud import fake_rclone
+    cloud_dir = tmp_path / "wolke"
+    rclone = fake_rclone(tmp_path, f"""
+        if args[0] == "listremotes":
+            print(json.dumps([{{"name": "pcloud", "type": "pcloud"}}]))
+        elif args[0] == "lsf":
+            sys.exit(0)
+        elif args[0] == "copy":
+            remote, _, path = args[2].partition(":")
+            shutil.copytree(args[1], pathlib.Path({str(cloud_dir)!r}) / remote / path, dirs_exist_ok=True)
+            print(json.dumps({{"level": "notice", "stats": {{"bytes": 10, "totalBytes": 10}}}}), file=sys.stderr)
+    """)
+    monkeypatch.setattr(cloud, "find", lambda: rclone)
+    monkeypatch.setattr(QMessageBox, "exec", lambda self: 0)
+    scratch = tmp_path / "zwischen"
+    scratch.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(scratch))
+    dialog = ExportDialog(window.tasks, window.settings, paths=[str(folder / "Bild 5.jpg"), str(folder / "Bild 10.jpg")])
+    dialog._remotes = []  # eingetipptes Ziel, bevor die Abfrage im Hintergrund fertig ist
+    dialog._folder.setText("pcloud:Schnell")
+    dialog._run()
+    wait_for(lambda: not dialog._running, 15)
+    assert (cloud_dir / "pcloud" / "Schnell").is_dir()
+    dialog = ExportDialog(window.tasks, window.settings, paths=[str(folder / "Bild 5.jpg"), str(folder / "Bild 10.jpg")])
+    wait_for(lambda: dialog._remotes == ["pcloud"])
+    dialog._choose_remote("pcloud")
+    assert dialog._folder.text() == "pcloud:Schnell"  # zuletzt benutzter Ordner
+    dialog._folder.setText("pcloud:Fotos/Urlaub")
+    dialog._run()
+    wait_for(lambda: not dialog._running, 15)
+    assert sorted(p.name for p in (cloud_dir / "pcloud" / "Fotos" / "Urlaub").iterdir()) == ["Bild 10.jpg", "Bild 5.jpg"]
+    assert not list(scratch.iterdir())  # Zwischenordner aufgeräumt
+    assert window.settings.value("batch/remote/pcloud") == "Fotos/Urlaub"
