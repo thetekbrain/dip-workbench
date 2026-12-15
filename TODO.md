@@ -357,7 +357,9 @@ Verteilt wird nur über GitHub, kein App Store (vom Benutzer am 15.12.2026 entsc
       unbeglaubigt, jeder gibt sie beim ersten Start in den Systemeinstellungen frei, wie die README beschreibt
 - [ ] App als DMG verpacken (`packaging/build_dmg.py` ist fertig), auf einem fremden Mac oder in einem frischen
       Benutzerkonto testen
-- [ ] Auf GitHub hochladen, Tests dort automatisch laufen lassen (`.github/workflows/tests.yml` ist vorbereitet), Version mit der App anlegen
+- [x] Auf GitHub hochladen, Tests dort automatisch laufen lassen, Version mit der App anlegen: github.com/thetekbrain/dip-workbench,
+      Release v0.11.0 am 15.12.2026 (0.11.0)
+- [ ] Zweiten Spiegel auf Codeberg einrichten. Offen: unter welchem Konto (das vorhandene zeigt den echten Namen)
 
 ## Windows und Linux bauen und testen
 
