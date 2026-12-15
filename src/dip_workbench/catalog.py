@@ -69,6 +69,11 @@ CREATE TABLE IF NOT EXISTS faces(
 CREATE INDEX IF NOT EXISTS faces_person ON faces(person_id);
 CREATE INDEX IF NOT EXISTS faces_file ON faces(file_id);
 CREATE TABLE IF NOT EXISTS roots(path TEXT PRIMARY KEY);
+-- Bildtexte wie Titel und Copyright; edited=0: aus der Datei gelesen, 1: hier geändert (leer heißt gelöscht)
+CREATE TABLE IF NOT EXISTS texts(
+  file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+  field TEXT NOT NULL, value TEXT NOT NULL, edited INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(file_id, field)) WITHOUT ROWID;
 -- Ähnliche Dateien, die beide bleiben sollen; a < b
 CREATE TABLE IF NOT EXISTS kept_pairs(
   a INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
@@ -143,6 +148,7 @@ class Catalog:
         self._db.create_function("fold", 1, _fold, deterministic=True)
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.execute("PRAGMA foreign_keys=ON")
+        had_texts = self._db.execute("SELECT 1 FROM sqlite_master WHERE name='texts'").fetchone()
         self._db.executescript(_SCHEMA)
         # Kataloge aus älteren Versionen ergänzen
         columns = {row[1] for row in self._db.execute("PRAGMA table_info(files)")}
@@ -154,6 +160,9 @@ class Catalog:
                 self._db.execute(f"ALTER TABLE files ADD COLUMN {name} {kind}")
         if "eyes" not in {row[1] for row in self._db.execute("PRAGMA table_info(faces)")}:
             self._db.execute("ALTER TABLE faces ADD COLUMN eyes REAL")
+        if not had_texts:
+            # Bildtexte gibt es seit 0.20.0: Metadaten aller Dateien beim nächsten Abgleich einmal neu lesen
+            self._db.execute("UPDATE files SET camera=NULL")
         if "profile" not in columns:
             # Bildprofil gibt es seit 0.12.0: Kameradaten von Fujifilm und Nikon einmal neu lesen
             self._db.execute("UPDATE files SET camera=NULL WHERE camera LIKE 'fujifilm%' OR camera LIKE 'nikon%'")
@@ -582,6 +591,38 @@ class Catalog:
             db.execute("UPDATE files SET taken=?,lat=?,lon=?,dhash=?,city=NULL,region=NULL,"
                        "country=NULL,meta_done=1 WHERE id=?", (taken, lat, lon, dhash, file_id))
 
+    def save_file_texts(self, file_id: int, texts: dict[str, str]) -> None:
+        """Bildtexte aus der Datei merken; hier geänderte bleiben."""
+        with self._write() as db:
+            db.execute("DELETE FROM texts WHERE file_id=? AND edited=0", (file_id,))
+            db.executemany("INSERT OR IGNORE INTO texts(file_id,field,value) VALUES(?,?,?)",
+                           [(file_id, key, value) for key, value in texts.items() if value])
+
+    def texts(self, paths: list[str]) -> dict[str, dict[str, str]]:
+        """Bildtexte je Datei. Was hier geändert wurde, gilt vor dem aus der Datei.
+
+        Ein leerer Wert heißt: hier gelöscht, auch wenn die Datei einen hat.
+        """
+        result: dict[str, dict[str, str]] = {}
+        for part in _chunks(paths):
+            for path, key, value in self._all(
+                    "SELECT path,field,value FROM texts JOIN files ON files.id=file_id "
+                    f"WHERE (value<>'' OR edited=1) AND path IN ({_marks(part)})", part):
+                result.setdefault(path, {})[key] = value
+        return result
+
+    def set_text(self, paths: list[str], key: str, value: str) -> None:
+        """Einen Bildtext setzen; leer löscht ihn, auch wenn er in der Datei steht."""
+        value = value.strip()
+        with self._write() as db:
+            db.executemany("INSERT INTO texts VALUES(?,?,?,1) ON CONFLICT DO UPDATE SET value=excluded.value,edited=1",
+                           [(self.ensure(path), key, value) for path in paths])
+
+    def text_values(self, key: str) -> list[str]:
+        """Alle bisher vergebenen Werte eines Bildtexts, zum Vervollständigen."""
+        return [r[0] for r in self._all("SELECT DISTINCT value FROM texts WHERE field=? AND value<>'' "
+                                        "ORDER BY value COLLATE NOCASE", (key,))]
+
     def save_gear(self, file_id: int, camera: str, lens: str, profile: str = "") -> None:
         with self._write() as db:
             db.execute("UPDATE files SET camera=?,lens=?,profile=? WHERE id=?", (camera, lens, profile, file_id))
@@ -657,7 +698,7 @@ class Catalog:
                        (probe, digest, file_id, size, mtime_ns))
 
     def notes(self, paths: list[str]) -> dict[str, set[tuple]]:
-        """Von Hand vergebene Angaben je Datei: Bewertung, Farbe, Schlagwörter, Alben."""
+        """Von Hand vergebene Angaben je Datei: Bewertung, Farbe, Schlagwörter, Alben, geänderte Bildtexte."""
         result: dict[str, set[tuple]] = {}
         for path, info in self.info(paths).items():
             result[path] = {("tag", tag.casefold()) for tag in info.tags}
@@ -670,6 +711,10 @@ class Catalog:
                     "SELECT path,album_id FROM album_files JOIN files ON files.id=file_id "
                     f"WHERE path IN ({_marks(part)})", part):
                 result[path].add(("album", album_id))
+            for path, key, value in self._all(
+                    "SELECT path,field,value FROM texts JOIN files ON files.id=file_id "
+                    f"WHERE edited=1 AND value<>'' AND path IN ({_marks(part)})", part):
+                result[path].add(("text", key, value.casefold()))
         return result
 
     def keep_all(self, paths: list[str]) -> None:
@@ -703,6 +748,10 @@ class Catalog:
                 self._decide(file_id, [r[0] for r in db.execute("SELECT tag FROM tags WHERE file_id=?", (file_id,)).fetchall()])
                 db.execute("INSERT OR IGNORE INTO album_files SELECT album_id,? FROM album_files "
                            "WHERE file_id=?", (file_id, row[0]))
+                # Bildtexte nur übernehmen, wo hier noch keiner steht
+                # als hier geändert, sonst verschwänden sie beim nächsten Einlesen der behaltenen Datei
+                db.execute("INSERT OR IGNORE INTO texts SELECT ?,field,value,1 FROM texts "
+                           "WHERE file_id=? AND value<>''", (file_id, row[0]))
 
     def find(self, query) -> list[str]:
         """Dateien, auf die alle Felder einer Suche (`query.Query`) passen, neueste zuerst."""

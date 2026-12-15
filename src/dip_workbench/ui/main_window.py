@@ -21,7 +21,8 @@ from PySide6.QtWidgets import (QCheckBox, QDockWidget, QFileDialog, QFileSystemM
                                QButtonGroup, QHeaderView, QTreeView, QTreeWidget,
                                QTreeWidgetItem, QTreeWidgetItemIterator, QVBoxLayout, QWidget, QToolButton)
 
-from .. import assets, backup, batch, cleanup, duplicates, formats, i18n, indexer, keywords, ml, query, volumes
+from .. import (assets, backup, batch, cleanup, duplicates, formats, i18n, indexer, keywords, metadata, ml, query,
+               volumes)
 from ..catalog import IGNORED, LABELS, Catalog, Person
 from ..i18n import tr
 from .backup_dialogs import BackupDialog, RestoreDialog
@@ -56,8 +57,11 @@ def search_help() -> str:
                 (9, tr("sommer"), tr("Album, dessen Name das enthält")),
                 (10, tr("video"), tr("foto, raw, video oder dokument")), (11, "dscf", tr("Dateiname enthält das")),
                 (12, tr("urlaub"), tr("liegt in einem Ordner dieses Namens")),
-                (13, tr("album"), tr("album, ort, schlagwort, person, sterne oder farbe")),
-                (14, tr("unscharf"), tr("unscharf, augen-zu oder favorit")))
+                (13, tr("album"), tr("album, ort, schlagwort, person, sterne, farbe oder ein Bildtext")),
+                (14, tr("unscharf"), tr("unscharf, augen-zu oder favorit")),
+                (15, tr("hochzeit"), tr("Titel enthält das; ebenso beschreibung, copyright und anlass")),
+                (16, '"Anna Muster"', tr("Fotograf in den Bildtexten")),
+                (17, tr("hochzeit"), tr("irgendein Bildtext enthält das")))
     lines = [tr("Felder grenzen die Suche ein, mehrere gelten zusammen. Übrige Wörter suchen nach Bildinhalten."), ""]
     for number, value, text in examples:
         lines.append(f"{query.SHOWN[number][english]}:{value}   {text}")
@@ -461,6 +465,7 @@ class MainWindow(QMainWindow):
         self.info_panel.rating_set.connect(self.set_rating)
         self.info_panel.label_set.connect(self.set_label)
         self.info_panel.tags_added.connect(self._add_tags)
+        self.info_panel.text_set.connect(self._set_text)
         self.info_panel.tag_removed.connect(self._remove_tag)
         self.info_panel.suggestion_settled.connect(self._settle_suggestion)
         self.info_panel.reveal_requested.connect(self._reveal)
@@ -1527,7 +1532,7 @@ class MainWindow(QMainWindow):
         self.grid.setFocus()
         text = tr("{count} Kopien markiert", count=count)
         if kept:
-            text += (tr(". {kept} weitere nicht, weil sie eigene Bewertungen, Farben, Schlagwörter oder Alben haben",
+            text += (tr(". {kept} weitere nicht, weil sie eigene Bewertungen, Farben, Schlagwörter, Alben oder Bildtexte haben",
                         kept=kept))
         self.statusBar().showMessage(text, 10000)
 
@@ -1982,6 +1987,26 @@ class MainWindow(QMainWindow):
             self._guarded(lambda: self.catalog.add_tags(paths, tags), tr("Schlagwörter"))
             self._changed(paths)
 
+    def _set_text(self, key: str, value: str) -> None:
+        """Bildtext für die Auswahl setzen. Stand bei mehreren vorher Verschiedenes, erst fragen."""
+        if not (paths := self.targets()):
+            return
+        known = self.catalog.texts(paths)
+        before = {known.get(p, {}).get(key, "") for p in paths}
+        different = [p for p in paths if known.get(p, {}).get(key, "") not in ("", value)]
+        name = tr(metadata.TEXTS[key])
+        if len(before) > 1 and different:
+            examples = list(dict.fromkeys(known[p][key] for p in different))
+            answer = QMessageBox.question(
+                self, tr("Bildtexte"),
+                tr("Bei {n} von {total} Dateien steht unter „{field}“ schon etwas anderes, etwa „{example}“. "
+                   "Für alle ersetzen?", n=len(different), total=len(paths), field=name, example=examples[0]))
+            if answer != QMessageBox.StandardButton.Yes:
+                self.info_panel.refresh_details()
+                return
+        self._guarded(lambda: self.catalog.set_text(paths, key, value), name)
+        self._changed(paths)
+
     def _remove_tag(self, tag: str) -> None:
         if paths := self.targets():
             self.catalog.remove_tag(paths, tag)
@@ -2020,7 +2045,8 @@ class MainWindow(QMainWindow):
     def export(self) -> None:
         """Für die Auswahl, in einem Album ohne Auswahl für das ganze Album."""
         if paths := self.targets():
-            ExportDialog(self.tasks, self.settings, self, paths, model_dir=self.model_dir).exec()
+            ExportDialog(self.tasks, self.settings, self, paths, model_dir=self.model_dir,
+                         notes=self._export_notes).exec()
         elif self._view[:1] == ("album",) and self.pages.currentWidget() is self._browser:
             self.export_albums(self._view[1])
 
@@ -2032,7 +2058,17 @@ class MainWindow(QMainWindow):
         if album_id is None and self._view[:1] == ("album",):
             album_id = self._view[1]
         ExportDialog(self.tasks, self.settings, self, catalog=self.catalog,
-                     chosen=(album_id,) if album_id else (), model_dir=self.model_dir).exec()
+                     chosen=(album_id,) if album_id else (), model_dir=self.model_dir,
+                     notes=self._export_notes).exec()
+
+    def _export_notes(self, path: str) -> tuple[dict[str, str], list[str]]:
+        """Bildtexte und Schlagwörter für eine exportierte Datei; läuft im Hintergrund.
+
+        Was der Katalog (noch) nicht kennt, kommt aus der Datei, etwa vor dem ersten Abgleich.
+        """
+        info = self.catalog.info([path]).get(path)
+        texts = {**metadata.read(path).texts, **self.catalog.texts([path]).get(path, {})}
+        return texts, list(info.tags) if info else []
 
     def print_files(self) -> None:
         """Für die Auswahl, in einem Album ohne Auswahl für das ganze Album."""

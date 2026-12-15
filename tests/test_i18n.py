@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from dip_workbench import batch, i18n, keywords
+from dip_workbench import batch, i18n, keywords, metadata
 from dip_workbench.catalog import LABELS
 from dip_workbench.english import KEYWORDS, TEXTS
 from dip_workbench.ui.grid import SORTS
@@ -17,7 +17,7 @@ from dip_workbench.ui.grid import SORTS
 SOURCE = Path(i18n.__file__).parent
 # Diese Texte stehen in Variablen und werden erst beim Anzeigen übersetzt
 _FIELDS = set(re.findall(r'(?:fields|out)\["(.+?)"\]', (SOURCE / "metadata.py").read_text())) | {
-    "Beschreibung", "Fotograf", "Copyright"}
+    *metadata.TEXTS.values()}
 DYNAMIC = {*LABELS.values(), *SORTS, *batch.POSITIONS, *_FIELDS, *(t.name for t in batch.TEMPLATES)}
 
 

@@ -44,7 +44,7 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 
    ```bash
    cd ~/Downloads
-   shasum -a 256 -c DIP-Workbench-0.19.0.dmg.sha256
+   shasum -a 256 -c DIP-Workbench-0.20.0.dmg.sha256
    ```
 
 3. Steht hinter dem Dateinamen **OK**, stimmt die Datei. Steht dort **FAILED**, öffne sie nicht und lade sie neu.
@@ -54,7 +54,8 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 - **[Ansehen](docs/benutzerhandbuch.md#ein-bild-groß-ansehen):** Ordner und Laufwerke durchblättern, Vollbild, Zoom,
   Diashow und Vergleich von 2 bis 4 Bildern
 - **[Ordnen](docs/benutzerhandbuch.md#bewerten-markieren-und-alben-anlegen):** Sterne, Farben, Schlagwörter und Alben,
-  auf Wunsch mit [vorgeschlagenen Schlagwörtern](docs/benutzerhandbuch.md#schlagwörter-vorschlagen-lassen)
+  auf Wunsch mit [vorgeschlagenen Schlagwörtern](docs/benutzerhandbuch.md#schlagwörter-vorschlagen-lassen), dazu
+  [Bildtexte](docs/benutzerhandbuch.md#bildtexte) wie Titel, Fotograf und Copyright
 - **[Wiederfinden](docs/benutzerhandbuch.md#die-bibliothek-benutzen):** nach Zeit, Ort, Kamera, Bildprofil und
   [Personen](docs/benutzerhandbuch.md#personen), auf der [Karte](docs/benutzerhandbuch.md#karte-und-orte) oder mit einer
   [Suche](docs/benutzerhandbuch.md#nach-bildinhalten-suchen) wie „Hund am Strand“, auch kombiniert mit
@@ -64,8 +65,8 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
   Gelöscht wird nichts von selbst.
 - **[Umbenennen](docs/benutzerhandbuch.md#dateien-umbenennen):** viele Dateien auf einmal, nach Datum, Kamera oder Nummer
 - **[Exportieren](docs/benutzerhandbuch.md#exportieren):** Format, Größe, Zuschnitt, Nachschärfen,
-  Vergrößern mit KI und Wasserzeichen, auch ganze Alben und mit Vorlagen für Instagram und Facebook. Auf Wunsch
-  [hochladen](docs/benutzerhandbuch.md#hochladen-mit-rclone) mit einem selbst installierten rclone, etwa zu pCloud
+  Vergrößern mit KI und Wasserzeichen, mit Bildtexten und Schlagwörtern, auch ganze Alben und mit Vorlagen für
+  Instagram und Facebook. Auf Wunsch [hochladen](docs/benutzerhandbuch.md#hochladen-mit-rclone) mit einem selbst installierten rclone, etwa zu pCloud
   oder per FTP. Die Ziele dafür richtest du in der App ein
 - **[Drucken](docs/benutzerhandbuch.md#drucken):** einzelne Fotos, feste Größen oder Kontaktabzug, auch als PDF,
   mit Vorlagen wie „2 × 10 × 15 cm auf A4“. Jedes Foto lässt sich einzeln drehen und zuschneiden. Der Info-Bereich
@@ -88,8 +89,8 @@ beruflich ein, lass die Pakete „Gesichtserkennung“ und „Geschlossene Augen
 
 ## Wo deine Daten liegen
 
-Sterne, Farben, Schlagwörter, Alben und Personen stehen in einem Katalog auf deinem Mac, nicht in den Bilddateien. Er ist
-nicht verschlüsselt und enthält Namen und Gesichtsmerkmale. Sichere ihn regelmäßig über **Datei → Katalog sichern …**,
+Sterne, Farben, Schlagwörter, Bildtexte, Alben und Personen stehen in einem Katalog auf deinem Mac, nicht in den
+Bilddateien. Er ist nicht verschlüsselt und enthält Namen und Gesichtsmerkmale. Sichere ihn regelmäßig über **Datei → Katalog sichern …**,
 denn von selbst geschieht das nicht. Mehr dazu unter [Datensicherung](docs/benutzerhandbuch.md#datensicherung).
 
 ## Was aus dem Internet geladen wird

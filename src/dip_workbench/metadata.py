@@ -33,6 +33,23 @@ _NAME_DATE = re.compile(
 _MAKER_NOTE, _INTEROP = 0x927C, 0xA005
 
 
+# Bildtexte (IPTC): Feld → Bezeichnung. Gelesen aus EXIF, IPTC und XMP, auch aus einer XMP-Datei daneben
+TEXTS = {"title": "Titel", "description": "Beschreibung", "creator": "Fotograf", "copyright": "Copyright",
+         "event": "Anlass"}
+_EXIF_TEXTS = {"description": "Image ImageDescription", "creator": "Image Artist", "copyright": "Image Copyright"}
+_IPTC_TEXTS = {"title": ((2, 105), (2, 5)), "description": ((2, 120),), "creator": ((2, 80),),
+               "copyright": ((2, 116),)}  # Überschrift, Objektname, Bildunterschrift, Fotograf, Copyright
+_NS = {"dc": "http://purl.org/dc/elements/1.1/", "photoshop": "http://ns.adobe.com/photoshop/1.0/",
+       "Iptc4xmpExt": "http://iptc.org/std/Iptc4xmpExt/2008-02-29/",
+       "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#", "x": "adobe:ns:meta/"}
+_XMP_TEXTS = {"title": (("photoshop", "Headline"), ("dc", "title")), "description": (("dc", "description"),),
+              "creator": (("dc", "creator"),), "copyright": (("dc", "rights"),), "event": (("Iptc4xmpExt", "Event"),)}
+_VIDEO_TEXTS = {"title": ("title", "com.apple.quicktime.title"),
+                "description": ("comment", "description", "com.apple.quicktime.description"),
+                "creator": ("artist", "author", "com.apple.quicktime.author", "com.apple.quicktime.artist"),
+                "copyright": ("copyright", "com.apple.quicktime.copyright")}
+
+
 @dataclass
 class Metadata:
     taken: datetime | None = None
@@ -41,6 +58,7 @@ class Metadata:
     altitude: float | None = None
     duration: float | None = None  # Sekunden, nur bei Videos
     keywords: list[str] = field(default_factory=list)
+    texts: dict[str, str] = field(default_factory=dict)  # Bildtexte wie in TEXTS, nur gefüllte
     # Anzeigename -> Wert, in Anzeigereihenfolge
     fields: dict[str, str] = field(default_factory=dict)
 
@@ -50,6 +68,7 @@ def read(path: str | Path) -> Metadata:
     meta = Metadata()
     if formats.kind(path) == "video":
         _read_video(path, meta)
+        _read_sidecar(path, meta)
         return meta
     try:
         if size := formats.pixel_size(path):
@@ -67,6 +86,7 @@ def read(path: str | Path) -> Metadata:
             pass
     if formats.kind(path) != "raw" and Path(path).suffix.lower() != ".pdf":
         _read_embedded_keywords(path, meta)
+    _read_sidecar(path, meta)
     return meta
 
 
@@ -259,10 +279,9 @@ def _fill_from_exif(tags: dict, meta: Metadata) -> None:
         out["ISO"] = iso
     if (focal := _number(tags.get("EXIF FocalLength"))):
         out["Brennweite"] = f"{_format_number(focal)} mm"
-    for label, name in (("Beschreibung", "Image ImageDescription"),
-                        ("Fotograf", "Image Artist"), ("Copyright", "Image Copyright")):
+    for key, name in _EXIF_TEXTS.items():
         if value := _text(tags, name):
-            out[label] = value
+            meta.texts[key] = value
 
 
 def _coordinate(tags, name, negative_ref, limit) -> float | None:
@@ -285,25 +304,121 @@ def _read_embedded_keywords(path, meta: Metadata) -> None:
             xmp = im.info.get("xmp") or im.info.get("XML:com.adobe.xmp") or b""
     except Exception:
         return
-    values = iptc.get((2, 25), [])
-    for raw in values if isinstance(values, list) else [values]:
-        try:
-            found.append(raw.decode("utf-8"))
-        except UnicodeDecodeError:
-            found.append(raw.decode("latin-1"))
+    found += _iptc_values(iptc, (2, 25))
+    for key, numbers in _IPTC_TEXTS.items():
+        if value := next((v for n in numbers for v in _iptc_values(iptc, n) if v.strip()), ""):
+            meta.texts[key] = value.strip()
     found += _xmp_subjects(xmp)
+    meta.texts.update(xmp_texts(xmp))
     meta.keywords = list(dict.fromkeys(k.strip() for k in found if k.strip()))
 
 
-def _xmp_subjects(xmp: bytes | str) -> list[str]:
+def _iptc_values(iptc: dict, number: tuple[int, int]) -> list[str]:
+    values = iptc.get(number, [])
+    result = []
+    for raw in values if isinstance(values, list) else [values]:
+        try:
+            result.append(raw.decode("utf-8"))
+        except UnicodeDecodeError:
+            result.append(raw.decode("latin-1"))
+    return result
+
+
+def sidecar(path: str | Path) -> Path | None:
+    """XMP-Datei neben der Datei, wie sie Lightroom und andere schreiben: „foto.xmp“ oder „foto.jpg.xmp“."""
+    path = Path(path)
+    for candidate in (path.with_suffix(".xmp"), path.with_suffix(".XMP"), Path(f"{path}.xmp"), Path(f"{path}.XMP")):
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def _read_sidecar(path, meta: Metadata) -> None:
+    """Eine XMP-Datei daneben geht vor: Dort stehen meist die zuletzt bearbeiteten Angaben."""
+    if not (found := sidecar(path)):
+        return
+    try:
+        xmp = found.read_bytes()[:4_000_000]
+    except OSError:
+        return
+    meta.texts.update(xmp_texts(xmp))
+    if subjects := [k.strip() for k in _xmp_subjects(xmp) if k.strip()]:
+        meta.keywords = list(dict.fromkeys(meta.keywords + subjects))
+
+
+def _xmp_root(xmp: bytes | str):
     text = xmp.decode("utf-8", "ignore") if isinstance(xmp, bytes) else xmp
     match = re.search(r"<rdf:RDF.*</rdf:RDF>", text, re.S)
     # Entitäten braucht XMP nicht; ohne DTD ist das Parsen unkritisch.
     if not match or "<!ENTITY" in text:
-        return []
+        return None
     try:
-        root = ElementTree.fromstring(match.group(0))
+        return ElementTree.fromstring(match.group(0))
     except ElementTree.ParseError:
+        return None
+
+
+def xmp_texts(xmp: bytes | str) -> dict[str, str]:
+    """Bildtexte aus einem XMP-Paket; nur gefüllte Felder."""
+    root = _xmp_root(xmp) if xmp else None
+    if root is None:
+        return {}
+    rdf = "{%s}" % _NS["rdf"]
+    result = {}
+    for key, names in _XMP_TEXTS.items():
+        for prefix, name in names:
+            tag = "{%s}%s" % (_NS[prefix], name)
+            values = [d.get(tag) for d in root.iter(f"{rdf}Description") if d.get(tag)]
+            for element in root.iter(tag):
+                items = list(element.iter(f"{rdf}li"))
+                default = [li for li in items if li.get("{http://www.w3.org/XML/1998/namespace}lang") == "x-default"]
+                if default:
+                    values.append(default[0].text or "")
+                elif items:
+                    values.append(", ".join(li.text.strip() for li in items if li.text and li.text.strip()))
+                else:
+                    values.append(element.text or "")
+            if value := next((v.strip() for v in values if v and v.strip()), ""):
+                result[key] = value
+                break
+    return result
+
+
+def xmp_packet(texts: dict[str, str], keywords: list[str] = ()) -> bytes:
+    """XMP mit Bildtexten und Schlagwörtern für eine exportierte Datei."""
+    from xml.sax.saxutils import escape
+
+    def alt(value: str) -> str:
+        return f'<rdf:Alt><rdf:li xml:lang="x-default">{escape(value)}</rdf:li></rdf:Alt>'
+    parts = []
+    for key, value in texts.items():
+        if not value:
+            continue
+        match key:
+            case "title":
+                parts.append(f"<dc:title>{alt(value)}</dc:title>")
+            case "description":
+                parts.append(f"<dc:description>{alt(value)}</dc:description>")
+            case "creator":
+                parts.append(f"<dc:creator><rdf:Seq><rdf:li>{escape(value)}</rdf:li></rdf:Seq></dc:creator>")
+            case "copyright":
+                parts.append(f"<dc:rights>{alt(value)}</dc:rights>")
+            case "event":
+                parts.append(f"<Iptc4xmpExt:Event>{alt(value)}</Iptc4xmpExt:Event>")
+    if keywords:
+        items = "".join(f"<rdf:li>{escape(k)}</rdf:li>" for k in keywords)
+        parts.append(f"<dc:subject><rdf:Bag>{items}</rdf:Bag></dc:subject>")
+    if not parts:
+        return b""
+    spaces = " ".join(f'xmlns:{p}="{_NS[p]}"' for p in ("dc", "Iptc4xmpExt"))
+    return ('<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?>'
+            f'<x:xmpmeta xmlns:x="{_NS["x"]}"><rdf:RDF xmlns:rdf="{_NS["rdf"]}">'
+            f'<rdf:Description rdf:about="" {spaces}>{"".join(parts)}</rdf:Description>'
+            '</rdf:RDF></x:xmpmeta><?xpacket end="w"?>').encode("utf-8")
+
+
+def _xmp_subjects(xmp: bytes | str) -> list[str]:
+    if (root := _xmp_root(xmp)) is None:
         return []
     dc = "{http://purl.org/dc/elements/1.1/}"
     rdf = "{http://www.w3.org/1999/02/22-rdf-syntax-ns#}"
@@ -326,6 +441,9 @@ def _read_video(path, meta: Metadata) -> None:
                     meta.fields["Bildrate"] = f"{_format_number(float(video.average_rate))} {tr('B/s')}"
     except (av.FFmpegError, OSError):
         return
+    for key, names in _VIDEO_TEXTS.items():
+        if value := next((info[n].strip() for n in names if str(info.get(n) or "").strip()), ""):
+            meta.texts[key] = value
     apple = "com.apple.quicktime."
     if camera := camera_name(info.get(apple + "make", ""), info.get(apple + "model", "")):
         meta.fields["Kamera"] = camera

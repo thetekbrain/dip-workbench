@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, PngImagePlugin
 
 from . import formats, i18n, metadata, ml
 from .i18n import tr
@@ -24,6 +24,8 @@ FORMATS = {
     "JPEG": ("JPEG", ".jpg"), "PNG": ("PNG", ".png"), "WebP": ("WEBP", ".webp"),
     "AVIF": ("AVIF", ".avif"), "HEIC": ("HEIF", ".heic"), "TIFF": ("TIFF", ".tif"), "PDF": ("PDF", ".pdf"),
 }
+_EXIF_TEXTS = {"description": 0x010E, "creator": 0x013B, "copyright": 0x8298}  # Bildtexte, die EXIF auch kennt
+_XMP_TAG = 700  # XMP in TIFF
 ORIGINAL = "original"  # statt eines Formats: Dateien unverändert kopieren
 LOSSLESS = ("PNG", "TIFF")  # ohne Qualitätsstufe
 _LOWEST = 40  # darunter wird ein Foto lieber kleiner als noch schlechter
@@ -97,6 +99,8 @@ class Options:
     watermark_position: str = "Unten rechts"
     watermark_opacity: int = 50  # Prozent
     watermark_size: int = 4  # Prozent der kurzen Bildkante
+    # Bildtexte und Schlagwörter aus dem Katalog je Datei, für die Metadaten der neuen Datei
+    notes: Callable[[str], tuple[dict[str, str], list[str]]] | None = None
 
 
 @dataclass
@@ -358,8 +362,24 @@ def render(im: Image.Image, path: str, options: Options, preview: bool = False,
         arguments["resolution"] = 300
     elif options.keep_metadata:
         exif = metadata.portable_exif(path, options.keep_gps)
+        texts, keywords = options.notes(path) if options.notes and not preview else ({}, [])
+        for key, tag in _EXIF_TEXTS.items():
+            if key in texts:  # leer: hier gelöscht, dann auch nicht aus der Datei übernehmen
+                if texts[key]:
+                    exif[tag] = texts[key].encode("utf-8")  # als Text schriebe Pillow „©“ und Umlaute als „?“
+                elif tag in exif:
+                    del exif[tag]
         if len(exif):
             arguments["exif"] = exif.tobytes()
+        if xmp := metadata.xmp_packet(texts, keywords):
+            if pillow_format == "PNG":
+                info = PngImagePlugin.PngInfo()
+                info.add_itxt("XML:com.adobe.xmp", xmp.decode("utf-8"))
+                arguments["pnginfo"] = info
+            elif pillow_format == "TIFF":
+                arguments["tiffinfo"] = {_XMP_TAG: xmp}
+            else:
+                arguments["xmp"] = xmp
     if pillow_format == "TIFF" and "exif" not in arguments:
         # libtiff kann beim Komprimieren keine EXIF-Verzeichnisse schreiben.
         arguments["compression"] = "tiff_lzw"

@@ -17,7 +17,7 @@ from ..i18n import tr
 from .common import Tasks, to_qimage
 from .map_view import MiniMap, TileStore
 from .print_dialog import default_paper
-from .theme import GAP, LABEL_COLORS, PAD, ROW, TIGHT, theme
+from .theme import CONTROL, GAP, LABEL_COLORS, PAD, ROW, TIGHT, theme
 from .widgets import Chip, FlowLayout, IconButton, SuggestionChip, Swatch, natural_scrolling, role, rule
 
 _CTRL = "⌘" if sys.platform == "darwin" else tr("Strg+")
@@ -30,6 +30,7 @@ class InfoPanel(QScrollArea):
     rating_set = Signal(int)
     label_set = Signal(int)
     tags_added = Signal(list)
+    text_set = Signal(str, str)  # Bildtext: Feld, neuer Wert
     tag_removed = Signal(str)
     suggestion_settled = Signal(str, bool)  # Schlüssel, übernommen oder verworfen
     person_clicked = Signal(int)
@@ -104,6 +105,24 @@ class InfoPanel(QScrollArea):
         self.suggestion_chips: list[SuggestionChip] = []
         self._section(layout, tr("Schlagwörter"), self._chips, self._tag_input, self._adopt,
                       self._suggestion_title, self._suggestions)
+
+        texts = QWidget()
+        form = QFormLayout(texts)
+        form.setContentsMargins(0, 0, 0, 0)
+        form.setHorizontalSpacing(GAP)
+        form.setVerticalSpacing(GAP)
+        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        self.text_fields: dict[str, QLineEdit] = {}
+        for key, name in metadata.TEXTS.items():
+            edit = QLineEdit()
+            edit.editingFinished.connect(lambda k=key: self._finish_text(k))
+            self.text_fields[key] = edit
+            label = role(QLabel(tr(name)), "muted")
+            label.setMinimumHeight(CONTROL)  # mittig zum Feld daneben
+            form.addRow(label, edit)
+        self._texts_shown: dict[str, str] = {}
+        self._section(layout, tr("Bildtexte"), texts)
 
         self._persons = QLabel(wordWrap=True)
         self._persons.linkActivated.connect(lambda link: self.person_clicked.emit(int(link)))
@@ -207,6 +226,7 @@ class InfoPanel(QScrollArea):
         self._person_section.setVisible(len(paths) == 1)
         self.add_person.setText(tr("Weitere Person hinzufügen …") if self._persons.text() or self.loose_buttons
                                 else tr("Person hinzufügen …"))
+        self._show_texts(paths)
         folders = {os.path.dirname(p) for p in paths}
         self._folder_section.setVisible(len(folders) == 1)
         if len(folders) == 1:
@@ -219,6 +239,32 @@ class InfoPanel(QScrollArea):
             path = paths[0]
             self._tasks.run(lambda: (metadata.read(path), os.stat(path), printing.photo_size(path), default_paper()),
                             lambda result: self._show_details(path, *result))
+
+    def _show_texts(self, paths: list[str], from_file: dict[str, str] | None = None) -> None:
+        """Bildtexte zeigen; bei mehreren Dateien nur, was bei allen gleich ist."""
+        known = self._catalog.texts(paths)
+        for key, edit in self.text_fields.items():
+            if edit.hasFocus() and edit.isModified():
+                continue  # nicht unter den Fingern wegnehmen
+            values = {known.get(p, {}).get(key, (from_file or {}).get(key, "")) for p in paths}
+            value = values.pop() if len(values) == 1 else ""
+            self._texts_shown[key] = value
+            edit.setText(value)
+            edit.setCursorPosition(0)
+            edit.setToolTip(value)
+            edit.setPlaceholderText(tr("Verschieden") if len(values) else "")
+            if key in ("creator", "copyright", "event"):
+                edit.setCompleter(QCompleter(self._catalog.text_values(key), edit,
+                                             caseSensitivity=Qt.CaseSensitivity.CaseInsensitive))
+
+    def _finish_text(self, key: str) -> None:
+        edit = self.text_fields[key]
+        if not edit.isModified() or not self._paths:
+            return
+        edit.setModified(False)
+        value = edit.text().strip()
+        if value != self._texts_shown.get(key) or edit.placeholderText():
+            self.text_set.emit(key, value)
 
     def _show_loose(self, faces: list[Person]) -> None:
         """Je unbekanntem Gesicht ein Ausschnitt und ein Knopf zum Benennen."""
@@ -343,6 +389,8 @@ class InfoPanel(QScrollArea):
             holder.addWidget(small)
             self._form.addRow(holder)
         self._detail_section.show()
+        if meta.texts:
+            self._show_texts([path], meta.texts)  # noch nicht im Katalog, etwa vor dem ersten Abgleich
         own = {t.casefold() for t in self._tags}
         self._embedded = [k for k in meta.keywords if k.casefold() not in own]
         if self._embedded:

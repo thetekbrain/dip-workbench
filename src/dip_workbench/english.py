@@ -432,8 +432,8 @@ TEXTS: dict[str, str | tuple[str, str]] = {
     "Gesichter werden verglichen …": "Comparing faces …",
     "Person benennen": "Name Person",
     "Name (ein vorhandener Name gehört zur selben Person):": "Name (an existing name means the same person):",
-    ". {kept} weitere nicht, weil sie eigene Bewertungen, Farben, Schlagwörter oder Alben haben":
-        ". Not selected because they have their own ratings, colors, keywords or albums: {kept}",
+    ". {kept} weitere nicht, weil sie eigene Bewertungen, Farben, Schlagwörter, Alben oder Bildtexte haben":
+        ". Not selected because they have their own ratings, colors, keywords, albums or captions: {kept}",
     "Suche fast gleiche Bilder …": "Looking for similar images …",
     "Angaben übernehmen": "Transfer Details",
     "{moved} in den Papierkorb gelegt, noch {n} Gruppen":
@@ -632,6 +632,13 @@ TEXTS: dict[str, str | tuple[str, str]] = {
     "Vorlage sichern": "Save template",
     "Zurück (Esc)": "Back (Esc)",
     "Zurücksetzen": "Reset",
+    "Titel": "Title",
+    "Anlass": "Event",
+    "Bildtexte": "Captions",
+    "Verschieden": "Mixed",
+    "Bei {n} von {total} Dateien steht unter „{field}“ schon etwas anderes, etwa „{example}“. Für alle ersetzen?":
+        "{n} of {total} files already have something else under “{field}”, such as “{example}”. Replace for all?",
+    "Kameradaten, Bildtexte und Schlagwörter mitgeben": "Include camera data, captions and keywords",
     "Suche, z. B. „Hund“ oder sterne:>3": "Search, e.g. “dog” or stars:>3",
     "Das verstehe ich nicht: {parts}": "I don't understand: {parts}",
     "Felder grenzen die Suche ein, mehrere gelten zusammen. Übrige Wörter suchen nach Bildinhalten.":
@@ -657,7 +664,13 @@ TEXTS: dict[str, str | tuple[str, str]] = {
     "urlaub": "holiday",
     "liegt in einem Ordner dieses Namens": "lies in a folder of this name",
     "album": "album",
-    "album, ort, schlagwort, person, sterne oder farbe": "album, place, keyword, person, stars or color",
+    "album, ort, schlagwort, person, sterne, farbe oder ein Bildtext":
+        "album, place, keyword, person, stars, color or a caption field",
+    "hochzeit": "wedding",
+    "Titel enthält das; ebenso beschreibung, copyright und anlass":
+        "Title contains it; likewise description, copyright and event",
+    "Fotograf in den Bildtexten": "Photographer in the captions",
+    "irgendein Bildtext enthält das": "any caption field contains it",
     "unscharf": "blurry",
     "unscharf, augen-zu oder favorit": "blurry, eyes-closed or favorite",
     "Als Vorlage sichern …": "Save as Template …",

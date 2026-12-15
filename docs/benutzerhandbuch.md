@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.19.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.20.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -253,8 +253,10 @@ Wörter ohne Feld suchen nach Bildinhalten wie oben, aber nur unter den Treffern
 | `album:` | `album:sommer` | Dateien in einem Album, dessen Name den Text enthält |
 | `typ:` | `typ:video` | `foto`, `raw`, `video` oder `dokument` (PSD, TIFF und PDF) |
 | `name:` | `name:dscf` | Dateinamen, die den Text enthalten |
+| `titel:` | `titel:hochzeit` | Dateien, deren [Titel](#bildtexte) den Text enthält. Ebenso `beschreibung:`, `fotograf:`, `copyright:` und `anlass:` |
+| `text:` | `text:hochzeit` | Dateien, bei denen irgendein Bildtext den Text enthält |
 | `ordner:` | `ordner:urlaub` | Dateien in einem Ordner mit genau diesem Namen, auch in seinen Unterordnern. Es zählen nur Ordner innerhalb eines Bibliotheksordners, nicht der Bibliotheksordner selbst und nichts darüber |
-| `ohne:` | `ohne:album` | Dateien ohne `album`, `ort`, `schlagwort`, `person`, `sterne` oder `farbe` |
+| `ohne:` | `ohne:album` | Dateien ohne `album`, `ort`, `schlagwort`, `person`, `sterne`, `farbe` oder einen Bildtext wie `titel` oder `fotograf`. `ohne:text` findet Dateien ganz ohne Bildtexte |
 | `ist:` | `ist:unscharf` | `unscharf`, `augen-zu` oder `favorit` (ab 4 Sternen), wie unter [Aussortieren](#aussortieren) und **Favoriten** |
 
 Dazu gilt:
@@ -262,7 +264,7 @@ Dazu gilt:
 - Groß- und Kleinschreibung spielt keine Rolle, auch nicht bei Umlauten. Bei `schlagwort:` und `ordner:` schreibst du das Wort vollständig, bei den anderen Feldern genügt ein Teil.
 - Ein Minus vor dem Feld schließt aus: `-typ:video` zeigt alles außer Videos, `-kamera:iphone` alles, was nicht mit einem iPhone aufgenommen ist, `-ordner:archiv` alles außerhalb von Ordnern namens „Archiv“.
 - Anführungszeichen halten Wörter zusammen: `person:"Anna Muster"` oder `ort:„New York“`.
-- Feldnamen und Werte gibt es auch auf Englisch, etwa `stars:>3`, `color:red`, `date:2026`, `camera:`, `keyword:`, `place:`, `type:video`, `without:album` oder `is:blurry`. Beide Sprachen gehen immer, egal welche Sprache die Oberfläche hat.
+- Feldnamen und Werte gibt es auch auf Englisch, etwa `stars:>3`, `color:red`, `date:2026`, `camera:`, `keyword:`, `place:`, `type:video`, `title:`, `description:`, `photographer:`, `event:`, `without:album` oder `is:blurry`. Beide Sprachen gehen immer, egal welche Sprache die Oberfläche hat.
 - Fährst du mit der Maus über das Suchfeld, zeigt ein Tooltip alle Felder mit Beispielen.
 
 Kennt DIP Workbench ein Feld nicht, etwa `iso:800`, oder passt der Wert nicht, etwa `sterne:9`, sucht es nicht und zeigt dir einen Hinweis mit allen Feldern. Nach ISO, Blende, Brennweite, Dauer und Auflösung kannst du noch nicht suchen.
@@ -316,7 +318,7 @@ DIP Workbench nimmt das Aufnahmedatum aus der Datei. Fehlt es, nimmt es das Datu
 
 Wähle ein oder mehrere Bilder aus. Alle Angaben gelten für die ganze Auswahl. Du kannst das auch mit Bildern tun, die nicht in der Bibliothek liegen.
 
-DIP Workbench speichert diese Angaben im Katalog und nicht in den Bilddateien. Andere Programme sehen sie deshalb nicht.
+DIP Workbench speichert diese Angaben im Katalog und nicht in den Bilddateien. Andere Programme sehen sie deshalb nicht. Nur Schlagwörter und [Bildtexte](#bildtexte) gibt der [Export](#aufnahmeort-und-andere-angaben) in die neuen Dateien mit.
 
 ### Sterne und Farben
 
@@ -330,11 +332,28 @@ Die Farben sind **Rot**, **Gelb**, **Grün**, **Blau** und **Violett**. Was sie 
 1. Tippe rechts unter **Schlagwörter** in das Feld, zum Beispiel „Urlaub, Meer“. Das Komma trennt mehrere Schlagwörter.
 2. Drücke Enter.
 
-Das kleine Kreuz entfernt ein Schlagwort von allen ausgewählten Bildern. Enthält die Datei schon Schlagwörter aus einem anderen Programm, bietet DIP Workbench einen Knopf wie „3 Schlagwörter aus der Datei übernehmen“ an.
+Das kleine Kreuz entfernt ein Schlagwort von allen ausgewählten Bildern. Enthält die Datei schon Schlagwörter aus einem anderen Programm, auch in einer XMP-Datei daneben, bietet DIP Workbench einen Knopf wie „3 Schlagwörter aus der Datei übernehmen“ an.
 
 Unter **Bibliothek → Schlagwörter** öffnet ein Klick auf eine Kachel alle zugehörigen Bilder. **Zurück** oben oder Cmd + [ führt wieder zur Übersicht.
 
 DIP Workbench kann dir auch passende Schlagwörter [vorschlagen](#schlagwörter-vorschlagen-lassen).
+
+### Bildtexte
+
+Unter den Schlagwörtern steht rechts der Abschnitt **Bildtexte** mit den Feldern **Titel**, **Beschreibung**, **Fotograf**, **Copyright** und **Anlass**. Andere Programme nennen sie IPTC-Angaben.
+
+1. Klicke in ein Feld und tippe den Text.
+2. Drücke Enter oder klicke woanders hin. Der Text gilt dann für alle ausgewählten Bilder.
+
+Bei **Fotograf**, **Copyright** und **Anlass** schlägt DIP Workbench beim Tippen vor, was du schon einmal vergeben hast. Leerst du ein Feld, ist der Text gelöscht, auch wenn er in der Datei steht.
+
+Hast du mehrere Bilder ausgewählt, steht im Feld nur ein Text, den alle gemeinsam haben. Sonst steht dort grau „Verschieden“. Tippst du dann etwas, fragt DIP Workbench zuerst, ob es den Text bei allen ersetzen soll, und nennt ein Beispiel für das, was bisher dasteht. Mit **Nein** bleibt alles, wie es war.
+
+Texte, die schon in der Datei stehen, liest DIP Workbench beim Abgleich: aus den EXIF-, IPTC- und XMP-Angaben und aus einer XMP-Datei daneben, etwa `foto.xmp` oder `foto.jpg.xmp` von Lightroom. Die XMP-Datei geht vor, denn dort stehen meist die zuletzt bearbeiteten Angaben. Bei Videos liest DIP Workbench Titel, Beschreibung, Fotograf und Copyright aus dem Video und eine XMP-Datei daneben.
+
+Was du hier änderst, steht wie Sterne und Schlagwörter nur im Katalog. Die Originale bleiben unverändert, auch eine XMP-Datei daneben legt DIP Workbench nicht an. Andere Programme sehen deine Bildtexte erst in [exportierten Kopien](#aufnahmeort-und-andere-angaben). Suchen kannst du sie mit [Feldern](#mit-feldern-suchen) wie `fotograf:` oder `text:`.
+
+Nach dem Update auf 0.20.0 liest der erste Abgleich die Angaben aller Dateien einmal neu. Bei großen Bibliotheken dauert das eine Weile.
 
 ### Alben
 
@@ -523,7 +542,7 @@ Das sind echte Kopien: Der Inhalt stimmt vollständig überein, auch wenn der Na
 3. Sieh dir die Auswahl an.
 4. Wähle **Bearbeiten → In den Papierkorb**.
 
-Hat eine Kopie eine Bewertung, Farbe, ein Schlagwort oder ein Album, das der ersten Datei fehlt, wird sie nicht markiert. Unten steht dann, wie viele das sind.
+Hat eine Kopie eine Bewertung, Farbe, ein Schlagwort, ein Album oder einen selbst eingetragenen [Bildtext](#bildtexte), das der ersten Datei fehlt, wird sie nicht markiert. Unten steht dann, wie viele das sind.
 
 ### Fast gleiche Bilder
 
@@ -536,7 +555,7 @@ Hier geht es um das Aussehen, zum Beispiel um ein Foto und seine verkleinerte Fa
 3. Setze bei allem, was bleiben soll, das Häkchen **Behalten**.
 4. Klicke auf den Knopf unten rechts, zum Beispiel **1 Datei in den Papierkorb**. Hier fragt DIP Workbench nicht noch einmal nach.
 
-Bewertung, Farbe, Schlagwörter und Alben der gelöschten Dateien gehen auf die erste behaltene Datei über, ohne dort etwas zu ersetzen.
+Bewertung, Farbe, Schlagwörter, Alben und Bildtexte der gelöschten Dateien gehen auf die erste behaltene Datei über, ohne dort etwas zu ersetzen.
 
 - **Alle behalten** löscht nichts. DIP Workbench schlägt diese Gruppe nicht mehr vor.
 - Behältst du mehrere Dateien einer Gruppe, schlägt DIP Workbench auch diese nicht mehr gemeinsam vor.
@@ -692,7 +711,7 @@ Beim Export entstehen neue Dateien. Die Originale bleiben unverändert und vorha
    - **Größe**: **Originalgröße** oder kleiner, nach **Lange Kante**, **Breite × Höhe**, **Prozent** oder **Megapixel**. Das Seitenverhältnis bleibt. Kleine Bilder werden nicht vergrößert, außer du wählst [Vergrößern mit KI](#mit-ki-vergrößern).
    - **Dateigröße**: Mit dem Häkchen **Höchstens** legst du fest, wie viele MB eine Datei haben darf. DIP Workbench senkt dafür die Qualität. Reicht das nicht, wird das Bild kleiner. Bei PNG und TIFF geht das nicht.
    - **Dateiname**: dieselben Platzhalter wie beim [Umbenennen](#dateien-umbenennen). Unter dem Feld stehen die wichtigsten. Alle siehst du, wenn du mit der Maus auf das Feld zeigst.
-   - **Übernehmen**: **EXIF-Angaben** und **GPS-Koordinaten**, siehe [Aufnahmeort und andere Angaben](#aufnahmeort-und-andere-angaben).
+   - **Übernehmen**: **EXIF-Angaben** samt Bildtexten und Schlagwörtern und **GPS-Koordinaten**, siehe [Aufnahmeort und andere Angaben](#aufnahmeort-und-andere-angaben).
    - **Wasserzeichen**: Text, Position, Deckkraft und Schriftgröße.
 4. Klicke auf **Exportieren**.
 
@@ -826,7 +845,9 @@ Die Zugangsdaten speichert rclone in seinen eigenen Einstellungen, DIP Workbench
 
 ### Aufnahmeort und andere Angaben
 
-Möchtest du Bilder weitergeben, ohne den Aufnahmeort zu verraten, entferne neben **Übernehmen** das Häkchen bei **GPS-Koordinaten**. Ohne **EXIF-Angaben** fallen auch Datum und Kameradaten weg. PDF-Dateien enthalten diese Angaben nie. Die [Vorlagen für Instagram und Facebook](#vorlagen-für-instagram-und-facebook) entfernen beide Häkchen von selbst.
+Möchtest du Bilder weitergeben, ohne den Aufnahmeort zu verraten, entferne neben **Übernehmen** das Häkchen bei **GPS-Koordinaten**. Ohne **EXIF-Angaben** fallen auch Datum, Kameradaten, [Bildtexte](#bildtexte) und Schlagwörter weg. PDF-Dateien enthalten diese Angaben nie. Die [Vorlagen für Instagram und Facebook](#vorlagen-für-instagram-und-facebook) entfernen beide Häkchen von selbst.
+
+Mit **EXIF-Angaben** schreibt DIP Workbench deine Schlagwörter und die Bildtexte in die neuen Dateien, als XMP in JPEG, PNG, TIFF, WebP, AVIF und HEIC, Beschreibung, Fotograf und Copyright zusätzlich als EXIF. So sehen auch andere Programme, was du in DIP Workbench eingetragen hast. Was du in DIP Workbench geändert hast, gilt vor dem, was in der Datei steht. Kennt der Katalog eine Datei noch nicht, etwa in der Ordneransicht oder vor dem ersten Abgleich, nimmt DIP Workbench die Bildtexte aus der Datei. Einen Bildtext, den du gelöscht hast, bekommt auch die Kopie nicht. Videos und mit **Original unverändert** kopierte Dateien bleiben, wie sie sind.
 
 **Achtung:** Videos und mit **Original unverändert** kopierte Dateien behalten alle Angaben samt Aufnahmeort, auch wenn **GPS-Koordinaten** nicht angehakt ist. Das Fenster weist unten darauf hin. Wähle für Fotos ein anderes Format, wenn der Ort nicht mitgehen soll. Aus Videos kann DIP Workbench ihn nicht entfernen.
 
@@ -958,7 +979,7 @@ Beim [Drucken](#drucken) nimmt DIP Workbench das Bild der Kamera. Nur wenn es f�
 
 Ein Video startet, sobald du es öffnest. In der Leiste darunter findest du Abspielen, Position und Lautstärke. Die Leertaste hält an und spielt weiter. **M** schaltet den Ton aus und ein. DIP Workbench merkt sich die Lautstärke.
 
-DIP Workbench kennt unter anderem MP4, MOV, M4V, AVI, MKV und WebM. Bewerten, Schlagwörter, vorgeschlagene Schlagwörter, Alben, Umbenennen, Bitgleiche Dateien, Fast gleiche Bilder und **Vermutlich unscharf** funktionieren auch mit Videos. Vergleichen, Gesichtserkennung und **Augen geschlossen** nicht. Beim [Export](#exportieren) werden Videos unverändert kopiert, samt Aufnahmeort. Beim [Drucken](#drucken) kommt ein Standbild aufs Papier.
+DIP Workbench kennt unter anderem MP4, MOV, M4V, AVI, MKV und WebM. Bewerten, Schlagwörter, vorgeschlagene Schlagwörter, [Bildtexte](#bildtexte), Alben, Umbenennen, Bitgleiche Dateien, Fast gleiche Bilder und **Vermutlich unscharf** funktionieren auch mit Videos. Vergleichen, Gesichtserkennung und **Augen geschlossen** nicht. Beim [Export](#exportieren) werden Videos unverändert kopiert, samt Aufnahmeort. Beim [Drucken](#drucken) kommt ein Standbild aufs Papier.
 
 **Fast gleiche Bilder** vergleicht Videos über ihre ganze Länge, siehe [Fast gleiche Videos](#fast-gleiche-videos). Die Suche nach Bildinhalten beurteilt ein Video dagegen nur nach einem einzigen Bild daraus. Für [vorgeschlagene Schlagwörter](#schlagwörter-vorschlagen-lassen) zählen fünf Bilder.
 
@@ -1090,7 +1111,7 @@ Der Katalog enthält Namen und Merkmale der erkannten Gesichter. Er ist nicht ve
 | Du hast **Kartenbilder laden** zugestimmt und eine Karte ist zu sehen | tile.openstreetmap.org | Deine IP-Adresse, der gezeigte Kartenausschnitt und die Version von DIP Workbench |
 | Du richtest ein Ziel ein oder klickst auf **Verbindung prüfen** | der Anbieter oder Server des Ziels | Deine IP-Adresse und deine Anmeldung, also Benutzer und Passwort oder die Erlaubnis aus dem Browser. rclone fragt dabei die Ordner der obersten Ebene ab |
 | Du richtest pCloud, Google Drive, Dropbox oder OneDrive ein | die Anmeldeseite des Anbieters in deinem Browser | Was du dort eingibst. Der Anbieter erfährt, dass du rclone den Zugriff erlaubst |
-| Du exportierst zu einem Ziel aus rclone | der Anbieter, den du in rclone eingerichtet hast, etwa pCloud | Die exportierten Dateien mit allem, was sie enthalten, auch Aufnahmeort und EXIF-Angaben, wenn du sie nicht abwählst. Dazu deine IP-Adresse und deine Anmeldung bei diesem Anbieter |
+| Du exportierst zu einem Ziel aus rclone | der Anbieter, den du in rclone eingerichtet hast, etwa pCloud | Die exportierten Dateien mit allem, was sie enthalten, auch Aufnahmeort, EXIF-Angaben, Bildtexte und Schlagwörter, wenn du sie nicht abwählst. Dazu deine IP-Adresse und deine Anmeldung bei diesem Anbieter |
 | Du klickst nach dem Hochladen auf **Link kopieren** | derselbe Anbieter | Die Bitte um einen öffentlichen Link zum Zielordner. Wer den Link hat, sieht den ganzen Ordner |
 
 Die Zustimmung zu den Kartenbildern gilt dauerhaft, auch für die kleine Karte im Info-Bereich. Bei einem Bild mit GPS-Daten zeigt der Ausschnitt die Umgebung des Aufnahmeorts.

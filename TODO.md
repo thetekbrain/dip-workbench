@@ -239,9 +239,13 @@ Reihenfolge nach Wichtigkeit. Die Begleitdateien zuerst, weil Einlesen und Bildt
 
 ### 3. Bildtexte (IPTC)
 
-- [ ] Titel, Beschreibung, Fotograf, Copyright, Kontakt, Ort und Anlass im Info-Bereich anzeigen und ändern
-- [ ] Für viele Fotos auf einmal, mit gespeicherten Vorlagen. Vorher zeigen, was überschrieben würde
-- [ ] Durchsuchbar machen, im Katalog und in XMP speichern, beim Export mitgeben
+- [x] Titel, Beschreibung, Fotograf, Copyright und Anlass im Info-Bereich anzeigen und ändern (0.20.0)
+- [ ] Kontakt und Ort (IPTC-Sublocation) als Bildtexte; Kontakt ist in XMP ein verschachteltes Feld
+- [ ] Für viele Fotos auf einmal, mit gespeicherten Vorlagen. Vorher zeigen, was überschrieben würde. Mehrere auf
+      einmal und die Rückfrage gibt es seit 0.20.0, gespeicherte Vorlagen fehlen noch (Vervollständigen hilft
+      bei Fotograf, Copyright und Anlass)
+- [x] Durchsuchbar machen, im Katalog speichern, beim Export mitgeben (0.20.0)
+- [ ] Bildtexte auf Wunsch als XMP-Datei neben das Original schreiben (siehe greycard)
 
 ### 4. RAW und JPG als ein Foto
 

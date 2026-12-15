@@ -3,6 +3,43 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.20.0 (16.12.2026)
+
+### Neu
+
+- **Bildtexte bearbeiten:** Im Info-Bereich steht unter den Schlagwörtern der neue Abschnitt **Bildtexte** mit
+  **Titel**, **Beschreibung**, **Fotograf**, **Copyright** und **Anlass**. Gespeichert wird mit Enter oder sobald du
+  das Feld verlässt. Bei Fotograf, Copyright und Anlass schlägt DIP Workbench schon vergebene Werte vor.
+- **Mehrere Dateien auf einmal:** Haben alle ausgewählten Dateien denselben Text, steht er im Feld, sonst
+  „Verschieden“. Stand vorher Verschiedenes da, fragt DIP Workbench mit einem Beispiel nach, bevor es den Text für
+  alle ersetzt. Leerst du ein Feld, ist der Text gelöscht, auch wenn er in der Datei steht.
+- **Vorhandene Texte werden gelesen:** aus den EXIF-, IPTC- und XMP-Angaben der Datei und aus einer XMP-Datei daneben,
+  wie sie etwa Lightroom anlegt. Die XMP-Datei geht vor. Bei Videos zählen die Angaben im Video und eine XMP-Datei
+  daneben.
+- **Nach Bildtexten suchen:** Im Feld **Suche** gibt es `titel:`, `beschreibung:`, `fotograf:`, `copyright:`,
+  `anlass:` und `text:` für irgendeinen Bildtext, dazu `ohne:titel`, `ohne:fotograf` und so weiter oder `ohne:text`.
+- **Bildtexte beim Export:** Mit dem Häkchen **EXIF-Angaben** bekommen exportierte Fotos jetzt auch ihre Bildtexte und
+  Schlagwörter mit, in JPEG, PNG, TIFF, WebP, AVIF und HEIC. Was du gelöscht hast, fehlt auch in der Kopie.
+
+### Geändert
+
+- **Beschreibung, Fotograf und Copyright** stehen im Info-Bereich nicht mehr unter **Aufnahme**, sondern bei den
+  Bildtexten, wo du sie ändern kannst.
+- **Schlagwörter aus XMP-Dateien:** Schlagwörter aus einer XMP-Datei neben dem Foto bietet DIP Workbench jetzt auch zum
+  Übernehmen an, auch bei RAW-Dateien und Videos.
+- **Duplikate:** Löschst du fast gleiche Bilder, gehen auch ihre Bildtexte auf die behaltene Datei über, ohne
+  vorhandene zu ersetzen. **Kopien markieren** lässt bitgleiche Kopien mit eigenen Bildtexten stehen.
+
+**Gut zu wissen**
+
+- Bildtexte stehen nur im Katalog. Deine Originale bleiben unverändert, auch eine XMP-Datei daneben schreibt DIP
+  Workbench nicht. Andere Programme sehen deine Änderungen erst in exportierten Kopien.
+- Nach dem Update liest der erste Abgleich die Angaben aller Dateien einmal neu. Bei großen Bibliotheken dauert das
+  eine Weile.
+- Exportierte Fotos tragen mit **EXIF-Angaben** jetzt auch Schlagwörter und Bildtexte. Sollen sie nicht mitgehen,
+  entferne das Häkchen. Videos, PDF-Dateien und mit **Original unverändert** kopierte Dateien bekommen nichts dazu.
+- Kontakt und Ort als Bildtexte und gespeicherte Vorlagen für Bildtexte gibt es noch nicht.
+
 ## 0.19.0 (15.12.2026)
 
 ### Neu

@@ -194,8 +194,10 @@ class ExportDialog(QDialog):
     _uploaded = Signal(int, int)  # geladene und gesamte Bytes beim Hochladen
 
     def __init__(self, tasks: Tasks, settings, parent=None, paths: list[str] = (),
-                 catalog: Catalog | None = None, chosen: tuple[int, ...] = (), model_dir: Path | None = None):
+                 catalog: Catalog | None = None, chosen: tuple[int, ...] = (), model_dir: Path | None = None,
+                 notes=None):
         super().__init__(parent)
+        self._notes = notes  # Bildtexte und Schlagwörter je Datei, siehe batch.Options.notes
         model = model_dir / ml.UPSCALE_MODEL if model_dir else None
         self._upscale_model = model if model and model.is_file() else None
         self.setWindowTitle(tr("Alben exportieren") if catalog else tr("{n} Dateien exportieren", n=len(paths)))
@@ -643,7 +645,8 @@ class ExportDialog(QDialog):
             widget.setEnabled(not original)
         self._metadata.setEnabled(not original and chosen != "PDF")
         self._gps.setEnabled(self._metadata.isEnabled() and self._metadata.isChecked())
-        self._metadata.setToolTip(tr("PDF-Dateien enthalten keine EXIF-Angaben") if chosen == "PDF" else "")
+        self._metadata.setToolTip(tr("PDF-Dateien enthalten keine EXIF-Angaben") if chosen == "PDF" else
+                                  tr("Kameradaten, Bildtexte und Schlagwörter mitgeben"))
         if self._single:
             if original and self._ratio.currentIndex():
                 self._crop_again = self._ratio.currentData() == "template"
@@ -741,7 +744,8 @@ class ExportDialog(QDialog):
             keep_metadata=self._metadata.isChecked(), keep_gps=self._gps.isChecked(),
             watermark=self._mark_text.text() if self._mark.isChecked() else "",
             watermark_position=self._mark_position.currentData(),
-            watermark_opacity=self._mark_opacity.value(), watermark_size=self._mark_size.value())
+            watermark_opacity=self._mark_opacity.value(), watermark_size=self._mark_size.value(),
+            notes=self._notes)
 
     def _run(self) -> None:
         lost = set(self._unreachable)  # schon gemeldet, am Ende nicht noch einmal als Fehler

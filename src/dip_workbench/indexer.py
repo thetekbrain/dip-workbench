@@ -98,6 +98,7 @@ def _index_file(catalog: Catalog, path: str, faces, clip, tagger=None, eyes=None
     meta = None if meta_done and not want_gear else metadata.read(path)
     if meta:
         catalog.save_gear(file_id, *metadata.gear(meta))
+        catalog.save_file_texts(file_id, meta.texts)
     if meta_done and not any((want_faces, want_clip, want_tags, want_sharp, want_eyes)):
         return
     image = None

@@ -1767,3 +1767,47 @@ def test_back_to_overview(window, folder):
     assert window._view == ("all",) and not window._back.isVisible() and not window._back_action.isEnabled()
     window.show_library(("tag", "Urlaub"))  # direkt geöffnet: nichts, wohin es zurückginge
     assert not window._back.isVisible()
+
+
+def test_edit_captions(window, folder, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+    one, two = str(folder / "Bild 5.jpg"), str(folder / "Bild 10.jpg")
+    wait_for(lambda: len(names(window)) >= 2)
+    select(window, "Bild 5.jpg")
+    wait_for(lambda: window.info_panel._paths == [one])
+    title = window.info_panel.text_fields["title"]
+    title.setText("Am Strand")
+    title.setModified(True)
+    title.editingFinished.emit()
+    assert window.catalog.texts([one])[one]["title"] == "Am Strand"
+    # Mehrere mit verschiedenen Titeln: erst fragen, bei Nein bleibt alles
+    window.catalog.set_text([two], "title", "Im Wald")
+    select(window, "Bild 5.jpg", "Bild 10.jpg")
+    wait_for(lambda: sorted(window.info_panel._paths) == sorted([one, two]))
+    assert title.text() == "" and title.placeholderText() == "Verschieden"
+    asked = []
+    monkeypatch.setattr(QMessageBox, "question", lambda *a: asked.append(a[2]) or QMessageBox.StandardButton.No)
+    title.setText("Urlaub")
+    title.setModified(True)
+    title.editingFinished.emit()
+    assert asked and ("Im Wald" in asked[0] or "Am Strand" in asked[0])
+    assert window.catalog.texts([one, two])[two]["title"] == "Im Wald"
+    monkeypatch.setattr(QMessageBox, "question", lambda *a: QMessageBox.StandardButton.Yes)
+    title.setText("Urlaub")
+    title.setModified(True)
+    title.editingFinished.emit()
+    assert {t["title"] for t in window.catalog.texts([one, two]).values()} == {"Urlaub"}
+    # Gleiche Werte bei allen: ohne Rückfrage für alle
+    creator = window.info_panel.text_fields["creator"]
+    creator.setText("Anna Muster")
+    creator.setModified(True)
+    creator.editingFinished.emit()
+    assert {t["creator"] for t in window.catalog.texts([one, two]).values()} == {"Anna Muster"}
+    assert title.text() == "Urlaub" and creator.text() == "Anna Muster"
+    # Export: Katalog vor Datei, Unbekanntes aus der Datei
+    from test_texts import photo_with_texts
+    other = photo_with_texts(folder / "fremd.jpg")
+    assert window._export_notes(other)[0]["title"] == "Titel aus XMP"
+    window.catalog.set_text([other], "title", "Neu")
+    texts = window._export_notes(other)[0]
+    assert texts["title"] == "Neu" and texts["creator"] == "Anna Muster"

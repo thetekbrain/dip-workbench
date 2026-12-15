@@ -67,6 +67,8 @@ Automatische Tests arbeiten mit erzeugten Bildern und Gesichtsdaten. Echte KI-Mo
 | führt mit **Zurück** oder Cmd+[ zur Übersicht der Schlagwörter, Vorschläge oder Personen, aus der etwas geöffnet wurde; über die Seitenleiste Geöffnetes hat kein Zurück | Muss | `test_back_to_overview` | |
 | bricht eine laufende Suche ab, wenn du das Feld leerst oder etwas anderes öffnest | Soll | `test_running_search_gives_way` | |
 | versteht Felder in der Suche wie sterne:>3, datum:2026-04, kamera:, schlagwort:, person:, typ:video, ohne:album, ist:unscharf, auf Deutsch und Englisch, auch verneint; Felder allein brauchen kein KI-Modell, mit freien Wörtern sucht es nur unter den Treffern nach Bildinhalten; Unverständliches wird mit Hilfe gemeldet | Muss | `test_parse_fields_and_words`, `test_find_in_the_library`, `test_search_with_fields` | |
+| findet Bildtexte mit titel:, beschreibung:, fotograf:, copyright:, anlass:, text: und ohne:copyright | Muss | `test_texts_in_the_catalog` | |
+| liest Titel, Beschreibung, Fotograf, Copyright und Anlass aus EXIF, IPTC, XMP, einer XMP-Datei daneben und Videos; ändert sie im Info-Bereich, für mehrere mit Rückfrage, wenn vorher Verschiedenes dastand; die Originale bleiben unverändert | Muss | `test_read_texts`, `test_edit_captions`, `test_texts_in_the_catalog` | |
 | zeigt in den Auswahlfeldern der Filterleiste jeden Eintrag vollständig, auch bei 1280 Breite | Soll | `test_filter_boxes_show_whole_text` | |
 | filtert nach Name, Ort und Schlagwort ab dem Wortanfang, ohne die Dateiendung | Soll | `test_text_filter_matches_word_starts` | |
 | schlägt Schlagwörter für Fotos und Videos vor, jede Datei wird nur einmal ausgewertet | Muss | `test_index_suggests_once_for_photos_and_videos` | |
@@ -109,6 +111,7 @@ Automatische Tests arbeiten mit erzeugten Bildern und Gesichtsdaten. Echte KI-Mo
 | exportiert in andere Formate und Größen, vergrößert nie | Muss | `test_convert`, `test_export_sizes`, `test_export_pdf`, `test_batch_dialog` | |
 | exportiert ganze Alben in eigene Unterordner und nennt fehlende Dateien vorher | Muss | `test_export_albums`, `test_export_albums_window` | H15 |
 | kopiert Originale und Videos beim Export unverändert | Muss | `test_export_originals_and_videos`, `test_export_videos_only_copies` | |
+| gibt beim Export Bildtexte und Schlagwörter als XMP mit, Beschreibung, Fotograf und Copyright auch als EXIF; hier gelöschte fehlen auch in der Kopie | Muss | `test_export_writes_texts` | |
 | lässt nach Abbruch oder Fehler keine halben Dateien liegen | Muss | `test_export_cancel_and_failure_leave_nothing_behind` | |
 | schneidet beim Export ein einzelnes Foto zu, das Original bleibt ganz | Soll | `test_export_crop`, `test_crop_by_dragging`, `test_export_one_picture` | H15 |
 | hält eine gewünschte Dateigröße ein und zeigt die voraussichtliche | Soll | `test_export_to_a_file_size`, `test_export_one_picture` | |
