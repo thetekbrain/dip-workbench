@@ -160,6 +160,9 @@ Gebaut wird mit Python 3.13 und PyInstaller 6.22. Gebaut und geprüft ist die Ap
 - [Entwicklerhandbuch](docs/entwicklerhandbuch.md): Aufbau des Programms
 - [Testplan](docs/testplan.md): was die App können muss
 
+Der Quelltext liegt auf [GitHub](https://github.com/thetekbrain/dip-workbench) und gleich lautend als Spiegel auf
+[GitLab](https://gitlab.com/thetekbrain/dip-workbench). Die fertige App gibt es nur bei den Releases auf GitHub.
+
 ## Lizenz
 
 DIP Workbench ist freie Software unter der GNU General Public License, Version 3 oder neuer, siehe [`LICENSE`](LICENSE). Es
