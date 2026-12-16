@@ -20,6 +20,9 @@ _COUNTS = ("n", "number", "count", "total")  # welcher Wert über Einzahl und Me
 # Deutsche Einzahl, wo der Text im Programm in der Mehrzahl steht
 _ONE = {
     "{n} Dateien exportieren": "1 Datei exportieren",
+    "{n} Dateien an Apple Fotos übergeben.": "1 Datei an Apple Fotos übergeben.",
+    "Ort gesetzt für {n} Dateien.": "Ort gesetzt für 1 Datei.",
+    "Ort entfernt für {n} Dateien.": "Ort entfernt für 1 Datei.",
     "{n} Dateien umbenennen": "1 Datei umbenennen",
     "{n} Fotos haben für diese Größe zu wenig Auflösung und werden unscharf (unter {dpi} Punkte je Zoll).":
         "1 Foto hat für diese Größe zu wenig Auflösung und wird unscharf (unter {dpi} Punkte je Zoll).",
@@ -58,7 +61,9 @@ _ONE = {
     "{n:n} benannte Personen": "1 benannte Person",
     "{n:n} Gesichter": "1 Gesicht",
     "{n:n} Dateien mit Sternen oder Farbe": "1 Datei mit Sternen oder Farbe",
-    "{n:n} Alben": "1 Album",
+    "{n:n} Sammlungen": "1 Sammlung",
+    "„{name}“ enthält {n:n} weitere Sammlungen. Sie werden mit gelöscht, die Bilder bleiben.":
+        "„{name}“ enthält 1 weitere Sammlung. Sie wird mit gelöscht, die Bilder bleiben.",
     "{n:n} Vorschläge": "1 Vorschlag",
     "{n:n} Schlagwörter": "1 Schlagwort",
     "{n:n} Personen": "1 Person",

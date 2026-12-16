@@ -66,6 +66,19 @@ def test_sharp_face_counts_more_than_background():
     assert not quality.is_blurry(quality.sharpness(portrait, [box]))
 
 
+def test_small_faces_in_the_bokeh_do_not_count():
+    # Scharfes Motiv vorn, weicher Hintergrund mit kleinen Gesichtern darin, wie bei einem Foto mit Bokeh
+    sharp = textured()
+    photo = sharp.filter(ImageFilter.GaussianBlur(6))
+    photo.paste(sharp.crop((0, 600, 1800, 1200)), (0, 600))
+    small = [(100 / 1800, 100 / 1200, 120 / 1800, 120 / 1200), (900 / 1800, 150 / 1200, 100 / 1800, 100 / 1200)]
+    assert all(w * h < quality.SUBJECT_FACE for _, _, w, h in small)
+    assert not quality.is_blurry(quality.sharpness(photo, small))
+    # Ein großes Gesicht im weichen Teil ist das Motiv: dann gilt das Foto als unscharf
+    big = (300 / 1800, 50 / 1200, 400 / 1800, 450 / 1200)
+    assert quality.is_blurry(quality.sharpness(photo, [*small, big]))
+
+
 def eye(center, width, height):
     """Punkte eines Auges in der Reihenfolge von EyeModel._EYES: außen, innen, oben/unten paarweise."""
     x, y = center
@@ -101,6 +114,26 @@ def test_old_catalog_gets_new_columns(tmp_path):
         db.execute("ALTER TABLE faces DROP COLUMN eyes")
     catalog = Catalog(tmp_path / "c.db")
     assert catalog.review_counts() == (0, 0)
+    catalog.close()
+
+
+def test_older_catalog_measures_photos_with_faces_again(tmp_path):
+    for name in ("a.jpg", "b.jpg"):
+        Image.new("RGB", (60, 40)).save(tmp_path / name)
+    catalog = Catalog(tmp_path / "c.db")
+    with_face, without = catalog.ensure(str(tmp_path / "a.jpg")), catalog.ensure(str(tmp_path / "b.jpg"))
+    catalog.save_faces(with_face, [Face((0.1, 0.1, 0.05, 0.05), 0.9, np.eye(1, 512, dtype=np.float32)[0])])
+    catalog.save_sharpness(with_face, 0.2)
+    catalog.save_sharpness(without, 0.2)
+    catalog.close()
+    with sqlite3.connect(tmp_path / "c.db") as db:
+        db.execute("PRAGMA user_version=1")
+    catalog = Catalog(tmp_path / "c.db")
+    assert not catalog.index_state(with_face)[5] and catalog.index_state(without)[5]
+    catalog.save_sharpness(with_face, 0.2)
+    catalog.close()
+    catalog = Catalog(tmp_path / "c.db")  # nur einmal
+    assert catalog.index_state(with_face)[5]
     catalog.close()
 
 

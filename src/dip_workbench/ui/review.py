@@ -78,7 +78,7 @@ def _rows(d: duplicates.Details, albums: dict[int, str], shorter: bool) -> dict[
     notes = []
     for kind, value in sorted(d.notes, key=str):
         notes.append({"rating": lambda v: "★" * v, "label": lambda v: tr(LABELS[v]), "tag": str,
-                      "album": lambda v: tr("Album {name}", name=albums.get(v, v))}[kind](value))
+                      "album": lambda v: tr("Sammlung {name}", name=albums.get(v, v))}[kind](value))
     rows = {tr("Aufgenommen"): date,
             tr("Auflösung"): f"{d.width} × {d.height}" if d.width else "",
             tr("Dateigröße"): QLocale().formattedDataSize(d.size, 1, QLocale.DataSizeFormat.DataSizeSIFormat),
@@ -294,7 +294,7 @@ class ReviewPage(QWidget):
         else:
             text = tr("Die Dateien sind gleichwertig.")
         if winners and any(c.details.notes - winners[0].details.notes for c in losers):
-            text += (tr(" Bewertung, Farbe, Schlagwörter und Alben gehen auf „{name}“ über.",
+            text += (tr(" Bewertung, Farbe, Schlagwörter und Sammlungen gehen auf „{name}“ über.",
                         name=os.path.basename(winners[0].details.path)))
         self._hint.setText(text)
 

@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QAbstractItemView, QApplication, QDialog, QLabel, 
 from dip_workbench import formats
 from dip_workbench.ui.dialogs import RenameDialog
 from dip_workbench.ui.export_dialog import ExportDialog
+from dip_workbench.ui.grid import ITEM_ROLE
 from dip_workbench.ui.main_window import MainWindow
 from test_core import photo
 
@@ -68,6 +69,11 @@ def window(app, tmp_path, folder):
     wait_for(lambda: w.model.rowCount() == 6)
     yield w
     w.close()
+
+
+def sidebar_item(w, text):
+    """Eintrag der Seitenleiste, auch eingerückt, etwa unter „Erkunden“."""
+    return w._library.findItems(text, Qt.MatchFlag.MatchExactly | Qt.MatchFlag.MatchRecursive)[0]
 
 
 def names(w):
@@ -808,8 +814,7 @@ def test_cameras_in_sidebar(window, folder):
     window.catalog._db.execute("UPDATE files SET lens='XF35mmF2' WHERE name='Bild 5.jpg'")
     window._load_library_tree()
     tree = window._library
-    top = next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount())
-               if tree.topLevelItem(i).text(0) == "Kameras")
+    top = sidebar_item(window, "Kameras")
     models = {top.child(i).text(0): top.child(i) for i in range(top.childCount())}
     assert list(models) == ["FUJIFILM X-T5", "Ohne Kameraangabe"]
     fuji = models["FUJIFILM X-T5"]
@@ -830,8 +835,7 @@ def test_picture_profiles_in_sidebar(window, folder):
     window.catalog._db.execute("UPDATE files SET profile='Classic Chrome' WHERE name='Bild 10.jpg'")
     window._load_library_tree()
     tree = window._library
-    top = next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount())
-               if tree.topLevelItem(i).text(0) == "Bildprofile")
+    top = sidebar_item(window, "Bildprofile")
     assert top.childCount() == 1 and top.child(0).text(0) == "Classic Chrome" and top.child(0).text(1) == "1"
     window._library_clicked(top.child(0))
     wait_for(lambda: names(window) == ["Bild 10.jpg"])
@@ -843,8 +847,12 @@ def test_review_blurry_and_closed_eyes(window, folder):
     window.start_index()
     wait_for(lambda: not window._indexing)
     tree = window._library
-    labels = lambda: [tree.topLevelItem(i).text(0) for i in range(tree.topLevelItemCount())]
-    assert "Aussortieren" not in labels()  # die Testbilder sind nicht unscharf
+
+    def cleanup():
+        top = next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount())
+                   if tree.topLevelItem(i).text(0) == "Aufräumen")
+        return top, [(top.child(i).text(0), top.child(i).text(1)) for i in range(top.childCount())]
+    assert cleanup()[1] == [("Bitgleiche Dateien", ""), ("Fast gleiche Bilder", "")]  # nichts unscharf
     db = window.catalog._db
     db.execute("UPDATE files SET sharpness=0.1 WHERE name='Bild 5.jpg'")
     db.execute("INSERT INTO persons(id,name) VALUES(1,'Anna')")
@@ -852,14 +860,13 @@ def test_review_blurry_and_closed_eyes(window, folder):
                "(SELECT id FROM files WHERE name='Bild 10.jpg'),.2,.2,.4,.4,1,?,1,0.02)",
                (np.zeros(512, dtype=np.float32).tobytes(),))
     window._load_library_tree()
-    top = next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount())
-               if tree.topLevelItem(i).text(0) == "Aussortieren")
+    top, children = cleanup()
     assert top.isExpanded()
-    assert [(top.child(i).text(0), top.child(i).text(1)) for i in range(top.childCount())] == \
-        [("Vermutlich unscharf", "1"), ("Augen geschlossen", "1")]
-    window._library_clicked(top.child(0))
+    assert children[2:] == [("Unscharf", "1"), ("Augen zu", "1")]
+    assert top.child(2).toolTip(0) == "Vermutlich unscharf"
+    window._library_clicked(top.child(2))
     wait_for(lambda: names(window) == ["Bild 5.jpg"])
-    window._library_clicked(top.child(1))
+    window._library_clicked(top.child(3))
     wait_for(lambda: names(window) == ["Bild 10.jpg"])
     window.grid.setCurrentIndex(window.proxy.index(0, 0))
     form = window.info_panel._form
@@ -924,8 +931,7 @@ def test_name_person_with_pencil(window, folder, monkeypatch):
 
 def test_tags_as_tiles(window, folder):
     tree, page = window._library, window.tags_page
-    entry = next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount())
-                 if tree.topLevelItem(i).text(0) == "Schlagwörter")
+    entry = sidebar_item(window, "Schlagwörter")
     window._library_clicked(entry)
     assert window.pages.currentWidget() is page and page.count() == 0
     assert "Noch keine" in window._count.text()
@@ -1517,6 +1523,98 @@ def test_start_shows_welcome_then_library(app, tmp_path, folder, monkeypatch):
     again.close()
 
 
+def test_all_media_as_timeline(window, folder):
+    from PySide6.QtWidgets import QAbstractItemView
+    from dip_workbench.ui.grid import month_title
+    window.catalog.add_root(str(folder))
+    window.start_index()
+    wait_for(lambda: not window._indexing)
+    window.show_library(("all",))
+    wait_for(lambda: "Bild 10.jpg" in names(window))
+    grid = window.grid
+    assert grid.timeline() and grid.scrubber.isVisibleTo(window)
+    assert window._sort.currentText() == "Aufnahmedatum" and window._descending.isChecked()
+    keys = [s.key for s in grid.sections]
+    assert keys == sorted(set(keys), reverse=True) and {"2023-05", "2022-05", "2021-05"} <= set(keys)
+    assert month_title("2022-05") == "Mai 2022"
+    # Jede Kachel liegt dort, wo die Maus sie findet; über der Überschrift ist keine
+    model = grid.model()
+    for row in range(model.rowCount()):
+        index = model.index(row, 0)
+        assert grid.indexAt(grid.visualRect(index).center()) == index
+    may = next(s for s in grid.sections if s.key == "2022-05")
+    assert not grid.indexAt(grid.visualRect(model.index(may.start, 0)).topLeft() - QPoint(0, 20)).isValid()
+    assert model.index(may.start, 0).data(ITEM_ROLE).name == "Bild 10.jpg"
+    # Pfeil nach unten springt in den nächsten Monat, nach oben zurück
+    grid.setCurrentIndex(model.index(may.start, 0))
+    down = grid.moveCursor(QAbstractItemView.CursorAction.MoveDown, Qt.KeyboardModifier.NoModifier)
+    assert down.data(ITEM_ROLE).name == "Bild 5.jpg"
+    grid.setCurrentIndex(down)
+    up = grid.moveCursor(QAbstractItemView.CursorAction.MoveUp, Qt.KeyboardModifier.NoModifier)
+    assert up.data(ITEM_ROLE).name == "Bild 10.jpg"
+    # Aufziehen mit der Maus wählt alles darunter aus
+    from PySide6.QtCore import QRect
+    grid.verticalScrollBar().setValue(0)
+    grid.setSelection(QRect(0, 0, grid.viewport().width(), grid.total),
+                      grid.selectionModel().SelectionFlag.ClearAndSelect)
+    assert len(grid.selected_paths()) == model.rowCount()
+    grid.setSelection(QRect(0, 0, grid.viewport().width(), 30), grid.selectionModel().SelectionFlag.ClearAndSelect)
+    assert not grid.selected_paths()  # nur die Überschrift getroffen
+    # Die Jahresleiste nennt unten den ältesten Monat
+    grid.scrubber.hover_y = grid.scrubber.height() - 1
+    assert grid.scrubber.hover_title() == "Mai 2021"
+    grid.scrubber.hover_y = None
+    # Nach Namen sortiert oder in einer anderen Ansicht: gewöhnliches Raster
+    window._sort.setCurrentText("Name")
+    assert not grid.timeline() and not grid.scrubber.isVisibleTo(window)
+    window._sort.setCurrentText("Aufnahmedatum")
+    assert grid.timeline()
+    window.show_library(("favorites",))
+    assert not grid.timeline()
+
+
+def test_nested_collections_in_the_sidebar(window, folder, monkeypatch):
+    from PySide6.QtWidgets import QInputDialog, QMenu
+    five, ten = str(folder / "Bild 5.jpg"), str(folder / "Bild 10.jpg")
+    asked = iter(["Thailand", "Bangkok", "Chiang Mai", "Krung Thep"])
+    monkeypatch.setattr(QInputDialog, "getText", lambda *a, **k: (next(asked), True))
+    window._new_album([five])
+    thailand = window.catalog.albums()[0][0]
+    window._new_album([ten], thailand)  # „Neue Sammlung darin …“
+    window._new_album([], thailand)
+
+    def tree():
+        top = next(window._library.topLevelItem(i) for i in range(window._library.topLevelItemCount())
+                   if window._library.topLevelItem(i).text(0) == "Sammlungen")
+        land = top.child(0)
+        return land.text(0), land.text(1), [(land.child(i).text(0), land.child(i).text(1))
+                                            for i in range(land.childCount())]
+    assert tree() == ("Thailand", "2", [("Bangkok", "1"), ("Chiang Mai", "0")])
+    bangkok, chiang_mai = (a[0] for a in window.catalog.albums()[1:])
+    window.show_library(("album", thailand, "Thailand"))  # zeigt auch, was in Bangkok liegt
+    wait_for(lambda: sorted(names(window)) == ["Bild 10.jpg", "Bild 5.jpg"])
+    window._rename_album(bangkok)
+    assert tree()[2] == [("Chiang Mai", "0"), ("Krung Thep", "1")]  # nach Namen geordnet
+    # Verschieben: nicht in sich selbst, am eigenen Platz nichts zu tun
+    menu = QMenu()
+    window._move_menu(menu, thailand)
+    assert [(a.text(), a.isEnabled()) for a in menu.actions() if a.text()] == [("Oberste Ebene", False)]
+    menu = QMenu()
+    window._move_menu(menu, chiang_mai)
+    assert [(a.text(), a.isEnabled()) for a in menu.actions() if a.text()] == [
+        ("Oberste Ebene", True), ("Thailand", False), ("Thailand › Krung Thep", True)]
+    next(a for a in menu.actions() if a.text() == "Thailand › Krung Thep").trigger()
+    assert [a[1] for a in window.catalog.albums()] == ["Thailand", "Thailand › Krung Thep",
+                                                       "Thailand › Krung Thep › Chiang Mai"]
+    # Löschen fragt nach, wenn weitere darin liegen
+    monkeypatch.setattr(QMessageBox, "question", lambda *a: QMessageBox.StandardButton.No)
+    window._delete_album(thailand)
+    assert len(window.catalog.albums()) == 3
+    monkeypatch.setattr(QMessageBox, "question", lambda *a: QMessageBox.StandardButton.Yes)
+    window._delete_album(thailand)
+    assert window.catalog.albums() == [] and window._view == ("all",)
+
+
 def test_only_without_album(window, folder):
     film, five = str(folder / "film.mp4"), str(folder / "Bild 5.jpg")
     album = window.catalog.create_album("Test")
@@ -1526,7 +1624,7 @@ def test_only_without_album(window, folder):
     assert window.proxy.rowCount() == 4 and not {"film.mp4", "Bild 5.jpg"} & set(names(window))
     assert window._count.text().startswith("4 von 6")
     window._rating.setCurrentIndex(1)  # zusammen mit den anderen Filtern
-    assert window.proxy.rowCount() == 0 and "Nur ohne Album" in window.grid.empty_text
+    assert window.proxy.rowCount() == 0 and "Nur ohne Sammlung" in window.grid.empty_text
     window._rating.setCurrentIndex(0)
     window.show_library(("album", album, "Test"))  # im Album selbst gilt der Filter nicht
     wait_for(lambda: sorted(names(window)) == ["Bild 5.jpg", "film.mp4"])
@@ -1538,7 +1636,7 @@ def test_only_without_album(window, folder):
     assert window.proxy.rowCount() == 6
     empty = window.catalog.create_album("Leer")
     window.show_library(("album", empty, "Leer"))
-    wait_for(lambda: "Zu Album hinzufügen" in window.grid.empty_text)
+    wait_for(lambda: "Zu Sammlung hinzufügen" in window.grid.empty_text)
     window._delete_album(empty)  # das offene Album gibt es nicht mehr
     assert window._view == ("all",)
 
@@ -1822,3 +1920,131 @@ def test_trash_takes_voice_note(window, folder, monkeypatch):
     (folder / "Bild 10.jpg.xmp").write_bytes(b"<x/>")
     assert window._move_to_trash([str(folder / "Bild 5.jpg"), str(folder / "Bild 10.jpg")])
     assert sorted(trashed) == ["Bild 10.jpg", "Bild 10.jpg.xmp", "Bild 5.WAV", "Bild 5.jpg"]
+
+
+def test_export_to_apple_photos(window, folder, tmp_path, monkeypatch):
+    import tempfile
+    from dip_workbench import apple_photos
+    handed, warnings = [], []
+
+    def send(groups, progress, cancelled):  # statt Fotos: festhalten, was ankommt
+        handed.extend((album, sorted(f.name for f in files), all(f.exists() for f in files)) for album, files in groups)
+        return sum(len(files) for _, files in groups)
+    monkeypatch.setattr(apple_photos, "available", lambda: True)
+    monkeypatch.setattr(apple_photos, "send", send)
+    monkeypatch.setattr(QMessageBox, "exec", lambda self: 0)
+    monkeypatch.setattr(QMessageBox, "warning", lambda *a: warnings.append(a[2]))
+    scratch = tmp_path / "zwischen"
+    scratch.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(scratch))
+    paths = [str(folder / "Bild 5.jpg"), str(folder / "film.mp4")]
+    dialog = ExportDialog(window.tasks, window.settings, paths=paths)
+    dialog._choose_photos()
+    assert dialog._prefix.text() == "Apple Fotos:" and dialog._target() is None
+    assert "Mediathek" in dialog._note.text()
+    dialog._format.setCurrentText("PDF")
+    dialog._run()
+    assert warnings and not handed and not dialog._running
+    dialog._format.setCurrentText("JPEG")
+    dialog._folder.setText("Urlaub")
+    dialog._run()
+    wait_for(lambda: not dialog._running)
+    assert handed == [("Urlaub", ["Bild 5.jpg", "film.mp4"], True)]
+    assert not list(scratch.iterdir())  # Zwischenordner aufgeräumt
+    assert window.settings.value("batch/folder") is None  # der Ordner für Exporte auf den Mac bleibt, wie er war
+    again = ExportDialog(window.tasks, window.settings, paths=paths)  # vom letzten Mal
+    assert again._to_photos and again._folder.text() == "Urlaub"
+    again._choose_local = lambda: again._set_remote("", str(tmp_path))  # statt des Ordnerdialogs
+    again._choose_local()
+    assert not again._to_photos and again._prefix.isHidden()
+    # Ganze Alben: jedes wird ein Album in Fotos
+    handed.clear()
+    trip = window.catalog.create_album("Reise")
+    window.catalog.add_to_album(trip, paths[:1])
+    albums = ExportDialog(window.tasks, window.settings, catalog=window.catalog, chosen=(trip,))
+    assert albums._to_photos and not albums._folder.isEnabled()
+    albums._run()
+    wait_for(lambda: not albums._running)
+    assert handed == [("Reise", ["Bild 5.jpg"], True)]
+    monkeypatch.setattr(apple_photos, "available", lambda: False)  # Windows, Linux oder ohne Fotos
+    elsewhere = ExportDialog(window.tasks, window.settings, paths=paths)
+    assert not elsewhere._to_photos and not elsewhere._photos_app
+
+
+def test_place_photos_on_the_map(window, folder, monkeypatch):
+    from PySide6.QtCore import QMimeData, QUrl
+    from dip_workbench import geo
+    from dip_workbench.ui.map_view import MiniMap
+    window.catalog.add_root(str(folder))
+    window.start_index()
+    wait_for(lambda: not window._indexing)
+    film, scan = str(folder / "film.mp4"), str(folder / "scan.tif")  # ohne GPS
+    camera = str(folder / "Bild 5.jpg")
+    page, world = window.map, window.map.map
+    # In der Bibliothek unter Orte → Ohne Ort, mit Zahl
+    window._load_library_tree()
+    entry = next(item for item in window._library.findItems("Ohne Ort", Qt.MatchFlag.MatchRecursive)
+                 if tuple(item.data(0, Qt.ItemDataRole.UserRole)) == ("unlocated",))
+    assert entry.text(1) == "2" and entry.parent().text(0) == "Orte"
+    window.show_library(("unlocated",))
+    wait_for(lambda: window.model.rowCount() == 2)
+    assert sorted(names(window)) == ["film.mp4", "scan.tif"]
+    window.open_folder(str(folder))
+    wait_for(lambda: window.model.rowCount() == 6)
+    select(window, "scan.tif")
+    window.start_placing([scan])  # wie über das Kontextmenü
+    wait_for(lambda: window.pages.currentWidget() is page)
+    wait_for(lambda: page.strip.count() == 2)
+    assert page.placing() and world.placing and page.strip.selected_paths() == [scan]
+    assert "1 ausgewählt" in page._hint.text()
+    # Der Info-Bereich zeigt das im Streifen gewählte Foto, Änderungen dort wirken darauf
+    page.strip.clearSelection()
+    page.strip.item(1).setSelected(True)
+    assert window.info_panel._paths == [scan] and window.targets() == [scan]
+    window.set_rating(4)
+    assert window.catalog.info([scan])[scan].rating == 4
+    world.spot.emit(13.75, 100.5)  # Klick auf die Karte
+    assert window.catalog.location(scan) == (13.75, 100.5)
+    wait_for(lambda: page.strip.count() == 1)
+    assert window.catalog.location(camera) != (13.75, 100.5)
+    # Ziehen auf die Karte, auch mit einer Datei, die schon GPS hat
+    data = QMimeData()
+    data.setUrls([QUrl.fromLocalFile(film), QUrl.fromLocalFile(camera)])
+    assert page.strip.mimeData([page.strip.item(0)]).urls()[0].toLocalFile() == film
+    world.dropped.emit([film, camera], 18.79, 98.98)
+    assert window.catalog.location(film) == (18.79, 98.98) and window.catalog.placed([film, camera]) == {film}
+    wait_for(lambda: page.strip.count() == 0)
+    assert "Alle Fotos und Videos haben einen Ort" in page._hint.text()
+    # ⌘Z nimmt das Letzte zurück
+    QTest.keyClick(page, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+    assert window.catalog.location(film) is None and window.catalog.location(scan) == (13.75, 100.5)
+    wait_for(lambda: page.strip.count() == 1)
+    # Ortssuche fliegt hin
+    monkeypatch.setattr(geo, "search", lambda *a, **k: [geo.Found("Chiang Mai", "Chiang Mai", "Thailand", 18.79, 98.98)])
+    from dip_workbench import assets
+    monkeypatch.setattr(assets, "available", lambda *a: True)
+    page._search.setText("chiang")
+    page._start_search()
+    wait_for(lambda: page.found_menu)
+    assert [action.text() for action in page.found_menu.actions()] == ["Chiang Mai, Chiang Mai, Thailand"]
+    page.found_menu.actions()[0].trigger()
+    page.found_menu.close()
+    wait_for(lambda: world._flight.state() == world._flight.State.Stopped and world.zoom >= 13)
+    QTest.keyClick(page, Qt.Key.Key_Escape)  # beendet erst das Verorten
+    assert not page.placing() and window.pages.currentWidget() is page
+    QTest.keyClick(page, Qt.Key.Key_Escape)
+    # Info-Bereich zeigt den gesetzten Ort, das Kontextmenü entfernt ihn
+    select(window, "scan.tif")
+    wait_for(lambda: window.info_panel.findChildren(MiniMap))
+    assert any("von Hand gesetzt" in label.text() for label in window.info_panel.findChildren(QLabel))
+    # Von Hand gesetzten Ort ändern: steht vorn im Streifen, ⌘Z bringt den alten zurück
+    window.start_placing([scan])
+    wait_for(lambda: page.strip.count() == 2 and page.strip.selected_paths() == [scan])
+    world.spot.emit(1.0, 2.0)
+    assert window.catalog.location(scan) == (1.0, 2.0)
+    QTest.keyClick(page, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+    assert window.catalog.location(scan) == (13.75, 100.5)
+    QTest.keyClick(page, Qt.Key.Key_Escape)
+    QTest.keyClick(page, Qt.Key.Key_Escape)
+    window.remove_place([scan])
+    assert window.catalog.location(scan) is None

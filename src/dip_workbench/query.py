@@ -25,7 +25,7 @@ FIELDS = {
     "schlagwort": "tag", "keyword": "tag", "tag": "tag",
     "person": "person", "personen": "person", "people": "person",
     "ort": "place", "place": "place", "land": "place", "country": "place",
-    "album": "album",
+    "sammlung": "album", "sammlungen": "album", "collection": "album", "album": "album",
     "typ": "kind", "type": "kind", "art": "kind",
     "name": "name", "datei": "name", "file": "name",
     "ordner": "folder", "folder": "folder",
@@ -42,7 +42,7 @@ FIELDS = {
 TEXTS = ("title", "description", "creator", "copyright", "event")  # Bildtexte wie in metadata.TEXTS
 # Feldnamen, die in der Hilfe stehen: deutsch, englisch
 SHOWN = (("sterne", "stars"), ("farbe", "color"), ("datum", "date"), ("kamera", "camera"), ("objektiv", "lens"),
-         ("profil", "profile"), ("schlagwort", "keyword"), ("person", "person"), ("ort", "place"), ("album", "album"),
+         ("profil", "profile"), ("schlagwort", "keyword"), ("person", "person"), ("ort", "place"), ("sammlung", "collection"),
          ("typ", "type"), ("name", "name"), ("ordner", "folder"), ("ohne", "without"), ("ist", "is"),
          ("titel", "title"), ("fotograf", "photographer"), ("text", "text"))
 
@@ -51,7 +51,8 @@ KINDS = {"foto": "image", "fotos": "image", "bild": "image", "bilder": "image", 
          "dokument": "doc", "document": "doc", "pdf": "doc", "psd": "doc", "tiff": "doc"}
 COLORS = {**{name.casefold(): value for value, name in LABELS.items()},
           "red": 1, "yellow": 2, "gruen": 3, "green": 3, "blue": 4, "lila": 5, "purple": 5, "violet": 5}
-WITHOUT = {"album": "album", "ort": "place", "place": "place", "schlagwort": "tag", "schlagwörter": "tag",
+WITHOUT = {"sammlung": "album", "collection": "album", "album": "album",
+           "ort": "place", "place": "place", "schlagwort": "tag", "schlagwörter": "tag",
            "keyword": "tag", "keywords": "tag", "tag": "tag", "person": "person", "personen": "person",
            "people": "person", "sterne": "rating", "stars": "rating", "rating": "rating", "farbe": "label",
            "color": "label", "titel": "title", "title": "title", "beschreibung": "description",
@@ -237,9 +238,11 @@ def _condition(condition: Condition) -> tuple[str | None, list]:
         case "text":
             return f"EXISTS(SELECT 1 FROM texts WHERE texts.file_id=files.id AND {_like('texts.value')})", \
                 [_contains(value)]
-        case "album":
-            return ("EXISTS(SELECT 1 FROM album_files JOIN albums ON albums.id=album_id "
-                    f"WHERE album_files.file_id=files.id AND {_like('albums.name')})"), [_contains(value)]
+        case "album":  # auch alles in darin liegenden Sammlungen: „thailand“ findet Bangkok
+            return ("EXISTS(SELECT 1 FROM album_files WHERE album_files.file_id=files.id AND album_id IN ("
+                    f"WITH RECURSIVE sub(id) AS (SELECT id FROM albums WHERE {_like('albums.name')} "
+                    "UNION SELECT albums.id FROM albums JOIN sub ON albums.parent=sub.id) SELECT id FROM sub))"), \
+                [_contains(value)]
         case "without":
             return {"album": ("NOT EXISTS(SELECT 1 FROM album_files WHERE album_files.file_id=files.id)", []),
                     "place": ("files.lat IS NULL AND COALESCE(files.city,'')='' AND COALESCE(files.country,'')=''",

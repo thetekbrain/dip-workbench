@@ -42,6 +42,8 @@ app = BUNDLE(
         "NSDownloadsFolderUsageDescription": usage("im Ordner „Downloads“"),
         "NSNetworkVolumesUsageDescription": usage("auf Netzlaufwerken"),
         "NSRemovableVolumesUsageDescription": usage("auf externen Laufwerken"),
+        # Beim Export nach Apple Fotos steuert die App Fotos über AppleScript
+        "NSAppleEventsUsageDescription": "DIP Workbench übergibt exportierte Fotos und Videos an Fotos.",
         # Erscheint unter „Öffnen mit“, ohne sich als Standard vorzudrängen
         "CFBundleDocumentTypes": [{
             "CFBundleTypeName": "Bilder, Videos und Ordner",

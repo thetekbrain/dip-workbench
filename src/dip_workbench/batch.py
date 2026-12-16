@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, PngImagePlugin
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, PngImagePlugin, TiffImagePlugin
 
 from . import formats, i18n, metadata, ml, sidecars
 from .i18n import tr
@@ -26,6 +26,7 @@ FORMATS = {
 }
 _EXIF_TEXTS = {"description": 0x010E, "creator": 0x013B, "copyright": 0x8298}  # Bildtexte, die EXIF auch kennt
 _XMP_TAG = 700  # XMP in TIFF
+_GPS_IFD = 0x8825
 ORIGINAL = "original"  # statt eines Formats: Dateien unverändert kopieren
 LOSSLESS = ("PNG", "TIFF")  # ohne Qualitätsstufe
 _LOWEST = 40  # darunter wird ein Foto lieber kleiner als noch schlechter
@@ -101,6 +102,8 @@ class Options:
     watermark_size: int = 4  # Prozent der kurzen Bildkante
     # Bildtexte und Schlagwörter aus dem Katalog je Datei, für die Metadaten der neuen Datei
     notes: Callable[[str], tuple[dict[str, str], list[str]]] | None = None
+    # Von Hand gesetzter Ort aus dem Katalog je Datei, für Dateien ohne GPS
+    location: Callable[[str], tuple[float, float] | None] | None = None
 
 
 @dataclass
@@ -369,6 +372,9 @@ def render(im: Image.Image, path: str, options: Options, preview: bool = False,
                     exif[tag] = texts[key].encode("utf-8")  # als Text schriebe Pillow „©“ und Umlaute als „?“
                 elif tag in exif:
                     del exif[tag]
+        if options.keep_gps and options.location and not preview and _GPS_IFD not in exif:
+            if spot := options.location(path):
+                exif[_GPS_IFD] = gps_tags(*spot)
         if len(exif):
             arguments["exif"] = exif.tobytes()
         if xmp := metadata.xmp_packet(texts, keywords):
@@ -416,6 +422,18 @@ def render(im: Image.Image, path: str, options: Options, preview: bool = False,
         im = im.resize(size, Image.Resampling.LANCZOS)
         data = encode(options.quality)
     return data, im.size
+
+
+def gps_tags(lat: float, lon: float) -> dict[int, object]:
+    """EXIF-Angaben für einen Ort: Richtung und Grad, Minuten, Sekunden."""
+    def parts(value: float) -> tuple:
+        value = abs(value)
+        degrees, rest = divmod(value * 3600, 3600)
+        minutes, seconds = divmod(rest, 60)
+        return (TiffImagePlugin.IFDRational(int(degrees), 1), TiffImagePlugin.IFDRational(int(minutes), 1),
+                TiffImagePlugin.IFDRational(round(seconds * 1000), 1000))
+    return {0: b"\x02\x03\x00\x00", 1: "N" if lat >= 0 else "S", 2: parts(lat),
+            3: "E" if lon >= 0 else "W", 4: parts(lon)}
 
 
 def _font(size: int):

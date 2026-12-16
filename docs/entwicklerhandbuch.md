@@ -98,7 +98,7 @@ Umgebungsvariablen:
 | `review.py` | Fast gleiche Bilder gegenüberstellen |
 | `map_view.py` | Weltkarte, kleine Karte, Kartenkacheln |
 | `tags_page.py` | Schlagwörter als Kacheln |
-| `export_dialog.py` | Export: Vorschau mit Zuschnitt, voraussichtliche Dateigröße, ganze Alben |
+| `export_dialog.py` | Export: Vorschau mit Zuschnitt, voraussichtliche Dateigröße, ganze Sammlungen |
 | `print_dialog.py` | Drucken: Seitenvorschau, Papier des Druckers, Druck und PDF |
 | `dialogs.py` | Umbenennen, Datum schreiben, Downloads, Bibliotheksordner |
 | `thumbs.py` | Miniaturen erzeugen und zwischenspeichern |
@@ -216,11 +216,11 @@ Personen ohne Gesichter entfernt `_drop_empty_persons` bei den meisten Änderung
 |---|---|
 | `suggestions` | Vorgeschlagene Schlagwörter je Datei. `key` ist der erste englische Name aus `keywords.TERMS`, angezeigt wird `keywords.label(key)`. `decided=1`: übernommen, verworfen oder schon von Hand vergeben; solche Einträge bleiben, damit der Vorschlag nicht wiederkommt |
 | `tags` | Schlagwörter je Datei. `COLLATE NOCASE`, also ohne Unterschied zwischen „Urlaub“ und „urlaub“ |
-| `albums`, `album_files` | Alben und ihre Dateien |
+| `albums`, `album_files` | Sammlungen (im Code weiter „albums“) und ihre Dateien. `albums.parent` ist die übergeordnete Sammlung; der Name ist nur je Ebene eindeutig (`albums_name`). Kataloge bis 0.20 baut `Catalog._nest_albums` einmal um |
 | `roots` | Bibliotheksordner |
 | `kept_pairs` | Ähnliche Dateien, die beide bleiben sollen. Es gilt `a < b` |
 
-Wird eine Zeile in `files` gelöscht, verschwinden Schlagwörter, Albumzuordnungen, Gesichter und behaltene Paare über `ON DELETE CASCADE` mit.
+Wird eine Zeile in `files` gelöscht, verschwinden Schlagwörter, Zuordnungen zu Sammlungen, Gesichter und behaltene Paare über `ON DELETE CASCADE` mit.
 
 Was zur Bibliothek gehört, steht nicht in einer Spalte. `Catalog._library()` bildet aus `roots` eine Bedingung auf `path` und schließt fehlende Dateien aus. Neue Abfragen für Bibliotheksansichten sollten `library_paths` oder `_library` verwenden.
 

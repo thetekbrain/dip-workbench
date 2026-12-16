@@ -114,7 +114,7 @@ QStatusBar QLabel { color: $muted; font-size: ${small}px; padding-left: 8px; }
 QPushButton { background: $raised; border: 1px solid $border; border-radius: ${r_button}px; padding: 4px 14px; min-height: 22px; }
 QDialogButtonBox { button-layout: 1; }
 QPushButton:hover { background: $hover; }
-QPushButton:pressed { background: $select; }
+QPushButton:pressed, QPushButton:checked { background: $select; }
 QPushButton:focus { border-color: $ink; }
 QPushButton:default { background: $ink; border-color: $ink; color: $on_ink; }
 QPushButton:default:hover { background: $muted; border-color: $muted; }
@@ -161,6 +161,8 @@ QTreeView, QListView { background: $canvas; border: none; outline: none; }
 QDialog QListView { border: 1px solid $border; border-radius: ${r_field}px; background: $raised; padding: 4px; }
 QDialog QListView::item { padding: 4px 6px; }
 #sidebar QTreeView { background: transparent; }
+#filmstrip { background: transparent; }
+#sidebar QTreeView::item { padding-right: ${gap}px; }
 QTreeView::item { height: 28px; border: none; }
 QTreeView::item:hover { background: $hover; }
 QTreeView::item:selected { background: $select; color: $text; }
@@ -242,7 +244,7 @@ class Theme(QObject):
         app = QApplication.instance()
         app.setPalette(palette)
         app.setStyleSheet(_QSS.substitute(
-            self.colors, **RADII, title=TITLE, small=SMALL, status=STATUS, viewer=VIEWER, icons=(Path(__file__).parent / "icons").as_posix()))
+            self.colors, **RADII, title=TITLE, small=SMALL, gap=GAP, status=STATUS, viewer=VIEWER, icons=(Path(__file__).parent / "icons").as_posix()))
         self.changed.emit()
 
     def pixmap(self, name: str, color: str = "text", size: int = 18, ratio: float = 2.0) -> QPixmap:

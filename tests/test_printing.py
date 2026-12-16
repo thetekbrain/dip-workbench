@@ -227,7 +227,7 @@ def test_main_window_prints_selection_and_albums(app, tmp_path, monkeypatch):
     shown()
     assert window.pages.currentWidget() is page and window._printing is None  # zurück, wo es war
     window._print_album(window.catalog.create_album("Leer"))
-    assert opened == [("Urlaub", 2), "Das Album ist leer."]
+    assert opened == [("Urlaub", 2), "Die Sammlung ist leer."]
     window.close()
 
 

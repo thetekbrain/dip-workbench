@@ -375,15 +375,18 @@ class InfoPanel(QScrollArea):
         if size and min(size) > 0:
             lines, details = print_sizes(size, printer)
             self._add_row(tr("Druckgrößen"), "\n".join(lines)).setToolTip(details)
-        if meta.lat is not None:
-            self._add_row(tr("Koordinaten"), f"{meta.lat:.6f}, {meta.lon:.6f}")
-            if meta.altitude is not None:
+        lat, lon, by_hand = meta.lat, meta.lon, False
+        if lat is None and (spot := self._catalog.location(path)):  # beim Verorten von Hand gesetzt
+            (lat, lon), by_hand = spot, True
+        if lat is not None:
+            self._add_row(tr("Koordinaten"), f"{lat:.6f}, {lon:.6f}" + (tr("\nvon Hand gesetzt") if by_hand else ""))
+            if meta.altitude is not None and not by_hand:
                 self._add_row(tr("Höhe"), f"{meta.altitude:.0f} m")
             info = self._catalog.info([path]).get(path)
             place = info.place if info else ""
             self._add_row(tr("Ort"), place or tr("noch nicht zugeordnet"))
-            small = MiniMap(self._tiles, meta.lat, meta.lon)
-            small.clicked.connect(lambda: self.map_requested.emit(path, meta.lat, meta.lon))
+            small = MiniMap(self._tiles, lat, lon)
+            small.clicked.connect(lambda: self.map_requested.emit(path, lat, lon))
             holder = QVBoxLayout()
             holder.setContentsMargins(0, GAP, 0, 0)
             holder.addWidget(small)

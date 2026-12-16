@@ -59,7 +59,7 @@ Quellenangabe übernommen werden.
       nicht im Katalog, sie müssten beim Abgleich mitgelesen werden
 - [ ] **Markieren beim Aussortieren:** Auswahl, Abgelehnt, ohne Markierung mit P, X und U, zusätzlich zu Sternen und
       Farben. Ansicht „Abgelehnt“ zum gesammelten Löschen über den Papierkorb
-- [ ] **Steuerung durch KI-Agenten (MCP):** Befehle wie Bewerten, Verschlagworten, Album, Export als Schnittstelle,
+- [ ] **Steuerung durch KI-Agenten (MCP):** Befehle wie Bewerten, Verschlagworten, Sammlung, Export als Schnittstelle,
       damit ein Agent eine Bibliothek ordnen kann. Nur lokal, nur auf Wunsch eingeschaltet. Baut auf dem Export im
       Terminal auf
 - [ ] **Drucken, weitere Schritte:** Felder frei ziehen und in der Größe ändern („Custom Package“), mehrere Größen auf
@@ -195,20 +195,31 @@ ablehnen, weiter. So wie die Markierungen in Lightroom.
       Papierkorb. Ablehnen allein löscht nie etwas
 - [ ] Später fortsetzen: beim ersten offenen Foto weitermachen
 
-## Alben in Projekten und Unterprojekten
+## Übersichtlicher bedienen
 
-**Ziel:** Alben in Projekten ordnen, und Projekte können Unterprojekte haben (entschieden am 14.12.2026). Zum Beispiel
-das Projekt „Thailand“ mit den Unterprojekten „Bangkok“, „Pattaya“ und „Chiang Mai“ und darin die Alben.
+**Ziel:** Weniger Einträge in der Seitenleiste und „Alle Medien“ als Zeitleiste wie in Immich (entschieden am
+16.12.2026).
 
-- [ ] Vor dem Bauen klären: Reicht eine Ebene Unterprojekte (Vorschlag), oder sollen es beliebig viele sein?
-- [ ] Vor dem Bauen klären: Liegen Fotos und Videos nur in Alben (Vorschlag) oder auch direkt in einem Projekt?
-- [ ] Projekte und Unterprojekte anlegen, umbenennen, verschieben und auflösen, die Alben bleiben dabei erhalten. Alben
-      ohne Projekt bleiben möglich
-- [ ] Klick auf ein Projekt zeigt alle Fotos und Videos darin samt Unterprojekten, jede Datei nur einmal
-- [ ] „Zu Album hinzufügen“ nach Projekten gliedern
-- [ ] Gleiche Albumnamen in verschiedenen Projekten erlauben, bisher muss jeder Name einmalig sein
-- [ ] Sicherung und Zurückspielen mitziehen, vorhandene Alben ohne Verlust weiterführen
-- [ ] Bilder und Videos mit der Maus auf ein Album ziehen, Alben auf ein Projekt
+- [x] Personen, Orte, Schlagwörter, Kameras und Bildprofile unter „Erkunden“, Duplikate und Aussortieren unter
+      „Aufräumen“ (0.21.0)
+- [x] „Alle Medien“ nach Monaten gegliedert, rechts eine Jahresleiste statt des Scrollbalkens: Monat beim
+      Darüberfahren, Springen mit Klicken und Ziehen (0.21.0)
+- [ ] Zeitleiste auch für Favoriten, Sammlungen und Suchergebnisse, wenn nach Aufnahmedatum sortiert ist
+
+## Sammlungen verschachteln
+
+**Ziel:** „Album“ heißt jetzt „Sammlung“ (englisch „Collection“), und Sammlungen lassen sich ineinander legen, etwa
+„Thailand“ mit „Bangkok“ und „Chiang Mai“ darin (entschieden am 16.12.2026, ersetzt die Projekte vom 14.12.2026).
+
+- [x] Album überall in Sammlung umbenennen, auf Englisch Collection; `album:` in der Suche geht weiter (0.21.0)
+- [x] Beliebig tief verschachteln, Fotos und Videos dürfen auch direkt in einer übergeordneten liegen (0.21.0)
+- [x] Anlegen darin, umbenennen, verschieben, löschen samt Inhalt nach Rückfrage (0.21.0)
+- [x] Klick auf eine übergeordnete zeigt und zählt alles darin, jede Datei einmal (0.21.0)
+- [x] Gleiche Namen in verschiedenen Sammlungen erlauben; vorhandene Alben ohne Verlust weiterführen, auch aus alten
+      Sicherungen (0.21.0)
+- [ ] Bilder und Videos mit der Maus auf eine Sammlung ziehen, Sammlungen auf eine andere
+- [ ] Beim Export ineinanderliegende Sammlungen als ineinanderliegende Ordner, bisher ein Ordner je Sammlung mit dem
+      ganzen Namen („Thailand › Bangkok“)
 
 ## Arbeitsablauf für Fotografen (Vorbild Photo Mechanic)
 
@@ -319,16 +330,19 @@ kleiner gerechneten oder gekürzten Fassungen erkannt, keins der 8 mit gleichem 
 
 **Ziel:** Fotos und Videos ohne GPS-Daten bekommen nachträglich einen Ort und erscheinen dann auf der Karte und unter „Orte“.
 
-- [ ] Ansicht „Ohne Ort“, die alle Fotos und Videos ohne GPS-Daten zeigt
-- [ ] Ort setzen für ein oder mehrere Fotos: auf der Karte anklicken, Ortsnamen suchen (Daten von GeoNames sind schon da)
-      oder von einem anderen Foto übernehmen
+- [x] Fotos und Videos ohne GPS im Filmstreifen unter der Karte (Modus „Verorten“), nach Aufnahmezeit (0.21.0)
+- [x] Ort setzen für ein oder mehrere Fotos: auf der Karte anklicken oder hinziehen, Ortsnamen suchen (GeoNames),
+      ⌘Z nimmt es zurück (0.21.0)
+- [ ] Ort von einem anderen Foto übernehmen
 - [ ] Vorschlag aus Fotos, die zur selben Zeit mit einem anderen Gerät entstanden sind, zum Beispiel Kamera und iPhone.
       Nur vorschlagen, nie von selbst setzen
 - [ ] Optional: GPX-Datei einer aufgezeichneten Strecke über die Uhrzeit zuordnen, mit Ausgleich für falsch gestellte Kameras
-- [ ] Entscheiden: Ort nur im Katalog speichern oder auf Wunsch auch in die Datei schreiben. Heute ändert nur „Datum aus
-      Dateinamen schreiben“ Originale. Für RAW und Videos käme eine XMP-Begleitdatei in Frage
-- [ ] Von Hand gesetzte Orte kennzeichnen, änderbar und entfernbar machen. GPS-Daten der Kamera nie überschreiben
-- [ ] Beim Export den gesetzten Ort mitgeben, wenn „GPS-Koordinaten übernehmen“ an ist
+- [x] Entschieden am 16.12.2026: Ort erst einmal nur im Katalog (Tabelle `placed`), Originale bleiben unverändert
+- [ ] Ort auf Wunsch zusätzlich als XMP-Begleitdatei neben dem Foto, damit andere Programme ihn sehen
+- [x] Von Hand gesetzte Orte gekennzeichnet („von Hand gesetzt“ im Info-Bereich), änderbar und entfernbar. GPS-Daten der
+      Kamera werden nie überschrieben (0.21.0)
+- [x] Beim Export den gesetzten Ort mitgeben, wenn „GPS-Koordinaten übernehmen“ an ist; nicht bei Videos und
+      „Original unverändert“, die werden nur kopiert (0.21.0)
 
 ## Sprachnotizen mit Abschrift
 
@@ -350,6 +364,16 @@ kleiner gerechneten oder gekürzten Fassungen erkannt, keins der 8 mit gleichem 
 - [ ] Verhalten beim Export klären: Sprachnotiz mitkopieren, wenn Originale exportiert werden?
 - [ ] Diktieren in die Bildtexte: Mikrofonknopf am Feld „Beschreibung“ (seit 0.20.0 im Info-Bereich), die Abschrift
       landet dort als Text und lässt sich danach verbessern. Auch für mehrere Fotos auf einmal und für Videos
+
+## Schärfe
+
+- [ ] **Bokeh:** Fotos mit kleinen Gesichtern im unscharfen Hintergrund galten als unscharf. Gesichter unter 1 % der
+      Bildfläche zählen nicht mehr, ältere Kataloge messen Fotos mit Gesichtern einmal neu (Wunsch vom 16.12.2026).
+      Umgesetzt und getestet, noch nicht in einer Version
+- [ ] **Fokus daneben:** Hintergrund scharf, Person vorn leicht weich (Beispiel des Benutzers vom 16.12.2026). Die
+      Messung ohne KI trennt das nicht: Handys glätten Haut, ein leicht verfehltes Gesicht misst wie ein normales
+      Handyfoto (geprüft an 812 Fotos, auch in voller Auflösung). Bräuchte ein Modell, das Schärfe am Gesicht
+      bewertet; vorher Lizenz und Größe prüfen
 
 ## Export-Modul
 
@@ -381,7 +405,13 @@ ausgewählte Dateien, mit Format, Qualität, Größe, Dateinamen und Wasserzeich
 - [ ] Auch Personen und Suchergebnisse komplett exportieren
 - [ ] Sterne, Schlagwörter, Personen und Ort in die exportierten Dateien schreiben, einzeln abwählbar
 - [ ] Farbraum wählen (sRGB, Display P3, Original)
-- [ ] Teilen über das Menü des Mac (AirDrop, Mail, Nachrichten)
+- [ ] Nach Apple Fotos exportieren, auf Wunsch in ein Album; ganze Sammlungen werden Alben in Fotos. Nur auf dem Mac,
+      unter Windows und Linux erscheint das Ziel nicht (Wunsch vom 16.12.2026). Gebaut und getestet, es fehlt noch
+      ein echter Durchlauf mit Fotos. Übernahme aus Apple Fotos
+      (etwa mit osxphotos) vorerst nicht, vom Benutzer am 16.12.2026 entschieden
+- [ ] Teilen über das Menü des Mac (AirDrop, Mail, Nachrichten, auch installierte Apps wie WhatsApp oder Messenger,
+      sofern sie sich dort eintragen). Wunsch vom 16.12.2026. Braucht `NSSharingServicePicker` aus AppKit, also das
+      Paket pyobjc (MIT); Qt bietet das auf dem Mac nicht. Nur auf dem Mac, anderswo ausblenden
 - [ ] Album als PDF oder als einfache Webseite ausgeben
 
 ## Druckmodul

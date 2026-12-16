@@ -8,15 +8,19 @@ import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from bisect import bisect_right
+
 from PySide6.QtCore import (QAbstractListModel, QItemSelection, QItemSelectionModel, QMimeData,
-                            QModelIndex, QRect, QSize, QSortFilterProxyModel, Qt, QUrl, Signal)
+                            QModelIndex, QPoint, QRect, QSize, QSortFilterProxyModel, Qt, QUrl, Signal)
 from PySide6.QtGui import (QColor, QFont, QFontMetrics, QKeySequence, QPainter, QPen, QPixmap,
-                           QPixmapCache, QShortcut)
-from PySide6.QtWidgets import (QAbstractItemView, QListView, QStyle, QStyledItemDelegate)
+                           QPixmapCache, QRegion, QShortcut)
+from PySide6.QtWidgets import (QAbstractItemView, QListView, QStyle, QStyledItemDelegate,
+                               QStyleOptionViewItem, QWidget)
 
 from .. import formats, metadata
 from ..catalog import Catalog, Info
-from .theme import GAP, LABEL_COLORS, PAD, SMALL, theme
+from ..i18n import tr
+from .theme import CONTROL, GAP, LABEL_COLORS, PAD, SMALL, TEXT, TIGHT, theme
 from .thumbs import Thumbnails
 from .widgets import natural_scrolling
 
@@ -24,6 +28,24 @@ ITEM_ROLE = Qt.ItemDataRole.UserRole
 SORTS = ("Reihenfolge", "Name", "Aufnahmedatum", "Änderungsdatum", "Größe", "Bewertung", "Typ")
 _INSET = 10  # Rand zwischen Kachel und Bild
 _TEXT = 46  # Höhe für Name und Bewertung
+_HEADER = CONTROL + GAP  # Monatsüberschrift in der Zeitleiste
+_MONTHS = (tr("Januar"), tr("Februar"), tr("März"), tr("April"), tr("Mai"), tr("Juni"), tr("Juli"), tr("August"),
+           tr("September"), tr("Oktober"), tr("November"), tr("Dezember"))
+
+
+def month_title(key: str) -> str:
+    """„2026-04“ → „April 2026“."""
+    year, month = key.split("-")
+    return f"{_MONTHS[int(month) - 1]} {year}"
+
+
+@dataclass
+class Section:
+    """Ein Monat in der Zeitleiste: Zeilen start bis start + count - 1 der Ansicht, oben bei top."""
+    key: str
+    start: int
+    count: int
+    top: int = 0
 
 
 @dataclass
@@ -319,6 +341,17 @@ class GridView(QListView):
     opened = Signal(str)
 
     def __init__(self, thumbs: Thumbnails, parent=None):
+        # Zeitleiste: Monatsüberschriften und rechts die Jahresleiste statt des Scrollbalkens.
+        # Vor allem anderen, Qt ruft die überschriebenen Methoden schon beim Aufbau auf.
+        self._timeline = False
+        self.sections: list[Section] = []
+        self._tops: list[int] = []
+        self._starts: list[int] = []
+        self._columns = 1
+        self.total = 0  # Höhe des ganzen Inhalts
+        self._press = QPoint()
+        self._band = QRect()
+        self._months: list[Section] | None = None
         super().__init__(parent)
         self._delegate = ThumbDelegate(thumbs, self)
         self.setItemDelegate(self._delegate)
@@ -335,6 +368,9 @@ class GridView(QListView):
         self.setMouseTracking(True)
         self.setDragEnabled(True)
         self.empty_text = ""
+        self.scrubber = TimeScrubber(self)
+        self.scrubber.hide()
+        self.verticalScrollBar().valueChanged.connect(self.scrubber.update)
         QPixmapCache.setCacheLimit(256 * 1024)
         theme.changed.connect(self.viewport().update)
         self.setDragDropMode(QAbstractItemView.DragDropMode.DragOnly)
@@ -356,7 +392,11 @@ class GridView(QListView):
     def setModel(self, model) -> None:
         super().setModel(model)
         for signal in (model.modelReset, model.layoutChanged, model.rowsInserted, model.rowsRemoved):
-            signal.connect(self._fit_columns)
+            signal.connect(self._contents_changed)
+
+    def _contents_changed(self, *_) -> None:
+        self._months = None  # Monate beim nächsten Anordnen neu bilden
+        self._fit_columns()
 
     def _fit_columns(self, *_) -> None:
         """Kacheln über die ganze Breite verteilen, Scrollbalken nur bei Bedarf.
@@ -368,6 +408,14 @@ class GridView(QListView):
         area = self.contentsRect().marginsRemoved(margins)
         smallest = self._delegate.size + 2 * _INSET + GAP
         width = area.width() - 2
+        if self._timeline:
+            # Die Jahresleiste steht immer da, einen Scrollbalken gibt es nicht
+            self._delegate.cell = max(smallest, width // max(1, width // smallest))
+            self._columns = max(1, width // self._delegate.cell)
+            self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            self._place_sections()
+            self.scheduleDelayedItemsLayout()
+            return
         columns = max(1, width // smallest)
         rows = -(-(self.model().rowCount() if self.model() else 0) // columns)
         row_height = self._delegate.sizeHint(None, None).height()
@@ -383,8 +431,273 @@ class GridView(QListView):
     def resizeEvent(self, event) -> None:
         self._fit_columns()
         super().resizeEvent(event)
+        area = self.contentsRect()
+        width = self.scrubber.sizeHint().width()
+        self.scrubber.setGeometry(area.right() + 1 - width, area.top() + GAP, width, area.height() - GAP)
+
+    # --- Zeitleiste --------------------------------------------------------
+
+    def set_timeline(self, on: bool) -> None:
+        """Nach Monaten gegliedert mit Jahresleiste, wie in „Alle Medien“. Aus: gewöhnliches Raster."""
+        if on == self._timeline:
+            return
+        self._timeline = on
+        self.scrubber.setVisible(on)
+        self.setViewportMargins(PAD - GAP // 2, GAP, self.scrubber.sizeHint().width() if on else 0, 0)
+        self._months = None
+        if not on:
+            self.sections, self._tops, self._starts, self.total = [], [], [], 0
+        self._fit_columns()
+        self.viewport().update()
+
+    def timeline(self) -> bool:
+        return self._timeline
+
+    def _place_sections(self) -> None:
+        """Monate aus der angezeigten Reihenfolge bilden, nur wenn sich die Dateien geändert haben, dann anordnen."""
+        if self._months is None:
+            self._months = self._find_months()
+        sections = self._months
+        height, top = self._delegate.sizeHint(None, None).height(), 0
+        for section in sections:
+            section.top = top
+            top += _HEADER + -(-section.count // self._columns) * height
+        self.sections, self._tops, self.total = sections, [x.top for x in sections], top
+        self._starts = [x.start for x in sections]
+        self.scrubber.update()
+
+    def _find_months(self) -> list[Section]:
+        """Jeder zusammenhängende Lauf von Dateien desselben Monats wird ein Abschnitt."""
+        model = self.model()
+        sections: list[Section] = []
+        if model is not None:
+            source = model.sourceModel()
+            for row in range(model.rowCount()):
+                key = source.items[model.mapToSource(model.index(row, 0)).row()].date[:7]
+                if sections and sections[-1].key == key:
+                    sections[-1].count += 1
+                else:
+                    sections.append(Section(key, row, 1))
+        return sections
+
+    def _section_of_row(self, row: int) -> int:
+        return bisect_right(self._starts, row) - 1
+
+    def section_at(self, y: int) -> Section | None:
+        """Abschnitt an dieser Höhe des ganzen Inhalts."""
+        number = bisect_right(self._tops, y) - 1
+        return self.sections[number] if 0 <= number < len(self.sections) else None
+
+    def _content_rect(self, row: int) -> QRect:
+        section = self.sections[self._section_of_row(row)]
+        place, height = row - section.start, self._delegate.sizeHint(None, None).height()
+        return QRect((place % self._columns) * self._delegate.cell,
+                     section.top + _HEADER + place // self._columns * height, self._delegate.cell, height)
+
+    def visualRect(self, index) -> QRect:
+        if not self._timeline or not index.isValid() or not self.sections:
+            return super().visualRect(index)
+        return self._content_rect(index.row()).translated(0, -self.verticalScrollBar().value())
+
+    def indexAt(self, point) -> QModelIndex:
+        if not self._timeline:
+            return super().indexAt(point)
+        y = point.y() + self.verticalScrollBar().value()
+        section = self.section_at(y)
+        if section is None or y < section.top + _HEADER or point.x() < 0:
+            return QModelIndex()
+        column = point.x() // self._delegate.cell
+        place = (y - section.top - _HEADER) // self._delegate.sizeHint(None, None).height() * self._columns + column
+        if column >= self._columns or place >= section.count:
+            return QModelIndex()
+        return self.model().index(section.start + place, 0)
+
+    def verticalOffset(self) -> int:
+        return self.verticalScrollBar().value() if self._timeline else super().verticalOffset()
+
+    def horizontalOffset(self) -> int:
+        return 0 if self._timeline else super().horizontalOffset()
+
+    def updateGeometries(self) -> None:
+        super().updateGeometries()
+        if self._timeline:
+            bar = self.verticalScrollBar()
+            bar.setRange(0, max(0, self.total - self.viewport().height()))
+            bar.setPageStep(self.viewport().height())
+
+    def scrollTo(self, index, hint=QAbstractItemView.ScrollHint.EnsureVisible) -> None:
+        if not self._timeline:
+            return super().scrollTo(index, hint)
+        if not index.isValid() or not self.sections:
+            return
+        bar, rect, height = self.verticalScrollBar(), self.visualRect(index), self.viewport().height()
+        section = self.sections[self._section_of_row(index.row())]
+        if index.row() - section.start < self._columns:
+            rect.setTop(rect.top() - _HEADER)  # in der ersten Zeile eines Monats die Überschrift mitzeigen
+        Hint = QAbstractItemView.ScrollHint
+        if hint == Hint.PositionAtTop or hint == Hint.EnsureVisible and rect.top() < 0:
+            bar.setValue(bar.value() + rect.top())
+        elif hint == Hint.PositionAtBottom or hint == Hint.EnsureVisible and rect.bottom() > height:
+            bar.setValue(bar.value() + rect.bottom() - height)
+        elif hint == Hint.PositionAtCenter:
+            bar.setValue(bar.value() + rect.center().y() - height // 2)
+
+    def moveCursor(self, action, modifiers) -> QModelIndex:
+        if not self._timeline or not self.sections:
+            return super().moveCursor(action, modifiers)
+        count, current = self.model().rowCount(), self.currentIndex()
+        if not count:
+            return QModelIndex()
+        row = current.row() if current.isValid() else 0
+        Move = QAbstractItemView.CursorAction
+        columns = self._columns
+        if action in (Move.MoveLeft, Move.MovePrevious):
+            row -= 1
+        elif action in (Move.MoveRight, Move.MoveNext):
+            row += 1
+        elif action == Move.MoveHome:
+            row = 0
+        elif action == Move.MoveEnd:
+            row = count - 1
+        elif action in (Move.MoveUp, Move.MoveDown):
+            number = self._section_of_row(row)
+            section = self.sections[number]
+            place = row - section.start
+            line, column = divmod(place, columns)
+            last_line = (section.count - 1) // columns
+            if action == Move.MoveDown and line < last_line:
+                row = section.start + min(place + columns, section.count - 1)
+            elif action == Move.MoveDown and number + 1 < len(self.sections):
+                below = self.sections[number + 1]
+                row = below.start + min(column, below.count - 1)  # erste Zeile des nächsten Monats
+            elif action == Move.MoveUp and line > 0:
+                row -= columns
+            elif action == Move.MoveUp and number > 0:
+                above = self.sections[number - 1]
+                row = above.start + min((above.count - 1) // columns * columns + column, above.count - 1)
+        elif action in (Move.MovePageUp, Move.MovePageDown):
+            rect = self._content_rect(row)
+            step = self.viewport().height() * (1 if action == Move.MovePageDown else -1)
+            y = min(max(0, rect.center().y() + step), max(0, self.total - 1))
+            section = self.section_at(y)
+            line = max(0, (y - section.top - _HEADER)) // self._delegate.sizeHint(None, None).height()
+            row = section.start + min(line * columns + rect.x() // self._delegate.cell, section.count - 1)
+        return self.model().index(min(max(row, 0), count - 1), 0)
+
+    def _visible_rows(self) -> tuple[int, int]:
+        """Erste und letzte Zeile der Ansicht, die gerade zu sehen sind, ungefähr auf den Monat genau."""
+        top = self.verticalScrollBar().value()
+        first, last = self.section_at(top), self.section_at(top + self.viewport().height())
+        if first is None:
+            return 0, -1
+        return first.start, last.start + last.count - 1
+
+    def setSelection(self, rect, command) -> None:
+        if not self._timeline:
+            return super().setSelection(rect, command)
+        area = rect.normalized().translated(0, self.verticalScrollBar().value())
+        height, columns, cell = self._delegate.sizeHint(None, None).height(), self._columns, self._delegate.cell
+        first = max(0, area.left() // cell)
+        last = min(columns - 1, area.right() // cell)
+        selection, model = QItemSelection(), self.model()
+        number = max(0, bisect_right(self._tops, area.top()) - 1)
+        while number < len(self.sections) and self.sections[number].top <= area.bottom():
+            section = self.sections[number]
+            body = section.top + _HEADER
+            lines = -(-section.count // columns)
+            top_line = max(0, (area.top() - body) // height)
+            bottom_line = min(lines - 1, (area.bottom() - body) // height)
+            for line in range(top_line, bottom_line + 1):
+                start = section.start + line * columns + first
+                end = min(section.start + line * columns + last, section.start + section.count - 1)
+                if first <= last and start <= end:
+                    selection.select(model.index(start, 0), model.index(end, 0))
+            number += 1
+        self.selectionModel().select(selection, command)
+
+    def visualRegionForSelection(self, selection) -> QRegion:
+        if not self._timeline:
+            return super().visualRegionForSelection(selection)
+        region, (low, high) = QRegion(), self._visible_rows()
+        for part in selection:
+            for row in range(max(part.top(), low), min(part.bottom(), high) + 1):
+                region += self.visualRect(self.model().index(row, 0))
+        return region
+
+    def mousePressEvent(self, event) -> None:
+        self._press = event.position().toPoint() + QPoint(0, self.verticalOffset())
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event) -> None:
+        super().mouseMoveEvent(event)
+        if self._timeline and self.state() == QAbstractItemView.State.DragSelectingState:
+            self._band = QRect(self._press, event.position().toPoint() + QPoint(0, self.verticalOffset())).normalized()
+            self.viewport().update()
+
+    def mouseReleaseEvent(self, event) -> None:
+        super().mouseReleaseEvent(event)
+        if not self._band.isNull():
+            self._band = QRect()
+            self.viewport().update()
+
+    def _paint_timeline(self, event) -> None:
+        painter = QPainter(self.viewport())
+        offset, area = self.verticalScrollBar().value(), event.rect()
+        option = QStyleOptionViewItem()
+        self.initViewItemOption(option)
+        hovered = self.indexAt(self.viewport().mapFromGlobal(self.cursor().pos())) \
+            if self.viewport().underMouse() else QModelIndex()
+        selection, model = self.selectionModel(), self.model()
+        font = QFont(self.font())
+        font.setPixelSize(TEXT)
+        font.setWeight(QFont.Weight.DemiBold)
+        height = self._delegate.sizeHint(None, None).height()
+        number = max(0, bisect_right(self._tops, area.top() + offset) - 1)
+        while number < len(self.sections) and self.sections[number].top <= area.bottom() + offset:
+            section = self.sections[number]
+            header = QRect(GAP // 2, section.top - offset, self.viewport().width() - GAP, _HEADER)
+            if header.intersects(area):
+                painter.setFont(font)
+                painter.setPen(theme["text"])
+                painter.drawText(header.adjusted(0, 0, 0, -TIGHT), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignBottom,
+                                 month_title(section.key))
+            body = section.top + _HEADER
+            first = max(0, (area.top() + offset - body) // height)
+            last = min(-(-section.count // self._columns) - 1, (area.bottom() + offset - body) // height)
+            for place in range(first * self._columns, min(section.count, (last + 1) * self._columns)):
+                index = model.index(section.start + place, 0)
+                option.rect = self.visualRect(index)
+                option.state = QStyle.StateFlag.State_Enabled
+                if selection.isSelected(index):
+                    option.state |= QStyle.StateFlag.State_Selected
+                if index == hovered:
+                    option.state |= QStyle.StateFlag.State_MouseOver
+                self._delegate.paint(painter, option, index)
+            number += 1
+        if not self._band.isNull():
+            band = self._band.translated(0, -offset)
+            painter.setPen(QPen(theme["muted"], 1))
+            fill = QColor(theme["select"])
+            fill.setAlpha(120)
+            painter.setBrush(fill)
+            painter.drawRect(band)
+        if (y := self.scrubber.hover_y) is not None and (title := self.scrubber.hover_title()):
+            # Monat an der Stelle, auf die die Maus in der Jahresleiste zeigt
+            painter.setFont(font)
+            metrics = QFontMetrics(font)
+            box = QRect(0, 0, metrics.horizontalAdvance(title) + 2 * PAD, CONTROL)
+            box.moveTopRight(QPoint(self.viewport().width() - GAP, min(max(0, y - CONTROL // 2),
+                                                                         self.viewport().height() - CONTROL)))
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(theme["ink"])
+            painter.drawRoundedRect(box, 8, 8)
+            painter.setPen(theme["on_ink"])
+            painter.drawText(box, Qt.AlignmentFlag.AlignCenter, title)
 
     def paintEvent(self, event) -> None:
+        if self._timeline and self.sections:
+            self._paint_timeline(event)
+            return
         super().paintEvent(event)
         if self.empty_text and not self.model().rowCount():
             painter = QPainter(self.viewport())
@@ -411,3 +724,91 @@ class GridView(QListView):
     def visible_paths(self) -> list[str]:
         model = self.model()
         return [model.index(r, 0).data(ITEM_ROLE).path for r in range(model.rowCount())]
+
+
+class TimeScrubber(QWidget):
+    """Jahresleiste rechts neben der Zeitleiste: zeigt, wo die Jahre liegen; Klicken und Ziehen springt hin."""
+
+    def __init__(self, grid: GridView):
+        super().__init__(grid)
+        self._grid = grid
+        self.hover_y: int | None = None
+        self.setMouseTracking(True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setToolTip(tr("Zum Springen klicken oder ziehen"))
+        theme.changed.connect(self.update)
+
+    def _font(self) -> QFont:
+        font = QFont(self.font())
+        font.setPixelSize(SMALL)
+        return font
+
+    def sizeHint(self) -> QSize:
+        return QSize(QFontMetrics(self._font()).horizontalAdvance("0000") + 2 * GAP, 0)
+
+    def _content_y(self, y: int) -> int:
+        """Höhe in der Leiste → Höhe im ganzen Inhalt."""
+        return int(min(max(0.0, y / max(1, self.height())), 1.0) * self._grid.total)
+
+    def hover_title(self) -> str:
+        if self.hover_y is None:
+            return ""
+        section = self._grid.section_at(min(self._content_y(self.hover_y), max(0, self._grid.total - 1)))
+        return month_title(section.key) if section else ""
+
+    def paintEvent(self, event) -> None:
+        grid, height = self._grid, self.height()
+        if not grid.sections or not grid.total:
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setFont(self._font())
+        line = QFontMetrics(painter.font()).height()
+        scale = height / grid.total
+        middle = self.width() / 2
+        # Wo jedes Jahr beginnt; das nächste begrenzt, wie weit eine zu eng stehende Zahl nach unten rücken darf
+        years = [(int(x.top * scale), x.key[:4]) for n, x in enumerate(grid.sections)
+                 if n == 0 or x.key[:4] != grid.sections[n - 1].key[:4]]
+        label_bottom, labels = -line, []
+        for number, (y, year) in enumerate(years):
+            limit = years[number + 1][0] if number + 1 < len(years) else height
+            if max(y, label_bottom) + line <= max(limit, y + line):
+                y = max(y, label_bottom)
+                painter.setPen(theme["muted"])
+                painter.drawText(QRect(0, y, self.width(), line), Qt.AlignmentFlag.AlignCenter, year)
+                label_bottom = y + line
+                labels.append(y)
+        # Monate als Punkte, wo keine Jahreszahl steht
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(theme["muted"])
+        last = -line
+        for section in grid.sections:
+            y = int(section.top * scale) + TIGHT
+            if y - last >= TIGHT and not any(top <= y < top + line for top in labels):
+                painter.drawEllipse(QPoint(int(middle), y), 1, 1)
+                last = y
+        # Wo man gerade ist
+        top = int(grid.verticalScrollBar().value() * scale)
+        painter.setPen(QPen(theme["text"], 2))
+        painter.drawLine(GAP, top + 1, self.width() - GAP, top + 1)
+        if self.hover_y is not None:
+            painter.setPen(QPen(theme["ink"], 2))
+            painter.drawLine(0, self.hover_y, self.width(), self.hover_y)
+
+    def _jump(self, y: int) -> None:
+        self._grid.verticalScrollBar().setValue(self._content_y(y))
+
+    def mousePressEvent(self, event) -> None:
+        self._jump(int(event.position().y()))
+
+    def mouseMoveEvent(self, event) -> None:
+        self.hover_y = int(event.position().y())
+        if event.buttons() & Qt.MouseButton.LeftButton:
+            self._jump(self.hover_y)
+        self.update()
+        self._grid.viewport().update()
+
+    def leaveEvent(self, event) -> None:
+        self.hover_y = None
+        self.update()
+        self._grid.viewport().update()

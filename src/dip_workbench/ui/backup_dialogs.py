@@ -28,7 +28,7 @@ def describe(summary: backup.Summary) -> str:
     return ", ".join((tr("{n:n} Fotos und Videos", n=summary.files), tr("{n:n} benannte Personen", n=summary.persons),
                       tr("{n:n} Gesichter", n=summary.faces),
                       tr("{n:n} Dateien mit Sternen oder Farbe", n=summary.rated),
-                      tr("{n:n} Schlagwörter", n=summary.tags), tr("{n:n} Alben", n=summary.albums)))
+                      tr("{n:n} Schlagwörter", n=summary.tags), tr("{n:n} Sammlungen", n=summary.albums)))
 
 
 def _size(number: int) -> str:

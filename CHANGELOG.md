@@ -3,6 +3,51 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.21.0 (16.12.2026)
+
+### Neu
+
+- **Sammlungen ineinander legen:** Mit einem Rechtsklick auf eine Sammlung legst du über **Neue Sammlung darin …**
+  eine weitere hinein, so tief du möchtest, etwa „Bangkok“ und „Chiang Mai“ in „Thailand“. **Verschieben nach** legt
+  eine Sammlung in eine andere oder zurück auf die **Oberste Ebene**, **Umbenennen …** gibt ihr einen neuen Namen.
+- **Was darin liegt, zählt mit:** Ein Klick auf „Thailand“ zeigt und zählt auch alles aus den Sammlungen darin. Die
+  Suche mit `sammlung:` findet es ebenso. Derselbe Name darf in verschiedenen Sammlungen vorkommen.
+- **Fotos ohne GPS verorten:** Klicke auf der Karte auf **Verorten**, wähle unten im Filmstreifen Fotos oder Videos ohne
+  Ort aus und klicke auf die Karte oder ziehe sie dorthin. **Cmd + Z** nimmt es zurück, das Feld **Ort suchen …**
+  bringt dich zu einem Ort. Welche noch fehlen, steht unter **Erkunden → Orte → Ohne Ort**.
+- **Verorten aus der Übersicht:** Rechtsklick auf Fotos, dann **Auf der Karte verorten …** oder **Gesetzten Ort
+  entfernen**. Im Info-Bereich steht bei solchen Fotos „von Hand gesetzt“.
+- **Export nach Apple Fotos:** Im Exportfenster wählst du unter **Wählen …** das Ziel **Apple Fotos**, auf Wunsch mit
+  einem Album. Ganze Sammlungen werden dort je ein Album.
+- **„Alle Medien“ als Zeitleiste:** Die Fotos stehen nach Monaten mit Überschrift. Rechts zeigt eine Jahresleiste statt
+  des Scrollbalkens, wo du bist. Klicken oder Ziehen springt zu einem Monat.
+
+### Geändert
+
+- **Alben heißen jetzt Sammlungen**, auf Englisch „Collections“. Deine Alben sind als Sammlungen auf der obersten Ebene
+  da. Beim Export bekommt jede Sammlung einen Ordner mit ihrem ganzen Namen, etwa „Thailand › Bangkok“.
+- **Kürzere Seitenleiste:** Personen, Orte, Schlagwörter, Kameras und Bildprofile liegen unter **Erkunden**. Die
+  Einträge **Duplikate** und **Aussortieren** gibt es nicht mehr: Ihr Inhalt steht unter **Aufräumen**, dort heißen sie
+  **Unscharf** und **Augen zu**. Die Zahlen rechts haben mehr Abstand zum Scrollbalken.
+- **„Alle Medien“ sortiert nach Aufnahmedatum**, neueste zuerst. Wählst du eine andere Sortierung, siehst du wieder ein
+  Raster ohne Monate.
+
+### Behoben
+
+- **Weniger Fehlalarm bei „Vermutlich unscharf“:** Kleine Gesichter im unscharfen Hintergrund zählen nicht mehr, nur
+  Gesichter ab 1 % der Bildfläche. Porträts mit Bokeh gelten seltener zu Unrecht als unscharf.
+
+**Gut zu wissen**
+
+- Nach dem Update misst der erste Abgleich alle Fotos mit Gesichtern einmal neu. Liegt die Schärfe auf dem
+  Hintergrund statt auf dem Motiv, erkennt DIP Workbench das weiterhin meist nicht.
+- Ein gesetzter Ort steht nur im Katalog, deine Originale bleiben unverändert. Beim Export geht er mit, wenn
+  **GPS-Koordinaten** angehakt ist, nicht aber bei Videos und **Original unverändert**. Die Ortssuche braucht das Paket
+  „Ortsnamen zu GPS-Koordinaten“.
+- Apple Fotos gibt es nur auf dem Mac. Beim ersten Mal fragt macOS, ob DIP Workbench Fotos steuern darf. Fotos legt
+  eigene Kopien an, zweimal Exportiertes liegt dort zweimal. PDF nimmt Fotos nicht an.
+- Die Suche mit `album:` geht weiter, auf Englisch heißt sie `collection:`.
+
 ## 0.20.1 (16.12.2026)
 
 ### Behoben

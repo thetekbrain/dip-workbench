@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (QCheckBox, QDockWidget, QFileDialog, QFileSystemM
                                QButtonGroup, QHeaderView, QTreeView, QTreeWidget,
                                QTreeWidgetItem, QTreeWidgetItemIterator, QVBoxLayout, QWidget, QToolButton)
 
-from .. import (assets, backup, batch, cleanup, duplicates, formats, i18n, indexer, keywords, metadata, ml, query,
+from .. import (assets, backup, batch, cleanup, duplicates, formats, geo, i18n, indexer, keywords, metadata, ml, query,
                sidecars, volumes)
 from ..catalog import IGNORED, LABELS, Catalog, Person
 from ..i18n import tr
@@ -54,10 +54,10 @@ def search_help() -> str:
                 (3, "x-t3", tr("Kamera enthält den Text")), (4, "35", tr("Objektiv enthält den Text")),
                 (5, "chrome", tr("Bildprofil von Fujifilm oder Nikon")), (6, tr("hund"), tr("genau dieses Schlagwort")),
                 (7, '"Anna Muster"', tr("benannte Person")), (8, "hamburg", tr("Ort, Region oder Land")),
-                (9, tr("sommer"), tr("Album, dessen Name das enthält")),
+                (9, tr("sommer"), tr("Sammlung, deren Name das enthält, samt der darin liegenden")),
                 (10, tr("video"), tr("foto, raw, video oder dokument")), (11, "dscf", tr("Dateiname enthält das")),
                 (12, tr("urlaub"), tr("liegt in einem Ordner dieses Namens")),
-                (13, tr("album"), tr("album, ort, schlagwort, person, sterne, farbe oder ein Bildtext")),
+                (13, tr("sammlung"), tr("sammlung, ort, schlagwort, person, sterne, farbe oder ein Bildtext")),
                 (14, tr("unscharf"), tr("unscharf, augen-zu oder favorit")),
                 (15, tr("hochzeit"), tr("Titel enthält das; ebenso beschreibung, copyright und anlass")),
                 (16, '"Anna Muster"', tr("Fotograf in den Bildtexten")),
@@ -72,7 +72,7 @@ def search_help() -> str:
 _VIEW_ICONS = {"all": "image", "favorites": "star", "today": "today", "persons": "people",
                "map": "map", "copies": "copies", "folders": "folder", "albums": "album", "places": "pin",
                "timeline": "clock", "tags": "tag", "cameras": "camera",
-               "profiles": "film", "review": "eye"}
+               "profiles": "film", "explore": "search", "cleanup": "eye"}
 
 
 class _FolderIcons(QAbstractFileIconProvider):
@@ -83,8 +83,8 @@ class _FolderIcons(QAbstractFileIconProvider):
 
 
 _REVEAL = tr("Im Finder zeigen") if sys.platform == "darwin" else tr("Im Dateimanager zeigen")
-_GROUPS = ("copies", "review", "folders", "drive", "albums", "places", "cameras", "profiles",
-           "timeline")  # klappen nur auf
+_GROUPS = ("explore", "cleanup", "copies", "review", "folders", "drive", "albums", "places", "cameras",
+           "profiles", "timeline")  # klappen nur auf; „copies“ und „review“ gab es bis 0.20 noch
 _ROOTLESS = ("album", "tags")  # gibt es auch ohne Bibliotheksordner
 _MOST_FACES = 200  # so viele unbekannte Gesichter auf einmal zeigen
 
@@ -217,8 +217,8 @@ class MainWindow(QMainWindow):
         self._descending.toggled.connect(self._set_direction)
         self._recursive = QCheckBox(tr("Unterordner einbeziehen"))
         self._recursive.toggled.connect(self.reload)
-        self._loose = QCheckBox(tr("Nur ohne Album"))
-        self._loose.setToolTip(tr("Nur Dateien anzeigen, die noch in keinem Album liegen"))
+        self._loose = QCheckBox(tr("Nur ohne Sammlung"))
+        self._loose.setToolTip(tr("Nur Dateien anzeigen, die noch in keiner Sammlung liegen"))
         self._loose.toggled.connect(self._update_loose)
         size = QSlider(Qt.Orientation.Horizontal, minimum=96, maximum=360)
         size.setFixedWidth(120)
@@ -351,7 +351,15 @@ class MainWindow(QMainWindow):
             ("suggestion", keywords.KEYS.get(tag.casefold(), tag)) if self._view == ("suggestions",) else ("tag", tag)))
         self.tiles = TileStore(cache_dir / "tiles", self.settings.value("map_tiles", False, type=bool), self)
         self.tiles.permitted.connect(lambda: self.settings.setValue("map_tiles", True))
-        self.map = MapPage(self.tiles, self.thumbs, self.tasks)
+        self.map = MapPage(self.tiles, self.thumbs, self.tasks, find_place=self._find_place)
+        self.map.placing_changed.connect(lambda _: self._fill_unlocated())
+        # Im Filmstreifen ausgewählte Fotos zeigt der Info-Bereich wie in der Übersicht
+        self.map.strip.itemSelectionChanged.connect(
+            lambda: self.info_panel.show_paths(self.map.strip.selected_paths()))
+        self.map.place.connect(self._place)
+        self.map.undo.connect(self._undo_place)
+        self._placed_last: list[tuple[list[str], dict]] = []  # zuletzt verortet und der Ort davor, für ⌘Z
+        self._placing_again: list[str] = []
         self.map.map.picked.connect(lambda paths: self.show_library(("spot", tuple(paths))))
         self.map.folder_chosen.connect(lambda folder: self.show_library(("map", folder)))
         self.map.closed.connect(self._close_map)
@@ -546,7 +554,7 @@ class MainWindow(QMainWindow):
             self._action(edit, tr("In den Papierkorb"), self.trash, "Delete", "Ctrl+Backspace"),
         ]
         edit.addSeparator()
-        self._action(edit, tr("Alben exportieren …"), self.export_albums)
+        self._action(edit, tr("Sammlungen exportieren …"), self.export_albums)
         edit.addSeparator()
         rating = edit.addMenu(tr("Bewertung"))
         for value in range(6):
@@ -807,8 +815,9 @@ class MainWindow(QMainWindow):
                     groups: dict[str, int] | None = None) -> None:
         self._view = view
         self._recursive.setEnabled(False)
-        self._sort.setCurrentText(tr("Reihenfolge"))
-        self._descending.setChecked(False)
+        # „Alle Medien“ als Zeitleiste: neueste Monate oben
+        self._sort.setCurrentText(tr("Aufnahmedatum") if view == ("all",) else tr("Reihenfolge"))
+        self._descending.setChecked(view == ("all",))
         self._load(lambda: make_items(paths, groups), title)
 
     def _load(self, work, title: str) -> None:
@@ -837,6 +846,7 @@ class MainWindow(QMainWindow):
         self._heading.setText(os.path.basename(title) or title if folder else title)
         self._heading_path.setText(os.path.dirname(title) if folder else tr("Bibliothek"))
         self.grid.empty_text = tr("Lädt …")
+        self._update_timeline()
 
         def done(items):
             if request != self._request:
@@ -895,8 +905,13 @@ class MainWindow(QMainWindow):
                 self.grid.setCurrentIndex(index) if len(wanted) == 1 else None
                 self.grid.scrollTo(index)
 
+    def _update_timeline(self) -> None:
+        """In „Alle Medien“ nach Aufnahmedatum: nach Monaten gegliedert, rechts die Jahresleiste."""
+        self.grid.set_timeline(self._view == ("all",) and self.proxy.sort_by == "Aufnahmedatum")
+
     def _apply_filter(self, **values) -> None:
         self.proxy.update_filter(**values)
+        self._update_timeline()
         for box in (self._rating, self._label, self._kind):
             active = box.currentIndex() > 0
             if bool(box.property("active")) != active:
@@ -906,7 +921,7 @@ class MainWindow(QMainWindow):
         self._update_count()
 
     def _update_loose(self, *_) -> None:
-        """„Nur ohne Album“ gilt überall im Raster, außer in einem Album: Dort bliebe nichts übrig."""
+        """„Nur ohne Sammlung“ gilt überall im Raster, außer in einer Sammlung: Dort bliebe nichts übrig."""
         in_album = self._view[:1] == ("album",)
         self._loose.setEnabled(self.pages.currentWidget() is self._browser and not in_album)
         if self.proxy.without_album != (wanted := self._loose.isChecked() and not in_album):
@@ -919,14 +934,14 @@ class MainWindow(QMainWindow):
             if self._indexing:
                 nothing += tr(" Die Bibliothek wird noch erfasst, bitte später erneut aufrufen.")
         elif self._view[:1] == ("album",):
-            nothing = (tr("Dieses Album ist noch leer. Wähle in einer anderen Ansicht Bilder oder Videos aus, "
-                       "klicke mit der rechten Maustaste darauf und dann auf „Zu Album hinzufügen“."))
+            nothing = (tr("Diese Sammlung ist noch leer. Wähle in einer anderen Ansicht Bilder oder Videos aus, "
+                       "klicke mit der rechten Maustaste darauf und dann auf „Zu Sammlung hinzufügen“."))
         elif self._view == ("all",) and self._indexing:
             nothing = tr("Die Bibliothek wird erfasst. Gleich erscheinen hier deine Bilder und Videos.")
         if self.model.rowCount():
             nothing = tr("Keine Datei passt zu den Filtern.")
             if self.proxy.without_album:
-                nothing += tr(" Links unten ist „Nur ohne Album“ eingeschaltet.")
+                nothing += tr(" Links unten ist „Nur ohne Sammlung“ eingeschaltet.")
         self.grid.empty_text = nothing
         self.grid.viewport().update()
 
@@ -977,7 +992,7 @@ class MainWindow(QMainWindow):
         known = {view for _, view in items()}
         expanded = {view for item, view in items() if item.isExpanded()} \
             if self._library.topLevelItemCount() else \
-            {("persons",), ("tags",), ("copies",), ("folders",), ("albums",), ("timeline",)}
+            {("explore",), ("cleanup",), ("folders",), ("albums",)}
         current = self._library.currentItem()
         current = current and tuple(current.data(0, Qt.ItemDataRole.UserRole))
         self._library.clear()
@@ -995,22 +1010,52 @@ class MainWindow(QMainWindow):
         add(self._library, tr("Alle Medien"), ("all",))
         add(self._library, tr("Favoriten"), ("favorites",))
         add(self._library, tr("An diesem Tag"), ("today",))
-        persons = add(self._library, tr("Personen"), ("persons",))
-        add(persons, tr("Unbekannte"), ("strangers",), self.catalog.loose_count() or None)
-        tags = add(self._library, tr("Schlagwörter"), ("tags",))
-        add(tags, tr("Vorschläge"), ("suggestions",), self.catalog.suggestion_number() or None)
         add(self._library, tr("Karte"), ("map",))
-        copies = add(self._library, tr("Duplikate"), ("copies",))
-        add(copies, tr("Bitgleiche Dateien"), ("identical",))
-        add(copies, tr("Fast gleiche Bilder"), ("duplicates",))
+        albums = add(self._library, tr("Sammlungen"), ("albums",))
+        collections: dict[int, QTreeWidgetItem] = {}
+        for album in self.catalog.album_tree():  # übergeordnete kommen vor den darin liegenden
+            collections[album.id] = add(collections.get(album.parent, albums), album.name,
+                                        ("album", album.id, album.path), album.count)
+        # Übersichten nach Personen, Orten, Schlagwörtern und Technik
+        explore = add(self._library, tr("Erkunden"), ("explore",))
+        persons = add(explore, tr("Personen"), ("persons",))
+        add(persons, tr("Unbekannte"), ("strangers",), self.catalog.loose_count() or None)
+        places = add(explore, tr("Orte"), ("places",))
+        countries: dict[str, QTreeWidgetItem] = {}
+        for country, city, count in sorted(self.catalog.places(), key=lambda p: (i18n.country(p[0]), p[1])):
+            if country not in countries:
+                countries[country] = add(places, i18n.country(country), ("place", country, None))
+            add(countries[country], city, ("place", country, city), count)
+        if unlocated := len(self.catalog.unlocated()):
+            add(places, tr("Ohne Ort"), ("unlocated",), unlocated).setToolTip(
+                0, tr("Fotos und Videos ohne GPS. Rechtsklick → Auf der Karte verorten"))
+        tags = add(explore, tr("Schlagwörter"), ("tags",))
+        add(tags, tr("Vorschläge"), ("suggestions",), self.catalog.suggestion_number() or None)
+        cameras = add(explore, tr("Kameras"), ("cameras",))
+        models: dict[str, QTreeWidgetItem] = {}
+        gear = self.catalog.gear()
+        for camera, lens, count in gear:
+            if camera not in models:
+                total = sum(n for c, _, n in gear if c == camera)
+                models[camera] = add(cameras, camera or tr("Ohne Kameraangabe"), ("camera", camera, None), total)
+            # Objektive nur zeigen, wenn es etwas zu unterscheiden oder zu benennen gibt
+            if any(name for c, name, _ in gear if c == camera):
+                add(models[camera], i18n.lens(lens) or tr("Ohne Objektivangabe"), ("camera", camera, lens), count)
+        if profiles := self.catalog.profiles():
+            # Filmsimulation und Picture Control, wie an der Kamera eingestellt
+            group = add(explore, tr("Bildprofile"), ("profiles",))
+            for profile, count in profiles:
+                add(group, profile, ("profile", profile), count)
+        # Alles zum Aufräumen an einer Stelle: Duplikate, unscharfe Fotos, geschlossene Augen
+        cleanup = add(self._library, tr("Aufräumen"), ("cleanup",))
+        add(cleanup, tr("Bitgleiche Dateien"), ("identical",))
+        add(cleanup, tr("Fast gleiche Bilder"), ("duplicates",))
         blurry, closed = self.catalog.review_counts()
-        if blurry or closed:
-            # Fotos zum Durchsehen: unscharf oder mit geschlossenen Augen
-            review = add(self._library, tr("Aussortieren"), ("review",))
-            if blurry:
-                add(review, tr("Vermutlich unscharf"), ("blurry",), blurry)
-            if closed:
-                add(review, tr("Augen geschlossen"), ("closed_eyes",), closed)
+        # Kurz, damit Name und Anzahl auch mit Scrollbalken nebeneinander passen; die Überschrift sagt es genau
+        if blurry:
+            add(cleanup, tr("Unscharf"), ("blurry",), blurry).setToolTip(0, tr("Vermutlich unscharf"))
+        if closed:
+            add(cleanup, tr("Augen zu"), ("closed_eyes",), closed).setToolTip(0, tr("Augen geschlossen"))
         folders = add(self._library, tr("Ordner"), ("folders",))
         hierarchy = self.catalog.folders()
         mounts = volumes.mounted() if hierarchy else {}
@@ -1039,30 +1084,6 @@ class MainWindow(QMainWindow):
                     node.setForeground(0, theme["muted"])
         self._check_roots(list(hierarchy))
         self._update_include()
-        albums = add(self._library, tr("Alben"), ("albums",))
-        for album_id, name, count in self.catalog.albums():
-            add(albums, name, ("album", album_id, name), count)
-        places = add(self._library, tr("Orte"), ("places",))
-        countries: dict[str, QTreeWidgetItem] = {}
-        for country, city, count in sorted(self.catalog.places(), key=lambda p: (i18n.country(p[0]), p[1])):
-            if country not in countries:
-                countries[country] = add(places, i18n.country(country), ("place", country, None))
-            add(countries[country], city, ("place", country, city), count)
-        cameras = add(self._library, tr("Kameras"), ("cameras",))
-        models: dict[str, QTreeWidgetItem] = {}
-        gear = self.catalog.gear()
-        for camera, lens, count in gear:
-            if camera not in models:
-                total = sum(n for c, _, n in gear if c == camera)
-                models[camera] = add(cameras, camera or tr("Ohne Kameraangabe"), ("camera", camera, None), total)
-            # Objektive nur zeigen, wenn es etwas zu unterscheiden oder zu benennen gibt
-            if any(name for c, name, _ in gear if c == camera):
-                add(models[camera], i18n.lens(lens) or tr("Ohne Objektivangabe"), ("camera", camera, lens), count)
-        if profiles := self.catalog.profiles():
-            # Filmsimulation und Picture Control, wie an der Kamera eingestellt
-            group = add(self._library, tr("Bildprofile"), ("profiles",))
-            for profile, count in profiles:
-                add(group, profile, ("profile", profile), count)
         timeline = add(self._library, tr("Zeitleiste"), ("timeline",))
         years: dict[str, QTreeWidgetItem] = {}
         for month, count in self.catalog.months():
@@ -1071,7 +1092,7 @@ class MainWindow(QMainWindow):
                 years[year] = add(timeline, year, ("period", year))
             add(years[year], _MONTHS[int(number) - 1], ("period", month), count)
         for item, view in items():
-            item.setExpanded(view in expanded or view[0] in ("drive", "review") and view not in known)
+            item.setExpanded(view in expanded or view[0] == "drive" and view not in known)
             if view == current:
                 self._library.setCurrentItem(item)
 
@@ -1144,6 +1165,8 @@ class MainWindow(QMainWindow):
                                  ", ".join(filter(None, (city, i18n.country(country)))), view)
             case ("profile", profile):
                 self._show_paths(self.catalog.with_profile(profile), profile, view)
+            case ("unlocated",):
+                self._show_paths(self.catalog.unlocated(), tr("Ohne Ort"), view)
             case ("blurry",):
                 self._show_paths(self.catalog.blurry_paths(), tr("Vermutlich unscharf"), view)
             case ("closed_eyes",):
@@ -1156,7 +1179,7 @@ class MainWindow(QMainWindow):
             case ("album", album_id, _) if album_id not in [a[0] for a in self.catalog.albums()]:
                 self.show_library(("all",))  # inzwischen gelöscht
             case ("album", album_id, name):
-                self._show_paths(self.catalog.album_paths(album_id), tr("Album: {name}", name=name), view)
+                self._show_paths(self.catalog.album_paths(album_id), tr("Sammlung: {name}", name=name), view)
             case ("person", person_id):
                 names = {p.id: p.name for p in self.catalog.persons()}
                 self._show_paths(self.catalog.person_paths(person_id),
@@ -1231,6 +1254,65 @@ class MainWindow(QMainWindow):
         self._map_folder = folder
         self._count.setText(tr("Auf eine Gruppe klicken oder hineinzoomen, um sie auseinanderzuziehen"))
         self.map.setFocus()
+
+    # --- Verorten ----------------------------------------------------------
+
+    def _find_place(self, text: str) -> list:
+        """Im Hintergrund: Orte nach Namen suchen, sofern die Ortsdaten geladen sind."""
+        if not assets.available(self.model_dir, "geo"):
+            raise RuntimeError(tr("Für die Suche fehlen die Ortsdaten. Du lädst sie im Menü Datei unter "
+                                  "„KI-Modelle und Ortsdaten …“."))
+        return geo.search(self.model_dir / "cities500.zip", self.model_dir / "admin1CodesASCII.txt", text,
+                          language=i18n.language)
+
+    def start_placing(self, paths: list[str] = ()) -> None:
+        """Karte im Modus Verorten öffnen, die übergebenen Dateien im Filmstreifen schon ausgewählt."""
+        self._placing_again = sorted(self.catalog.placed(list(paths)))  # schon von Hand gesetzt: zum Ändern
+        self.show_library(("map", self._map_folder or ""))
+        self.map.start_placing(paths)
+
+    def _fill_unlocated(self) -> None:
+        if self.map.placing():
+            again = [p for p in self._placing_again if p in self.catalog.placed(self._placing_again)]
+            self.map.set_unlocated(again + self.catalog.unlocated(self._map_folder or ""))
+        else:
+            self._placing_again = []
+
+    def _place(self, paths: list[str], lat: float, lon: float) -> None:
+        """Ort von Hand setzen. Dateien mit GPS aus der Kamera bleiben unverändert."""
+        before = {path: self.catalog.location(path) for path in self.catalog.placed(paths)}
+        if not (changed := self.catalog.set_location(paths, lat, lon)):
+            self.statusBar().showMessage(tr("Diese Dateien haben schon einen Ort aus der Kamera."), 5000)
+            return
+        self._placed_last.append((changed, before))
+        self._placing_again = [p for p in self._placing_again if p not in changed]
+        self._after_placing(tr("Ort gesetzt für {n} Dateien.", n=len(changed)), focus=(changed[0], lat, lon))
+
+    def _undo_place(self) -> None:
+        if self._placed_last:
+            changed, before = self._placed_last.pop()
+            undone = self.catalog.clear_location([p for p in changed if p not in before])
+            for path, spot in before.items():  # vorher schon von Hand gesetzt: den alten Ort zurück
+                self.catalog.set_location([path], *spot)
+                self._placing_again.append(path)
+            self._after_placing(tr("Ort entfernt für {n} Dateien.", n=len(undone) + len(before)))
+
+    def remove_place(self, paths: list[str]) -> None:
+        """Von Hand gesetzte Orte entfernen, etwa über das Kontextmenü."""
+        if removed := self.catalog.clear_location(paths):
+            self._after_placing(tr("Ort entfernt für {n} Dateien.", n=len(removed)))
+
+    def _after_placing(self, message: str, focus: tuple | None = None) -> None:
+        self.statusBar().showMessage(message, 5000)
+        self._load_library_tree()  # Zahl bei „Ohne Ort“
+        if self.pages.currentWidget() is self.map:
+            self.map.map.set_points(self.catalog.located(self._map_folder or ""), fit=False,
+                                    focus=focus[0] if focus else "")
+            self._fill_unlocated()
+        self.info_panel.refresh_details()
+        if assets.available(self.model_dir, "geo"):  # Ortsnamen für „Orte“ im Hintergrund nachtragen
+            self.tasks.run(lambda: indexer.assign_places(self.catalog, self.model_dir, lambda: False),
+                           lambda _: self._load_library_tree())
 
     def _close_map(self) -> None:
         self._view, page = self._before_map
@@ -1532,7 +1614,7 @@ class MainWindow(QMainWindow):
         self.grid.setFocus()
         text = tr("{count} Kopien markiert", count=count)
         if kept:
-            text += (tr(". {kept} weitere nicht, weil sie eigene Bewertungen, Farben, Schlagwörter, Alben oder Bildtexte haben",
+            text += (tr(". {kept} weitere nicht, weil sie eigene Bewertungen, Farben, Schlagwörter, Sammlungen oder Bildtexte haben",
                         kept=kept))
         self.statusBar().showMessage(text, 10000)
 
@@ -1820,7 +1902,7 @@ class MainWindow(QMainWindow):
                           tr("{n:n} Dateien gibt es nicht mehr.", n=number), parent=self)
         details = tr("Ihre Einträge werden endgültig aus der Datenbank gelöscht, samt Gesichtern.")
         if noted:
-            details += (tr("\n\n{noted:n} davon mit Bewertung, Farbe, Schlagwörtern oder Alben. Diese Angaben "
+            details += (tr("\n\n{noted:n} davon mit Bewertung, Farbe, Schlagwörtern oder Sammlungen. Diese Angaben "
                            "gehen verloren.",
                            noted=noted))
         details += (tr("\n\nOhne Bereinigung bleiben sie ausgeblendet und werden {grace_days} Tage nach dem "
@@ -1839,32 +1921,87 @@ class MainWindow(QMainWindow):
         item = self._library.itemAt(position)
         view = tuple(item.data(0, Qt.ItemDataRole.UserRole)) if item else ()
         menu = QMenu(self)
-        menu.addAction(tr("Neues Album …"), lambda: self._new_album([]))
+        menu.addAction(tr("Neue Sammlung …"), lambda: self._new_album([]))
         if view and view[0] == "album":
-            menu.addAction(tr("Album exportieren …"), lambda: self.export_albums(view[1]))
-            menu.addAction(tr("Album drucken …"), lambda: self._print_album(view[1]))
-            menu.addAction(tr("Album löschen (Bilder bleiben)"), lambda: self._delete_album(view[1]))
+            album_id = view[1]
+            menu.addAction(tr("Neue Sammlung darin …"), lambda: self._new_album([], album_id))
+            menu.addAction(tr("Umbenennen …"), lambda: self._rename_album(album_id))
+            self._move_menu(menu.addMenu(tr("Verschieben nach")), album_id)
+            menu.addSeparator()
+            menu.addAction(tr("Sammlung exportieren …"), lambda: self.export_albums(album_id))
+            menu.addAction(tr("Sammlung drucken …"), lambda: self._print_album(album_id))
+            menu.addAction(tr("Sammlung löschen (Bilder bleiben)"), lambda: self._delete_album(album_id))
         if view and view[0] in ("folders", "drive", "folder"):
             menu.addAction(tr("Bibliotheksordner verwalten …"), self.edit_library)
+        if view == ("unlocated",):
+            menu.addAction(tr("Auf der Karte verorten …"), lambda: self.start_placing())
         if view and view[0] == "folder":
             menu.addAction(tr("Auf der Karte zeigen"), lambda: self.show_library(("map", view[1])))
             menu.addAction(tr("Im Finder zeigen") if sys.platform == "darwin" else
                            _REVEAL, lambda: self._reveal(view[1]))
-        if view and view[0] in ("copies", "duplicates") and self.catalog.kept_pairs():
+        if view and view[0] in ("cleanup", "duplicates") and self.catalog.kept_pairs():
             menu.addAction(tr("Behaltene Gruppen wieder vorschlagen"), lambda: (
                 self.catalog.forget_kept_pairs(), self.show_library(("duplicates",))))
         menu.exec(self._library.viewport().mapToGlobal(position))
 
-    def _new_album(self, paths: list[str]) -> None:
-        name, ok = QInputDialog.getText(self, tr("Neues Album"), tr("Name:"))
+    def _new_album(self, paths: list[str], parent: int | None = None) -> None:
+        name, ok = QInputDialog.getText(self, tr("Neue Sammlung"), tr("Name:"))
         if ok and name.strip():
-            self._add_to_album(self.catalog.create_album(name.strip()), paths)
+            self._add_to_album(self.catalog.create_album(name.strip(), parent), paths)
+
+    def _rename_album(self, album_id: int) -> None:
+        album = next(a for a in self.catalog.album_tree() if a.id == album_id)
+        name, ok = QInputDialog.getText(self, tr("Sammlung umbenennen"), tr("Name:"), text=album.name)
+        if not ok or not name.strip() or name.strip() == album.name:
+            return
+        if not self.catalog.rename_album(album_id, name.strip()):
+            QMessageBox.information(self, tr("Sammlung umbenennen"),
+                                    tr("Hier gibt es schon eine Sammlung „{name}“.", name=name.strip()))
+            return
+        self._albums_changed(self.catalog.album_paths(album_id))
+        if self._view[:2] == ("album", album_id):
+            self.show_library(self._view)
+
+    def _move_menu(self, menu: QMenu, album_id: int) -> None:
+        """Ziele zum Verschieben: ganz oben oder jede Sammlung außer ihr selbst und den darin liegenden."""
+        tree = self.catalog.album_tree()
+        inside, skip = {album_id}, None
+        for album in tree:  # übergeordnete stehen vorn, so reicht ein Durchgang
+            if album.parent in inside:
+                inside.add(album.id)
+            if album.id == album_id:
+                skip = album.parent
+        top = menu.addAction(tr("Oberste Ebene"), lambda: self._move_album(album_id, None))
+        top.setEnabled(skip is not None)
+        menu.addSeparator()
+        for album in tree:
+            if album.id not in inside:
+                target = menu.addAction(album.path, lambda a=album.id: self._move_album(album_id, a))
+                target.setEnabled(album.id != skip)
+
+    def _move_album(self, album_id: int, parent: int | None) -> None:
+        if not self.catalog.move_album(album_id, parent):
+            name = next(a.name for a in self.catalog.album_tree() if a.id == album_id)
+            QMessageBox.information(self, tr("Verschieben nach"),
+                                    tr("Dort gibt es schon eine Sammlung „{name}“.", name=name))
+            return
+        self._albums_changed(self.catalog.album_paths(album_id))
+        if self._view[:1] == ("album",):
+            self.show_library(self._view)
 
     def _add_to_album(self, album_id: int, paths: list[str]) -> None:
         self.catalog.add_to_album(album_id, paths)
         self._albums_changed(paths)
 
     def _delete_album(self, album_id: int) -> None:
+        tree = self.catalog.album_tree()
+        album = next(a for a in tree if a.id == album_id)
+        inside = [a for a in tree if a.path.startswith(album.path + " › ")]
+        if inside and QMessageBox.question(
+                self, tr("Sammlung löschen"),
+                tr("„{name}“ enthält {n:n} weitere Sammlungen. Sie werden mit gelöscht, die Bilder bleiben.",
+                   name=album.name, n=len(inside))) != QMessageBox.StandardButton.Yes:
+            return
         paths = self.catalog.album_paths(album_id)
         self.catalog.delete_album(album_id)
         self._albums_changed(paths)
@@ -1958,6 +2095,8 @@ class MainWindow(QMainWindow):
         page = self.pages.currentWidget()
         if page is self.viewer:
             return [self.viewer.path] if self.viewer.path else []
+        if page is self.map:  # beim Verorten: was im Filmstreifen ausgewählt ist
+            return self.map.strip.selected_paths() if self.map.placing() else []
         return self.grid.selected_paths() if page is self._browser else []
 
     def _changed(self, paths: list[str]) -> None:
@@ -2043,23 +2182,23 @@ class MainWindow(QMainWindow):
             self._settle_suggestion(key, accept, paths)
 
     def export(self) -> None:
-        """Für die Auswahl, in einem Album ohne Auswahl für das ganze Album."""
+        """Für die Auswahl, in einer Sammlung ohne Auswahl für die ganze Sammlung."""
         if paths := self.targets():
             ExportDialog(self.tasks, self.settings, self, paths, model_dir=self.model_dir,
-                         notes=self._export_notes).exec()
+                         notes=self._export_notes, location=self._export_location).exec()
         elif self._view[:1] == ("album",) and self.pages.currentWidget() is self._browser:
             self.export_albums(self._view[1])
 
     def export_albums(self, album_id: int | None = None) -> None:
         """Fenster mit allen Alben, angehakt ist das übergebene oder das gerade geöffnete."""
         if not self.catalog.albums():
-            QMessageBox.information(self, tr("Alben exportieren"), tr("Es gibt noch kein Album."))
+            QMessageBox.information(self, tr("Sammlungen exportieren"), tr("Es gibt noch keine Sammlung."))
             return
         if album_id is None and self._view[:1] == ("album",):
             album_id = self._view[1]
         ExportDialog(self.tasks, self.settings, self, catalog=self.catalog,
                      chosen=(album_id,) if album_id else (), model_dir=self.model_dir,
-                     notes=self._export_notes).exec()
+                     notes=self._export_notes, location=self._export_location).exec()
 
     def _export_notes(self, path: str) -> tuple[dict[str, str], list[str]]:
         """Bildtexte und Schlagwörter für eine exportierte Datei; läuft im Hintergrund.
@@ -2070,8 +2209,12 @@ class MainWindow(QMainWindow):
         texts = {**metadata.read(path).texts, **self.catalog.texts([path]).get(path, {})}
         return texts, list(info.tags) if info else []
 
+    def _export_location(self, path: str) -> tuple[float, float] | None:
+        """Von Hand gesetzter Ort für eine exportierte Datei; GPS aus der Kamera steht schon in der Datei."""
+        return self.catalog.location(path) if self.catalog.placed([path]) else None
+
     def print_files(self) -> None:
-        """Für die Auswahl, in einem Album ohne Auswahl für das ganze Album."""
+        """Für die Auswahl, in einer Sammlung ohne Auswahl für die ganze Sammlung."""
         if paths := self.targets():
             self._open_print(paths)
         elif self._view[:1] == ("album",) and self.pages.currentWidget() is self._browser:
@@ -2082,7 +2225,7 @@ class MainWindow(QMainWindow):
         if paths := self.catalog.album_paths(album_id):
             self._open_print(paths, name)
         else:
-            QMessageBox.information(self, tr("Drucken"), tr("Das Album ist leer."))
+            QMessageBox.information(self, tr("Drucken"), tr("Die Sammlung ist leer."))
 
     def _open_print(self, paths: list[str], name: str = "") -> None:
         """Druckansicht statt der Bibliothek zeigen; Schließen kehrt zurück, wo du warst."""
@@ -2243,18 +2386,21 @@ class MainWindow(QMainWindow):
         menu.addActions(self._file_actions)
         menu.addAction(self._print_action)
         menu.addSeparator()
-        albums = menu.addMenu(tr("Zu Album hinzufügen"))
+        albums = menu.addMenu(tr("Zu Sammlung hinzufügen"))
         for album_id, name, _ in self.catalog.albums():
             albums.addAction(name, lambda a=album_id: self._add_to_album(a, paths))
-        albums.addAction(tr("Neues Album …"), lambda: self._new_album(paths))
+        albums.addAction(tr("Neue Sammlung …"), lambda: self._new_album(paths))
         if self._view[:1] == ("album",):
             album_id = self._view[1]
-            menu.addAction(tr("Aus Album entfernen"), lambda: (
+            menu.addAction(tr("Aus Sammlung entfernen"), lambda: (
                 self.catalog.remove_from_album(album_id, paths), self._load_library_tree(), self.reload()))
         if self._view[:1] == ("person",):
             person_id = self._view[1]
             menu.addAction(tr("Das ist nicht diese Person"), lambda: (
                 self.catalog.reject_faces(person_id, paths), self._load_library_tree(), self.reload()))
+        menu.addAction(tr("Auf der Karte verorten …"), lambda: self.start_placing(paths))
+        if self.catalog.placed(paths):
+            menu.addAction(tr("Gesetzten Ort entfernen"), lambda: self.remove_place(paths))
         menu.addAction(tr("Ähnliche Bilder finden"), self.find_similar)
         menu.addAction(_REVEAL, self.reveal)
         menu.exec(self.grid.viewport().mapToGlobal(position))

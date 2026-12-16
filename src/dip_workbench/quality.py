@@ -1,8 +1,9 @@
 """Bildqualität: Schärfe messen (ohne KI-Modell) und geschlossene Augen erkennen.
 
 Gemessen wird, wie viel Feinzeichnung ein leichtes Weichzeichnen kostet. Ein scharfes Bild verliert dabei viel, ein
-unscharfes kaum etwas. Das Verhältnis hängt nicht vom Kontrast ab. Bewertet wird die schärfste Stelle, bei Personen
-das schärfste Gesicht, damit ein Porträt mit weichem Hintergrund nicht als unscharf gilt.
+unscharfes kaum etwas. Das Verhältnis hängt nicht vom Kontrast ab. Bewertet wird die schärfste Stelle, bei Porträts
+das schärfste Gesicht, damit ein Porträt mit weichem Hintergrund nicht als unscharf gilt. Kleine Gesichter im
+Hintergrund zählen nicht: Liegen sie im Bokeh, ist das gewollt und das Foto trotzdem scharf.
 """
 
 from __future__ import annotations
@@ -17,6 +18,9 @@ GRID = 8  # Kacheln je Seite
 MIN_DETAIL = 4.0  # Feinstruktur, unter der eine Kachel nichts aussagt (Himmel, Wand, Nebel, Farbverlauf)
 BLURRY = 0.4  # darunter gilt ein Bild als vermutlich unscharf
 UNKNOWN = -1.0  # nichts im Bild, woran sich Schärfe messen lässt
+# Anteil an der Bildfläche, ab dem ein Gesicht das Motiv ist. Kleinere sind Leute im Hintergrund oder Figuren;
+# liegen sie im Bokeh, galt das Foto sonst fälschlich als unscharf (an der Bibliothek des Benutzers geprüft).
+SUBJECT_FACE = 0.01
 EYES_CLOSED = 0.15  # Öffnung der Augen (Höhe durch Breite), darunter gelten sie als geschlossen; offen meist über 0,18
 # Waagerecht, senkrecht und beide Diagonalen: Verwackeln macht nur eine Richtung weich
 _DIRECTIONS = ((0, 1), (1, 0), (1, 1), (1, -1))
@@ -87,9 +91,10 @@ def _scores(im: Image.Image) -> tuple[np.ndarray, np.ndarray]:
 def sharpness(im: Image.Image, faces: list[tuple[float, float, float, float]] = ()) -> float:
     """Schärfe der schärfsten Stelle, 0 (ganz weich) bis 1, oder UNKNOWN ohne messbare Struktur.
 
-    `faces`: Gesichter als (x, y, Breite, Höhe) relativ zum Bild. Gibt es welche, zählt das schärfste Gesicht.
+    `faces`: Gesichter als (x, y, Breite, Höhe) relativ zum Bild. Ist eins groß genug für das Motiv (`SUBJECT_FACE`),
+    zählt das schärfste davon; kleinere bleiben außen vor.
     """
-    if faces:
+    if faces := [face for face in faces if face[2] * face[3] >= SUBJECT_FACE]:
         values = []
         for x, y, w, h in faces:
             box = (round(x * im.width), round(y * im.height), round((x + w) * im.width), round((y + h) * im.height))

@@ -10,22 +10,29 @@ from collections import OrderedDict
 from importlib.metadata import version
 from pathlib import Path
 
-from PySide6.QtCore import (QEasingCurve, QEvent, QObject, QPointF, QRect, QRectF, QSize, Qt, QUrl,
+from PySide6.QtCore import (QEasingCurve, QEvent, QMimeData, QObject, QPointF, QRect, QRectF, QSize, Qt, QUrl,
                             QVariantAnimation, Signal)
-from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPixmap, QPixmapCache
+from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPainterPath, QPen, QPixmap, QPixmapCache
 from PySide6.QtNetwork import (QNetworkAccessManager, QNetworkDiskCache, QNetworkReply,
                                QNetworkRequest)
-from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QMenu, QPushButton, QToolTip,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout, QLabel, QLineEdit, QListView,
+                               QListWidget, QListWidgetItem, QMenu, QPushButton, QToolTip, QVBoxLayout, QWidget)
 
 from ..clusters import MAX_ZOOM, MIN_ZOOM, TILE, Clusters, Node, project
 from ..i18n import tr
 from .common import Tasks
-from .theme import GAP, MAP, PAD, ROW, SMALL, TIGHT, theme
+from .theme import CONTROL, GAP, MAP, PAD, ROW, SMALL, TIGHT, theme
 from .thumbs import Thumbnails
 from .widgets import IconButton, role
 
 _MARKER = 46  # Kantenlänge der Fotos auf der Karte
+_STRIP = 96  # Kantenlänge der Fotos im Filmstreifen beim Verorten
+_FOUND_ZOOM = 13  # so nah fliegt die Karte an einen gesuchten Ort
+
+
+def unproject(x: float, y: float) -> tuple[float, float]:
+    """Gegenstück zu `project`: Web-Mercator 0..1 zurück in Breite und Länge."""
+    return math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y)))), x * 360 - 180
 
 
 class TileStore(QObject):
@@ -142,6 +149,8 @@ class MapView(_Canvas):
 
     picked = Signal(list)  # Pfade, die als Raster gezeigt werden sollen
     moved = Signal()
+    spot = Signal(float, float)  # beim Verorten: Klick auf diese Stelle (Breite, Länge)
+    dropped = Signal(list, float, float)  # beim Verorten: Dateien auf diese Stelle gezogen
 
     def __init__(self, tiles: TileStore, thumbs: Thumbnails, tasks: Tasks, parent=None):
         super().__init__(tiles, parent)
@@ -153,6 +162,8 @@ class MapView(_Canvas):
         self._focus = ""  # hervorgehobene Datei
         self._press = self._drag = None
         self.loading = False
+        self.placing = False  # Verorten: ein Klick setzt den Ort statt eine Gruppe zu öffnen
+        self.setAcceptDrops(True)
         self.setMouseTracking(True)
         self.setMinimumHeight(200)
         thumbs.ready.connect(lambda _: self.update())
@@ -375,6 +386,15 @@ class MapView(_Canvas):
 
     # --- Bedienung ---------------------------------------------------------
 
+    def coordinates(self, position: QPointF) -> tuple[float, float]:
+        """Breite und Länge an dieser Stelle der Karte."""
+        left, top = self.origin()
+        x, y = (left + position.x()) / self.world(), (top + position.y()) / self.world()
+        return unproject(x % 1.0, max(0.0, min(1.0, y)))
+
+    def show_place(self, lat: float, lon: float) -> None:
+        self._travel(project(lat, lon), max(self.zoom, _FOUND_ZOOM))
+
     def node_at(self, position: QPointF) -> Node | None:
         return next((node for box, node in reversed(self._drawn)
                      if box.adjusted(-2, -8, 8, 2).contains(position)), None)
@@ -411,6 +431,9 @@ class MapView(_Canvas):
             self._press = self._drag = event.position()
 
     def mouseMoveEvent(self, event) -> None:
+        if self._drag is None and self.placing:
+            self.setCursor(Qt.CursorShape.CrossCursor)
+            return
         if self._drag is None:
             node = self.node_at(event.position())
             self.setCursor(Qt.CursorShape.PointingHandCursor if node else Qt.CursorShape.ArrowCursor)
@@ -429,11 +452,29 @@ class MapView(_Canvas):
 
     def mouseReleaseEvent(self, event) -> None:
         if self._press is not None and (event.position() - self._press).manhattanLength() < 5:
-            if node := self.node_at(event.position()):
+            if self.placing:
+                self.spot.emit(*self.coordinates(event.position()))
+            elif node := self.node_at(event.position()):
                 self.open_node(node)
         self._press = self._drag = None
 
+    def dragEnterEvent(self, event) -> None:
+        if self.placing and event.mimeData().hasUrls():
+            event.acceptProposedAction()
+
+    def dragMoveEvent(self, event) -> None:
+        if self.placing and event.mimeData().hasUrls():
+            event.acceptProposedAction()
+
+    def dropEvent(self, event) -> None:
+        paths = [url.toLocalFile() for url in event.mimeData().urls() if url.isLocalFile()]
+        if self.placing and paths:
+            event.acceptProposedAction()
+            self.dropped.emit(paths, *self.coordinates(event.position()))
+
     def mouseDoubleClickEvent(self, event) -> None:
+        if self.placing:
+            return
         if not self.node_at(event.position()):
             self.zoom_at(event.position(), 1)
 
@@ -486,15 +527,22 @@ class MiniMap(_Canvas):
 
 
 class MapPage(QWidget):
-    """Weltkarte mit Auswahl des Bibliotheksordners."""
+    """Weltkarte mit Auswahl des Bibliotheksordners. Im Modus Verorten mit Filmstreifen der Fotos ohne Ort."""
 
     folder_chosen = Signal(str)  # leer: alle Ordner
     closed = Signal()
+    placing_changed = Signal(bool)  # Verorten an oder aus; das Hauptfenster füllt dann den Filmstreifen
+    place = Signal(list, float, float)  # diese Dateien an diese Stelle setzen
+    undo = Signal()
 
-    def __init__(self, tiles: TileStore, thumbs: Thumbnails, tasks: Tasks, parent=None):
+    def __init__(self, tiles: TileStore, thumbs: Thumbnails, tasks: Tasks, parent=None, find_place=None):
         super().__init__(parent)
+        self._tasks, self._find_place, self._search_number = tasks, find_place, 0
+        self.found_menu: QMenu | None = None  # Treffer der letzten Ortssuche
         self.map = MapView(tiles, thumbs, tasks)
         self.map.moved.connect(self._update_count)
+        self.map.spot.connect(self._spot)
+        self.map.dropped.connect(self.place.emit)
         self._info = role(QLabel(), "muted")
         headings = QVBoxLayout()
         headings.setSpacing(2)
@@ -516,6 +564,10 @@ class MapPage(QWidget):
         top.addSpacing(GAP)
         top.addLayout(headings, 1)
         top.addWidget(self._folder)
+        self._placing = QPushButton(tr("Verorten"), checkable=True)
+        self._placing.setToolTip(tr("Fotos und Videos ohne Ort auf die Karte setzen"))
+        self._placing.toggled.connect(self._toggle_placing)
+        top.addWidget(self._placing)
         top.addWidget(self._show)
         head = QWidget(objectName="bar")
         head.setProperty("edge", "top")
@@ -526,7 +578,93 @@ class MapPage(QWidget):
         layout.setSpacing(0)
         layout.addWidget(head)
         layout.addWidget(self.map, 1)
+        layout.addWidget(self._placing_bar())
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+
+    def _placing_bar(self) -> QWidget:
+        """Leiste unter der Karte beim Verorten: Hinweis, Ortssuche und Filmstreifen."""
+        self.strip = FilmStrip(self.map._thumbs)
+        self.strip.itemSelectionChanged.connect(self._update_hint)
+        self._hint = role(QLabel(), "muted")
+        self._search = QLineEdit(placeholderText=tr("Ort suchen …"), clearButtonEnabled=True)
+        self._search.setToolTip(tr("Ortsname, zum Beispiel München oder Chiang Mai. Die Karte fliegt dorthin."))
+        self._search.setFixedWidth(260)
+        self._search.returnPressed.connect(self._start_search)
+        self._search.setVisible(self._find_place is not None)
+        row = QHBoxLayout()
+        row.setSpacing(GAP)
+        row.addWidget(self._hint, 1)
+        row.addWidget(self._search)
+        column = QVBoxLayout()
+        column.setContentsMargins(PAD, ROW, PAD, ROW)
+        column.setSpacing(ROW)
+        column.addLayout(row)
+        column.addWidget(self.strip)
+        self._bar = QWidget(objectName="bar")
+        self._bar.setProperty("edge", "bottom")
+        self._bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        self._bar.setLayout(column)
+        self._bar.hide()
+        return self._bar
+
+    def placing(self) -> bool:
+        return self._placing.isChecked()
+
+    def start_placing(self, chosen: list[str] = ()) -> None:
+        self._placing.setChecked(True)
+        if chosen:
+            wanted = set(chosen)
+            self.strip.clearSelection()
+            for row in range(self.strip.count()):
+                item = self.strip.item(row)
+                if item.data(Qt.ItemDataRole.UserRole) in wanted:
+                    item.setSelected(True)
+                    self.strip.scrollToItem(item)
+
+    def set_unlocated(self, paths: list[str]) -> None:
+        self.strip.set_paths(paths)
+        self._update_hint()
+
+    def _toggle_placing(self, on: bool) -> None:
+        self.map.placing = on
+        self.map.setCursor(Qt.CursorShape.CrossCursor if on else Qt.CursorShape.ArrowCursor)
+        self._bar.setVisible(on)
+        self.placing_changed.emit(on)
+
+    def _update_hint(self) -> None:
+        total, chosen = self.strip.count(), len(self.strip.selectedItems())
+        if not total:
+            text = tr("Alle Fotos und Videos haben einen Ort.")
+        elif not chosen:
+            text = tr("{n:n} ohne Ort. Wähle unten Fotos aus und klicke dann auf die Karte oder ziehe sie dorthin.",
+                      n=total)
+        else:
+            text = tr("{n:n} ausgewählt. Klicke auf die Karte, um ihren Ort zu setzen. ⌘Z nimmt es zurück.",
+                      n=chosen)
+        self._hint.setText(text)
+
+    def _spot(self, lat: float, lon: float) -> None:
+        if paths := self.strip.selected_paths():
+            self.place.emit(paths, lat, lon)
+
+    def _start_search(self) -> None:
+        text = self._search.text().strip()
+        if not text or not self._find_place:
+            return
+        self._search_number += 1
+        number = self._search_number
+
+        def done(found) -> None:
+            if number != self._search_number or not self.isVisible():
+                return  # überholt
+            self.found_menu = menu = QMenu(self)
+            if not found:
+                menu.addAction(tr("Nichts gefunden")).setEnabled(False)
+            for place in found:
+                label = ", ".join(part for part in (place.name, place.region, place.country) if part)
+                menu.addAction(label, lambda place=place: self.map.show_place(place.lat, place.lon))
+            menu.popup(self._search.mapToGlobal(self._search.rect().bottomLeft()))
+        self._tasks.run(lambda: self._find_place(text), done)
 
     def set_folders(self, folders: list[tuple[str, str]], current: str) -> None:
         self._folder.clear()
@@ -549,11 +687,82 @@ class MapPage(QWidget):
 
     def keyPressEvent(self, event) -> None:
         match event.key():
+            case Qt.Key.Key_Escape if self.placing():
+                self._placing.setChecked(False)
             case Qt.Key.Key_Escape:
                 self.closed.emit()
+            case Qt.Key.Key_Z if event.modifiers() & Qt.KeyboardModifier.ControlModifier and self.placing():
+                self.undo.emit()
             case Qt.Key.Key_Plus | Qt.Key.Key_Equal:
                 self.map._step(1)
             case Qt.Key.Key_Minus:
                 self.map._step(-1)
             case _:
                 super().keyPressEvent(event)
+
+
+def _square(pixmap: QPixmap) -> QIcon:
+    """Vorschau mittig in ein Quadrat, damit Hoch- und Querformate im Streifen auf einer Linie stehen."""
+    ratio = pixmap.devicePixelRatio() or 1
+    side = round(_STRIP * ratio)
+    scaled = pixmap.scaled(side, side, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+    canvas = QPixmap(side, side)
+    canvas.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(canvas)
+    painter.drawPixmap((side - scaled.width()) // 2, (side - scaled.height()) // 2, scaled)
+    painter.end()
+    canvas.setDevicePixelRatio(ratio)
+    return QIcon(canvas)
+
+
+class FilmStrip(QListWidget):
+    """Fotos ohne Ort als Streifen unter der Karte. Ausgewählte lassen sich auf die Karte ziehen."""
+
+    def __init__(self, thumbs: Thumbnails, parent=None):
+        super().__init__(parent)
+        self.setObjectName("filmstrip")
+        self._thumbs = thumbs
+        self._items: dict[str, QListWidgetItem] = {}
+        self.setViewMode(QListView.ViewMode.IconMode)
+        self.setFlow(QListView.Flow.LeftToRight)
+        self.setWrapping(False)
+        self.setMovement(QListView.Movement.Static)
+        self.setIconSize(QSize(_STRIP, _STRIP))
+        self.setGridSize(QSize(_STRIP + GAP, _STRIP + GAP))
+        self.setFixedHeight(_STRIP + GAP + 2 * ROW)
+        self.setSpacing(0)
+        self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+        self.setDragEnabled(True)
+        self.setDragDropMode(QAbstractItemView.DragDropMode.DragOnly)
+        self.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        thumbs.ready.connect(self._ready)
+
+    def set_paths(self, paths: list[str]) -> None:
+        """Neu befüllen; was ausgewählt war und noch da ist, bleibt ausgewählt."""
+        chosen = set(self.selected_paths())
+        self.clear()
+        self._items = {}
+        for path in paths:
+            item = QListWidgetItem(path.rsplit("/", 1)[-1])
+            item.setData(Qt.ItemDataRole.UserRole, path)
+            item.setToolTip(path.rsplit("/", 1)[-1])
+            item.setText("")
+            item.setSizeHint(QSize(_STRIP + GAP, _STRIP + GAP))
+            self.addItem(item)
+            self._items[path] = item
+            item.setSelected(path in chosen)
+            if pixmap := self._thumbs.get(path):
+                item.setIcon(_square(pixmap))
+
+    def selected_paths(self) -> list[str]:
+        return [item.data(Qt.ItemDataRole.UserRole) for item in self.selectedItems()]
+
+    def _ready(self, path: str) -> None:
+        if (item := self._items.get(path)) and (pixmap := self._thumbs.get(path)):
+            item.setIcon(_square(pixmap))
+
+    def mimeData(self, items) -> QMimeData:
+        data = QMimeData()
+        data.setUrls([QUrl.fromLocalFile(item.data(Qt.ItemDataRole.UserRole)) for item in items])
+        return data

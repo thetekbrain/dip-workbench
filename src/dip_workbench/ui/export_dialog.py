@@ -1,4 +1,4 @@
-"""Export: einzelne Dateien mit Vorschau und Zuschnitt, Auswahlen und ganze Alben."""
+"""Export: einzelne Dateien mit Vorschau und Zuschnitt, Auswahlen und ganze Sammlungen."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDia
                                QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox,
                                QProgressBar, QPushButton, QSizePolicy, QSlider, QSpinBox, QVBoxLayout, QWidget)
 
-from .. import batch, cloud, formats, ml
+from .. import apple_photos, batch, cloud, formats, ml
 from ..catalog import Catalog
 from ..i18n import tr
 from .cloud_dialogs import RemotesDialog
@@ -192,15 +192,17 @@ class ExportDialog(QDialog):
 
     _progress = Signal(int, int, str)
     _uploaded = Signal(int, int)  # geladene und gesamte Bytes beim Hochladen
+    _handed = Signal(int, int)  # an Apple Fotos übergebene und gesamte Dateien
 
     def __init__(self, tasks: Tasks, settings, parent=None, paths: list[str] = (),
                  catalog: Catalog | None = None, chosen: tuple[int, ...] = (), model_dir: Path | None = None,
-                 notes=None):
+                 notes=None, location=None):
         super().__init__(parent)
         self._notes = notes  # Bildtexte und Schlagwörter je Datei, siehe batch.Options.notes
+        self._location = location  # von Hand gesetzter Ort je Datei, siehe batch.Options.location
         model = model_dir / ml.UPSCALE_MODEL if model_dir else None
         self._upscale_model = model if model and model.is_file() else None
-        self.setWindowTitle(tr("Alben exportieren") if catalog else tr("{n} Dateien exportieren", n=len(paths)))
+        self.setWindowTitle(tr("Sammlungen exportieren") if catalog else tr("{n} Dateien exportieren", n=len(paths)))
         self._tasks, self._settings = tasks, settings
         self._cancel = threading.Event()
         self._running = False
@@ -223,16 +225,22 @@ class ExportDialog(QDialog):
         self._folder.editingFinished.connect(self._typed_target)
         # Gewähltes Ziel aus rclone steht fest vor dem Feld, nur der Ordner darin lässt sich ändern
         self._remote, self._prefix = "", QLabel()
+        self._target_label = QLabel(tr("Zielordner"))
         self._prefix.setToolTip(tr("Ziel aus rclone. Ändern kannst du es über „Wählen …“."))
         self._prefix.hide()
         self._rclone, self._remotes = cloud.find(), []
         self._standard = str(standard)
+        # Apple Fotos gibt es nur auf dem Mac; anderswo erscheint das Ziel gar nicht
+        self._photos_app, self._to_photos = apple_photos.available(), False
+        self._by_album = catalog is not None
         if self._rclone:  # Ziele im Hintergrund abfragen, rclone kann einen Moment brauchen
             self._folder.setToolTip(tr("Ordner auf dem Mac. Zum Hochladen wählst du unter „Wählen …“ ein Ziel."))
             saved = self._folder.text()
             if not saved.startswith(("/", "~")) and (target := cloud.split(saved, [saved.split(":", 1)[0]])):
                 self._set_remote(*target)  # vom letzten Mal; Ordner auf dem Mac stehen immer mit vollem Pfad
             tasks.run(lambda: cloud.remotes(self._rclone), self._found_remotes)
+        if self._photos_app and settings.value("batch/target", "") == "photos":
+            self._set_photos(settings.value("batch/photos_album", ""))
         self._choose = choose = QPushButton(tr("Wählen …"))
         choose.clicked.connect(self._choose_folder)
         self._template = QComboBox()
@@ -308,7 +316,7 @@ class ExportDialog(QDialog):
 
         form = _form()
         form.addRow(tr("Vorlage"), self._template)
-        form.addRow(tr("Zielordner"), self._row(self._prefix, (self._folder, 1), choose))
+        form.addRow(self._target_label, self._row(self._prefix, (self._folder, 1), choose))
         # Vergrößern steht hier, weil die Zeile Größe voll ist und das Fenster unter 720 hoch bleiben muss
         form.addRow(tr("Format"), self._row(self._format, None, self._upscale))
         # Nachschärfen steht hier und nicht in einer eigenen Zeile: Das Fenster muss unter 720 hoch bleiben
@@ -356,6 +364,7 @@ class ExportDialog(QDialog):
         self._buttons.rejected.connect(self.reject)
         self._progress.connect(self._show_progress)
         self._uploaded.connect(self._show_upload)
+        self._handed.connect(self._show_handed)
 
         right = QVBoxLayout()
         right.setSpacing(PAD)
@@ -444,9 +453,9 @@ class ExportDialog(QDialog):
         self._list.itemChanged.connect(lambda _: self._files_changed())
         side = QVBoxLayout()
         side.setSpacing(GAP)
-        side.addWidget(role(QLabel(tr("Alben")), "section"))
+        side.addWidget(role(QLabel(tr("Sammlungen")), "section"))
         side.addWidget(self._list, 1)
-        hint = ElidedLabel(tr("Jedes Album bekommt einen eigenen Unterordner."), Qt.TextElideMode.ElideRight)
+        hint = ElidedLabel(tr("Jede Sammlung bekommt einen eigenen Unterordner."), Qt.TextElideMode.ElideRight)
         side.addWidget(role(hint, "muted"))
         return side
 
@@ -612,7 +621,10 @@ class ExportDialog(QDialog):
         template = self._template.currentData()
         if template and template.ratio and not original and not self._single:
             lines.append(tr("Passt das Seitenverhältnis nicht, wird aus der Mitte zugeschnitten."))
-        lines.append(tr("Originale bleiben unverändert, vorhandene Dateien werden nicht überschrieben."))
+        if self._to_photos:
+            lines.append(tr("Fotos legt eigene Kopien in seiner Mediathek an. Originale bleiben unverändert."))
+        else:
+            lines.append(tr("Originale bleiben unverändert, vorhandene Dateien werden nicht überschrieben."))
         self._note.setText("\n".join(lines))
         width = self.minimumWidth() - 2 * GROUP
         self._show_missing.setVisible(bool(self._unreachable))
@@ -670,8 +682,11 @@ class ExportDialog(QDialog):
 
     def _set_remote(self, name: str, folder: str = "") -> None:
         """Auf ein Ziel aus rclone umstellen, oder mit "" zurück auf einen Ordner auf dem Mac."""
-        self._remote = name
+        self._remote, self._to_photos = name, False
+        self._folder.setEnabled(True)
+        self._target_label.setText(tr("Zielordner"))
         self._prefix.setText(f"{name}:")
+        self._prefix.setToolTip(tr("Ziel aus rclone. Ändern kannst du es über „Wählen …“."))
         self._prefix.setVisible(bool(name))
         self._folder.setPlaceholderText(tr("Ordner bei {name}, leer für die oberste Ebene", name=name) if name
                                         else "")
@@ -679,10 +694,37 @@ class ExportDialog(QDialog):
                                    "trennst du mit /.", name=name) if name
                                 else tr("Ordner auf dem Mac. Zum Hochladen wählst du unter „Wählen …“ ein Ziel."))
         self._folder.setText(folder)
+        if hasattr(self, "_note"):
+            self._update_note()
+
+    def _set_photos(self, album: str = "") -> None:
+        """Auf Apple Fotos umstellen. Statt des Ordners steht im Feld das Album."""
+        self._remote, self._to_photos = "", True
+        self._target_label.setText(tr("Album"))
+        self._prefix.setText(tr("Apple Fotos:"))
+        self._prefix.setToolTip(tr("Die Dateien gehen in die Mediathek von Fotos. Ändern kannst du das über "
+                                   "„Wählen …“."))
+        self._prefix.show()
+        if self._by_album:  # jedes gewählte Album wird ein Album in Fotos
+            self._folder.setText("")
+            self._folder.setPlaceholderText(tr("Jede Sammlung wird ein Album in Fotos"))
+            self._folder.setToolTip(tr("Fehlt ein Album in Fotos, wird es angelegt."))
+            self._folder.setEnabled(False)
+        else:
+            self._folder.setText(album)
+            self._folder.setPlaceholderText(tr("Album in Fotos, leer für keins"))
+            self._folder.setToolTip(tr("Gibt es das Album in Fotos noch nicht, wird es angelegt."))
+        if hasattr(self, "_note"):
+            self._update_note()
+
+    def _choose_photos(self) -> None:
+        self._set_photos(self._settings.value("batch/photos_album", ""))
+        self._folder.setFocus()
+        self._folder.selectAll()
 
     def _typed_target(self) -> None:
         """Eingetipptes „pcloud:Fotos“ in Ziel und Ordner aufteilen, wenn es das Ziel gibt."""
-        if not self._remote and (target := cloud.split(self._folder.text(), self._remotes)):
+        if not self._remote and not self._to_photos and (target := cloud.split(self._folder.text(), self._remotes)):
             self._set_remote(*target)
 
     def _target(self) -> tuple[str, str] | None:
@@ -695,9 +737,14 @@ class ExportDialog(QDialog):
         return self._remote, folder.strip("/")
 
     def _choose_folder(self) -> None:
-        if self._rclone:  # mit rclone: Ordner auf dem Mac oder ein Ziel zum Hochladen
+        if self._rclone or self._photos_app:  # Ordner auf dem Mac, Apple Fotos oder ein Ziel zum Hochladen
             menu = QMenu(self)
             menu.addAction(tr("Ordner auf dem Mac …"), self._choose_local)
+            if self._photos_app:
+                menu.addAction(tr("Apple Fotos"), self._choose_photos)
+            if not self._rclone:
+                menu.exec(self._choose.mapToGlobal(self._choose.rect().bottomLeft()))
+                return
             menu.addSeparator()
             for name in self._remotes:
                 menu.addAction(tr("Hochladen nach {name}", name=name), lambda name=name: self._choose_remote(name))
@@ -715,7 +762,7 @@ class ExportDialog(QDialog):
             self._remotes = cloud.remotes(self._rclone)
 
     def _choose_local(self) -> None:
-        start = "" if self._remote else self._folder.text()
+        start = "" if self._remote or self._to_photos else self._folder.text()
         if folder := QFileDialog.getExistingDirectory(self, tr("Zielordner"), start):
             self._set_remote("", folder)
 
@@ -745,7 +792,7 @@ class ExportDialog(QDialog):
             watermark=self._mark_text.text() if self._mark.isChecked() else "",
             watermark_position=self._mark_position.currentData(),
             watermark_opacity=self._mark_opacity.value(), watermark_size=self._mark_size.value(),
-            notes=self._notes)
+            notes=self._notes, location=self._location)
 
     def _run(self) -> None:
         lost = set(self._unreachable)  # schon gemeldet, am Ende nicht noch einmal als Fehler
@@ -757,7 +804,12 @@ class ExportDialog(QDialog):
                 and not self._remotes:
             self._remotes = cloud.remotes(self._rclone)  # Abfrage im Hintergrund noch nicht fertig
             target = self._target()
-        if not target and not Path(self._folder.text()).expanduser().is_absolute():
+        photos = self._to_photos
+        if photos and self._format.currentData() == "PDF":
+            QMessageBox.warning(self, tr("Apple Fotos"), tr("Fotos nimmt keine PDF-Dateien an. Wähle bitte ein "
+                                                            "anderes Format."))
+            return
+        if not target and not photos and not Path(self._folder.text()).expanduser().is_absolute():
             QMessageBox.warning(self, tr("Zielordner"), tr("Bitte einen vollständigen Ordnerpfad angeben."))
             return
         options = self.options()
@@ -767,8 +819,13 @@ class ExportDialog(QDialog):
             QMessageBox.warning(self, tr("Dateiname"), str(error))
             return
         folder = f"{target[0]}:{target[1]}" if target else self._folder.text()
-        for key, value in (("folder", folder), ("watermark", self._mark_text.text())):
-            self._settings.setValue(f"batch/{key}", value)
+        self._settings.setValue("batch/target", "photos" if photos else "")
+        if photos:
+            if not self._by_album:
+                self._settings.setValue("batch/photos_album", self._folder.text().strip())
+        else:
+            self._settings.setValue("batch/folder", folder)
+        self._settings.setValue("batch/watermark", self._mark_text.text())
         if not self._template.currentData():  # die Werte einer Vorlage sollen nicht die eigenen ersetzen
             self._settings.setValue("batch/quality", options.quality)
             self._settings.setValue("batch/sharpen", options.sharpen)
@@ -787,7 +844,12 @@ class ExportDialog(QDialog):
         self._upload_target = f"{target[0]}:{target[1]}" if target else ""
         rclone, cancelled = self._rclone, self._cancel.is_set
 
+        self._photos_target = photos
+        album = self._folder.text().strip()
+
         def work():
+            if photos:
+                return self._export_to_photos(groups, options, album, cancelled)
             if not target:
                 return (*batch.export(groups, options, self._progress.emit, cancelled), False)
             # Erst in einen eigenen Zwischenordner exportieren, dann hochladen und aufräumen
@@ -800,6 +862,33 @@ class ExportDialog(QDialog):
             finally:
                 shutil.rmtree(options.output_dir, ignore_errors=True)
         self._tasks.run(work, self._done, self._failed)
+
+    def _export_to_photos(self, groups, options: batch.Options, album: str, cancelled):
+        """Im Hintergrund: in einen Zwischenordner exportieren, an Fotos geben, aufräumen."""
+        options.output_dir = Path(tempfile.mkdtemp(prefix="dip-workbench-fotos-"))
+        try:
+            written, errors = batch.export(groups, options, self._progress.emit, cancelled)
+            folders = batch.folder_names([name for name, _ in groups])
+            albums = {options.output_dir / folder: name if self._by_album else album
+                      for folder, (name, _) in zip(folders, groups)}
+            handed: dict[Path, list[Path]] = {}
+            for path in written:
+                if apple_photos.accepts(path):
+                    handed.setdefault(path.parent, []).append(path)
+                else:
+                    errors.append((str(path), tr("Fotos nimmt dieses Format nicht an")))
+            if cancelled() or not handed:
+                return written, errors, None
+            count = apple_photos.send([(albums.get(folder, album), files) for folder, files in handed.items()],
+                                      self._handed.emit, cancelled)
+            return written, errors, count
+        finally:
+            shutil.rmtree(options.output_dir, ignore_errors=True)
+
+    def _show_handed(self, done: int, total: int) -> None:
+        self._bar.setMaximum(total)
+        self._bar.setValue(done)
+        self._bar.setFormat(tr("An Fotos übergeben: {done} von {total}", done=done, total=total))
 
     def _show_progress(self, number: int, total: int, path: str) -> None:
         self._bar.setValue(number - 1)
@@ -816,7 +905,12 @@ class ExportDialog(QDialog):
         self._running = False
         written, errors, uploaded = result
         text = tr("{n} Dateien exportiert.", n=len(written))
-        if uploaded:
+        if self._photos_target:
+            text = tr("{n} Dateien an Apple Fotos übergeben.", n=uploaded) if uploaded is not None else \
+                tr("Abgebrochen. Nichts wurde an Fotos übergeben.") if self._cancel.is_set() else \
+                tr("Nichts wurde an Fotos übergeben.")
+            uploaded = False
+        elif uploaded:
             text = tr("{n} Dateien nach {target} hochgeladen.", n=len(written), target=self._upload_target)
         elif self._upload_target and written:
             text = tr("Abgebrochen. Nichts wurde vollständig hochgeladen.")

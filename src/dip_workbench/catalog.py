@@ -52,7 +52,9 @@ CREATE TABLE IF NOT EXISTS suggestions(
   key TEXT NOT NULL, score REAL NOT NULL DEFAULT 0, decided INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY(file_id, key)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS suggestions_open ON suggestions(key) WHERE decided=0;
-CREATE TABLE IF NOT EXISTS albums(id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL);
+-- Sammlungen (im Code „albums“), parent: übergeordnete Sammlung oder NULL
+CREATE TABLE IF NOT EXISTS albums(
+  id INTEGER PRIMARY KEY, name TEXT NOT NULL, parent INTEGER REFERENCES albums(id) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS album_files(
   album_id INTEGER NOT NULL REFERENCES albums(id) ON DELETE CASCADE,
   file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
@@ -74,6 +76,11 @@ CREATE TABLE IF NOT EXISTS texts(
   file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
   field TEXT NOT NULL, value TEXT NOT NULL, edited INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY(file_id, field)) WITHOUT ROWID;
+-- Von Hand gesetzte Orte für Dateien ohne GPS. files.lat/lon tragen sie mit, damit Karte und Orte sie kennen;
+-- diese Tabelle sorgt dafür, dass sie beim erneuten Einlesen bleiben. GPS aus der Datei geht immer vor.
+CREATE TABLE IF NOT EXISTS placed(
+  file_id INTEGER PRIMARY KEY REFERENCES files(id) ON DELETE CASCADE,
+  lat REAL NOT NULL, lon REAL NOT NULL);
 -- Ähnliche Dateien, die beide bleiben sollen; a < b
 CREATE TABLE IF NOT EXISTS kept_pairs(
   a INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
@@ -90,6 +97,17 @@ class Info:
     taken: str | None = None
     place: str = ""
     in_album: bool = False
+
+
+@dataclass
+class Album:
+    """Eine Sammlung. `path` ist der ganze Name samt übergeordneten, etwa „Thailand › Bangkok“."""
+    id: int
+    name: str
+    parent: int | None
+    path: str
+    depth: int
+    count: int = 0
 
 
 @dataclass
@@ -166,10 +184,32 @@ class Catalog:
         if "profile" not in columns:
             # Bildprofil gibt es seit 0.12.0: Kameradaten von Fujifilm und Nikon einmal neu lesen
             self._db.execute("UPDATE files SET camera=NULL WHERE camera LIKE 'fujifilm%' OR camera LIKE 'nikon%'")
+        if "parent" not in {row[1] for row in self._db.execute("PRAGMA table_info(albums)")}:
+            self._nest_albums()
+        self._db.execute("CREATE UNIQUE INDEX IF NOT EXISTS albums_name ON albums(ifnull(parent, 0), name)")
         if self._db.execute("PRAGMA user_version").fetchone()[0] < 1:
             # Seit Version 1 zählt auch das Datum im Dateinamen: einmal neu einlesen.
             self._db.execute("UPDATE files SET meta_done=0")
             self._db.execute("PRAGMA user_version=1")
+        if self._db.execute("PRAGMA user_version").fetchone()[0] < 2:
+            # Seit Version 2 zählen bei der Schärfe nur noch große Gesichter: Fotos mit Gesichtern neu messen
+            self._db.execute("UPDATE files SET sharpness=NULL WHERE id IN (SELECT file_id FROM faces WHERE score>0)")
+            self._db.execute("PRAGMA user_version=2")
+
+    def _nest_albums(self) -> None:
+        """Sammlungen verschachteln sich seit 0.21.0: Tabelle neu anlegen, weil der Name nur noch je Ebene eindeutig ist."""
+        # Ohne Fremdschlüssel, sonst nähme das Löschen der alten Tabelle die Zuordnung der Dateien mit
+        self._db.commit()
+        self._db.execute("PRAGMA foreign_keys=OFF")
+        try:
+            with self._db:
+                self._db.execute("CREATE TABLE albums_nested(id INTEGER PRIMARY KEY, name TEXT NOT NULL, "
+                                 "parent INTEGER REFERENCES albums(id) ON DELETE CASCADE)")
+                self._db.execute("INSERT INTO albums_nested(id,name) SELECT id,name FROM albums")
+                self._db.execute("DROP TABLE albums")
+                self._db.execute("ALTER TABLE albums_nested RENAME TO albums")
+        finally:
+            self._db.execute("PRAGMA foreign_keys=ON")
 
     def copy_to(self, target: Path) -> None:
         """Den jetzigen Stand in eine eigene Datei kopieren, auch während geschrieben wird."""
@@ -588,6 +628,10 @@ class Catalog:
 
     def save_metadata(self, file_id: int, taken: str, lat, lon, dhash: bytes | None) -> None:
         with self._write() as db:
+            if lat is not None:  # GPS aus der Datei ersetzt einen von Hand gesetzten Ort
+                db.execute("DELETE FROM placed WHERE file_id=?", (file_id,))
+            elif row := db.execute("SELECT lat,lon FROM placed WHERE file_id=?", (file_id,)).fetchone():
+                lat, lon = row
             db.execute("UPDATE files SET taken=?,lat=?,lon=?,dhash=?,city=NULL,region=NULL,"
                        "country=NULL,meta_done=1 WHERE id=?", (taken, lat, lon, dhash, file_id))
 
@@ -658,6 +702,54 @@ class Catalog:
                   *known.get(n, (None, 0))) for n, f in enumerate(faces)])
             db.execute("UPDATE files SET faces_done=1 WHERE id=?", (file_id,))
 
+    def unlocated(self, folder: str = "") -> list[str]:
+        """Lesbare Fotos und Videos ohne Ort, nach Aufnahmezeit; auf Wunsch nur aus einem Ordner."""
+        scope, args = self._library()
+        if folder:
+            scope, args = f"{scope} AND files.path LIKE ? ESCAPE '!'", [*args, _like(folder)]
+        return [path for path, in self._all(f"SELECT path FROM files WHERE {scope} AND lat IS NULL "
+                                             "AND meta_done=1 AND dhash IS NOT NULL ORDER BY taken IS NULL, taken, path", args)]
+
+    def placed(self, paths: list[str]) -> set[str]:
+        """Welche dieser Dateien einen von Hand gesetzten Ort haben."""
+        found = set()
+        for part in _chunks(paths):
+            found.update(path for path, in self._all(
+                f"SELECT path FROM placed JOIN files ON files.id=file_id WHERE path IN ({_marks(part)})", part))
+        return found
+
+    def set_location(self, paths: list[str], lat: float, lon: float) -> list[str]:
+        """Ort von Hand setzen. Dateien mit GPS aus der Kamera bleiben, wie sie sind. Liefert die geänderten."""
+        changed = []
+        with self._write() as db:
+            for path in paths:
+                row = db.execute("SELECT id,lat IS NULL OR id IN (SELECT file_id FROM placed) FROM files "
+                                 "WHERE path=?", (path,)).fetchone()
+                if row and row[1]:
+                    db.execute("INSERT OR REPLACE INTO placed VALUES(?,?,?)", (row[0], lat, lon))
+                    db.execute("UPDATE files SET lat=?,lon=?,city=NULL,region=NULL,country=NULL WHERE id=?",
+                               (lat, lon, row[0]))
+                    changed.append(path)
+        return changed
+
+    def clear_location(self, paths: list[str]) -> list[str]:
+        """Von Hand gesetzten Ort wieder entfernen; GPS aus der Kamera bleibt. Liefert die geänderten."""
+        changed = []
+        with self._write() as db:
+            for path in paths:
+                row = db.execute("SELECT id FROM files WHERE path=? AND id IN (SELECT file_id FROM placed)",
+                                 (path,)).fetchone()
+                if row:
+                    db.execute("DELETE FROM placed WHERE file_id=?", row)
+                    db.execute("UPDATE files SET lat=NULL,lon=NULL,city=NULL,region=NULL,country=NULL "
+                               "WHERE id=?", row)
+                    changed.append(path)
+        return changed
+
+    def location(self, path: str) -> tuple[float, float] | None:
+        rows = self._all("SELECT lat,lon FROM files WHERE path=? AND lat IS NOT NULL", (path,))
+        return rows[0] if rows else None
+
     def without_place(self) -> list[tuple[int, float, float]]:
         """Dateien mit Koordinaten, denen noch kein Ort zugeordnet wurde."""
         return self._all("SELECT id,lat,lon FROM files WHERE lat IS NOT NULL AND country IS NULL")
@@ -698,7 +790,7 @@ class Catalog:
                        (probe, digest, file_id, size, mtime_ns))
 
     def notes(self, paths: list[str]) -> dict[str, set[tuple]]:
-        """Von Hand vergebene Angaben je Datei: Bewertung, Farbe, Schlagwörter, Alben, geänderte Bildtexte."""
+        """Von Hand vergebene Angaben je Datei: Bewertung, Farbe, Schlagwörter, Alben, geänderte Bildtexte, Ort."""
         result: dict[str, set[tuple]] = {}
         for path, info in self.info(paths).items():
             result[path] = {("tag", tag.casefold()) for tag in info.tags}
@@ -715,6 +807,10 @@ class Catalog:
                     "SELECT path,field,value FROM texts JOIN files ON files.id=file_id "
                     f"WHERE edited=1 AND value<>'' AND path IN ({_marks(part)})", part):
                 result[path].add(("text", key, value.casefold()))
+            for path, lat, lon in self._all(
+                    "SELECT path,placed.lat,placed.lon FROM placed JOIN files ON files.id=file_id "
+                    f"WHERE path IN ({_marks(part)})", part):
+                result[path].add(("place", round(lat, 5), round(lon, 5)))
         return result
 
     def keep_all(self, paths: list[str]) -> None:
@@ -752,6 +848,14 @@ class Catalog:
                 # als hier geändert, sonst verschwänden sie beim nächsten Einlesen der behaltenen Datei
                 db.execute("INSERT OR IGNORE INTO texts SELECT ?,field,value,1 FROM texts "
                            "WHERE file_id=? AND value<>''", (file_id, row[0]))
+                # Von Hand gesetzten Ort nur, wo hier noch keiner ist
+                if db.execute("SELECT lat IS NULL FROM files WHERE id=?", (file_id,)).fetchone()[0]:
+                    db.execute("INSERT OR IGNORE INTO placed SELECT ?,lat,lon FROM placed WHERE file_id=?",
+                               (file_id, row[0]))
+                    db.execute("UPDATE files SET lat=(SELECT lat FROM placed WHERE file_id=?),"
+                               "lon=(SELECT lon FROM placed WHERE file_id=?),city=NULL,region=NULL,country=NULL "
+                               "WHERE id=? AND EXISTS(SELECT 1 FROM placed WHERE file_id=?)",
+                               (file_id, file_id, file_id, file_id))
 
     def find(self, query) -> list[str]:
         """Dateien, auf die alle Felder einer Suche (`query.Query`) passen, neueste zuerst."""
@@ -788,18 +892,66 @@ class Catalog:
 
     # --- Alben -------------------------------------------------------------
 
-    def albums(self) -> list[tuple[int, str, int]]:
-        return self._all("SELECT albums.id,albums.name,COUNT(files.id) FROM albums "
-                         "LEFT JOIN album_files ON album_id=albums.id "
-                         "LEFT JOIN files ON files.id=file_id AND missing_since IS NULL "
-                         "GROUP BY albums.id ORDER BY albums. name COLLATE NOCASE")
+    def album_tree(self) -> list[Album]:
+        """Alle Sammlungen, übergeordnete vor ihren Unterordnungen, je Ebene nach Namen.
 
-    def create_album(self, name: str) -> int:
+        `count` zählt die Dateien der Sammlung samt aller darin liegenden, jede nur einmal."""
+        rows = self._all("SELECT id,name,parent FROM albums")
+        members: dict[int, set[int]] = {}
+        for album_id, file_id in self._all("SELECT album_id,file_id FROM album_files JOIN files ON files.id=file_id "
+                                           "WHERE missing_since IS NULL"):
+            members.setdefault(album_id, set()).add(file_id)
+        children: dict[int | None, list[tuple[int, str]]] = {}
+        for album_id, name, parent in rows:
+            children.setdefault(parent, []).append((album_id, name))
+        result: list[Album] = []
+
+        def walk(parent: int | None, path: str, depth: int) -> set[int]:
+            below: set[int] = set()
+            for album_id, name in sorted(children.get(parent, []), key=lambda c: (c[1].casefold(), c[1])):
+                full = f"{path} › {name}" if path else name
+                album = Album(album_id, name, parent, full, depth)
+                result.append(album)
+                files = members.get(album_id, set()) | walk(album_id, full, depth + 1)
+                album.count = len(files)
+                below |= files
+            return below
+        walk(None, "", 0)
+        return result
+
+    def albums(self) -> list[tuple[int, str, int]]:
+        """Alle Sammlungen als (Nummer, ganzer Name wie „Thailand › Bangkok“, Anzahl samt Unterordnungen)."""
+        return [(a.id, a.path, a.count) for a in self.album_tree()]
+
+    def create_album(self, name: str, parent: int | None = None) -> int:
+        """Sammlung anlegen, gibt es den Namen auf dieser Ebene schon, die vorhandene nehmen."""
         with self._write() as db:
-            db.execute("INSERT OR IGNORE INTO albums(name) VALUES(?)", (name,))
-            return db.execute("SELECT id FROM albums WHERE name=?", (name,)).fetchone()[0]
+            db.execute("INSERT OR IGNORE INTO albums(name,parent) VALUES(?,?)", (name, parent))
+            return db.execute("SELECT id FROM albums WHERE name=? AND parent IS ?", (name, parent)).fetchone()[0]
+
+    def rename_album(self, album_id: int, name: str) -> bool:
+        """Umbenennen; False, wenn es auf derselben Ebene schon eine Sammlung mit dem Namen gibt."""
+        with self._write() as db:
+            try:
+                db.execute("UPDATE albums SET name=? WHERE id=?", (name, album_id))
+            except sqlite3.IntegrityError:
+                return False
+            return True
+
+    def move_album(self, album_id: int, parent: int | None) -> bool:
+        """In eine andere Sammlung oder mit None nach oben legen. False, wenn das nicht geht:
+        in sich selbst oder eine eigene Unterordnung, oder dort gibt es den Namen schon."""
+        if parent is not None and parent in self._album_subtree(album_id):
+            return False
+        with self._write() as db:
+            try:
+                db.execute("UPDATE albums SET parent=? WHERE id=?", (parent, album_id))
+            except sqlite3.IntegrityError:
+                return False
+            return True
 
     def delete_album(self, album_id: int) -> None:
+        """Sammlung samt der darin liegenden löschen. Die Dateien bleiben."""
         with self._write() as db:
             db.execute("DELETE FROM albums WHERE id=?", (album_id,))
 
@@ -810,16 +962,25 @@ class Catalog:
                            (album_id, self.ensure(path)))
 
     def remove_from_album(self, album_id: int, paths: list[str]) -> None:
+        """Aus der Sammlung und allen darin liegenden nehmen, sonst blieben sie in ihr sichtbar."""
+        subtree = self._album_subtree(album_id)
         with self._write() as db:
             for path in paths:
-                db.execute("DELETE FROM album_files WHERE album_id=? AND file_id="
-                           "(SELECT id FROM files WHERE path=?)", (album_id, path))
+                db.execute(f"DELETE FROM album_files WHERE album_id IN ({_marks(subtree)}) AND file_id="
+                           "(SELECT id FROM files WHERE path=?)", (*subtree, path))
 
     def album_paths(self, album_id: int) -> list[str]:
+        """Dateien der Sammlung samt aller darin liegenden."""
+        subtree = self._album_subtree(album_id)
         return [r[0] for r in self._all(
-            "SELECT path FROM files JOIN album_files ON file_id=id WHERE album_id=? "
-            "AND missing_since IS NULL "
-            "ORDER BY taken, path", (album_id,))]
+            "SELECT path FROM files WHERE missing_since IS NULL AND id IN "
+            f"(SELECT file_id FROM album_files WHERE album_id IN ({_marks(subtree)})) "
+            "ORDER BY taken, path", subtree)]
+
+    def _album_subtree(self, album_id: int) -> list[int]:
+        return [r[0] for r in self._all(
+            "WITH RECURSIVE sub(id) AS (SELECT ? UNION SELECT albums.id FROM albums JOIN sub ON albums.parent=sub.id) "
+            "SELECT id FROM sub", (album_id,))]
 
     # --- Personen ----------------------------------------------------------
 

@@ -24,7 +24,7 @@ from dip_workbench.ui.main_window import MainWindow
 from dip_workbench.ui.print_dialog import PrintView
 
 _GERMAN = re.compile(r"[äöüßÄÖÜ„]|\b(und|oder|der|die|das|nicht|kein\w*|mit|von|Datei\w*|Ordner|Bilder|Bild|Suche|Alle|"
-                     r"Ort|Orte|Tag|Jahr|Karte|Person\w+|Schlagw\w+|Alben|Typ|Farbe|Abbrechen|Ansicht)\b")
+                     r"Ort|Orte|Tag|Jahr|Karte|Person\w+|Schlagw\w+|Sammlung\w*|Typ|Farbe|Abbrechen|Ansicht)\b")
 work = Path(sys.argv[1])
 found, checked = set(), set()
 
@@ -106,7 +106,7 @@ while entry := iterator.value():
     views.append(tuple(entry.data(0, 0x0100)))
     iterator += 1
 for view in (*views, ("album", window.catalog.create_album("Empty"), "Empty")):
-    if view[0] in ("copies", "folders", "drive", "albums", "places", "cameras", "timeline"):
+    if view[0] in ("explore", "cleanup", "folders", "drive", "albums", "places", "cameras", "timeline"):
         continue
     window.show_library(view)
     end = time.monotonic() + 0.25

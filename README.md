@@ -44,7 +44,7 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 
    ```bash
    cd ~/Downloads
-   shasum -a 256 -c DIP-Workbench-0.20.1.dmg.sha256
+   shasum -a 256 -c DIP-Workbench-0.21.0.dmg.sha256
    ```
 
 3. Steht hinter dem Dateinamen **OK**, stimmt die Datei. Steht dort **FAILED**, öffne sie nicht und lade sie neu.
@@ -53,11 +53,13 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 
 - **[Ansehen](docs/benutzerhandbuch.md#ein-bild-groß-ansehen):** Ordner und Laufwerke durchblättern, Vollbild, Zoom,
   Diashow und Vergleich von 2 bis 4 Bildern
-- **[Ordnen](docs/benutzerhandbuch.md#bewerten-markieren-und-alben-anlegen):** Sterne, Farben, Schlagwörter und Alben,
-  auf Wunsch mit [vorgeschlagenen Schlagwörtern](docs/benutzerhandbuch.md#schlagwörter-vorschlagen-lassen), dazu
+- **[Ordnen](docs/benutzerhandbuch.md#bewerten-markieren-und-sammlungen-anlegen):** Sterne, Farben, Schlagwörter und
+  Sammlungen, auch ineinander verschachtelt, auf Wunsch mit [vorgeschlagenen Schlagwörtern](docs/benutzerhandbuch.md#schlagwörter-vorschlagen-lassen), dazu
   [Bildtexte](docs/benutzerhandbuch.md#bildtexte) wie Titel, Fotograf und Copyright
-- **[Wiederfinden](docs/benutzerhandbuch.md#die-bibliothek-benutzen):** nach Zeit, Ort, Kamera, Bildprofil und
-  [Personen](docs/benutzerhandbuch.md#personen), auf der [Karte](docs/benutzerhandbuch.md#karte-und-orte) oder mit einer
+- **[Wiederfinden](docs/benutzerhandbuch.md#die-bibliothek-benutzen):** in einer
+  [Zeitleiste](docs/benutzerhandbuch.md#alle-medien-als-zeitleiste) mit Jahresleiste, nach Ort, Kamera, Bildprofil und
+  [Personen](docs/benutzerhandbuch.md#personen), auf der [Karte](docs/benutzerhandbuch.md#karte-und-orte), wo du
+  [Fotos ohne GPS selbst verortest](docs/benutzerhandbuch.md#fotos-ohne-gps-verorten), oder mit einer
   [Suche](docs/benutzerhandbuch.md#nach-bildinhalten-suchen) wie „Hund am Strand“, auch kombiniert mit
   [Feldern](docs/benutzerhandbuch.md#mit-feldern-suchen) wie `sterne:>3` oder `kamera:x-t3`
 - **[Aufräumen](docs/benutzerhandbuch.md#duplikate-und-fast-gleiche-bilder):** gleiche und fast gleiche Fotos und Videos
@@ -65,9 +67,10 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
   Gelöscht wird nichts von selbst.
 - **[Umbenennen](docs/benutzerhandbuch.md#dateien-umbenennen):** viele Dateien auf einmal, nach Datum, Kamera oder Nummer
 - **[Exportieren](docs/benutzerhandbuch.md#exportieren):** Format, Größe, Zuschnitt, Nachschärfen,
-  Vergrößern mit KI und Wasserzeichen, mit Bildtexten und Schlagwörtern, auch ganze Alben und mit Vorlagen für
+  Vergrößern mit KI und Wasserzeichen, mit Bildtexten und Schlagwörtern, auch ganze Sammlungen und mit Vorlagen für
   Instagram und Facebook. Auf Wunsch [hochladen](docs/benutzerhandbuch.md#hochladen-mit-rclone) mit einem selbst installierten rclone, etwa zu pCloud
-  oder per FTP. Die Ziele dafür richtest du in der App ein
+  oder per FTP. Die Ziele dafür richtest du in der App ein. Oder gleich
+  [an Apple Fotos geben](docs/benutzerhandbuch.md#nach-apple-fotos-exportieren)
 - **[Drucken](docs/benutzerhandbuch.md#drucken):** einzelne Fotos, feste Größen oder Kontaktabzug, auch als PDF,
   mit Vorlagen wie „2 × 10 × 15 cm auf A4“. Jedes Foto lässt sich einzeln drehen und zuschneiden. Der Info-Bereich
   zeigt, bis zu welcher Größe die Auflösung eines Fotos reicht
@@ -89,7 +92,7 @@ beruflich ein, lass die Pakete „Gesichtserkennung“ und „Geschlossene Augen
 
 ## Wo deine Daten liegen
 
-Sterne, Farben, Schlagwörter, Bildtexte, Alben und Personen stehen in einem Katalog auf deinem Mac, nicht in den
+Sterne, Farben, Schlagwörter, Bildtexte, Sammlungen und Personen stehen in einem Katalog auf deinem Mac, nicht in den
 Bilddateien. Er ist nicht verschlüsselt und enthält Namen und Gesichtsmerkmale. Sichere ihn regelmäßig über **Datei → Katalog sichern …**,
 denn von selbst geschieht das nicht. Mehr dazu unter [Datensicherung](docs/benutzerhandbuch.md#datensicherung).
 
@@ -106,7 +109,8 @@ denn von selbst geschieht das nicht. Mehr dazu unter [Datensicherung](docs/benut
 | Du startest oder baust aus dem Quelltext und Python fehlt | Python | lädt `uv` von seiner eigenen Quelle |
 
 Sonst lädt die App nichts. Fotos und Videos verlassen deinen Mac nur, wenn du beim Export ausdrücklich ein Ziel aus
-rclone wählst. Was bei den Anbietern ankommt, steht unter [Datenschutz](docs/benutzerhandbuch.md#datenschutz).
+rclone wählst. Gibst du sie beim Export an Apple Fotos, lädt Fotos sie zu iCloud hoch, falls dort die
+iCloud-Fotomediathek eingeschaltet ist. Was bei den Anbietern ankommt, steht unter [Datenschutz](docs/benutzerhandbuch.md#datenschutz).
 
 ## Aus dem Quelltext starten und bauen
 
@@ -162,7 +166,7 @@ Ortsdaten von GeoNames (CC BY 4.0). Die Kartenbilder stammen von OpenStreetMap-M
 Hochladen ist nicht enthalten, du installierst es bei Bedarf selbst.
 
 Gebaut wird mit Python 3.13 und PyInstaller 6.22. Gebaut und geprüft ist die App auf einem Mac mit Apple-Chip und macOS
-27.2.
+27.3.
 
 ## Dokumentation
 
