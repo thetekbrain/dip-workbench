@@ -22,6 +22,7 @@ Automatische Tests arbeiten mit erzeugten Bildern und Gesichtsdaten. Echte KI-Mo
 | führt vorhandene Kataloge ohne Verlust weiter | Muss | `test_old_catalog_is_extended` | H1 |
 | behält Angaben, wenn Dateien umbenannt oder verschoben werden | Muss | `test_rename_swap_keeps_catalog`, `test_catalog_follows_external_move`, `test_moved_files_keep_their_notes` | |
 | löscht nur in den Papierkorb | Muss | `test_rename_and_trash_flow` | H2 |
+| nimmt Sprachnotizen (WAV, M4A) und XMP-Dateien mit gleichem Namen beim Umbenennen, Verschieben, Kopieren und Löschen mit; eine geteilte Notiz von RAW und JPG geht erst mit, wenn keine Datei der Aufnahme zurückbleibt; überschreibt nie | Muss | `test_sidecars.py`, `test_trash_takes_voice_note` | |
 | vergisst gelöschte Dateien erst nach der Schonfrist | Muss | `test_hidden_then_purged`, `test_clean_up_missing` | |
 | lässt Einträge auf getrennten Laufwerken unangetastet | Muss | `test_disconnected_drive`, `test_unreachable_folders_stay_untouched`, `test_present_files_are_never_forgotten` | H4 |
 | lädt nur nach Zustimmung etwas aus dem Netz | Muss | | H12 |

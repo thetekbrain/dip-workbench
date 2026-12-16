@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.20.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.20.1. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -661,7 +661,7 @@ Gut zu wissen:
 3. Prüfe die Vorschau.
 4. Klicke auf **Umbenennen**.
 
-Umbenennen lässt sich nicht rückgängig machen. Deine Angaben wie Sterne und Alben wandern mit.
+Umbenennen lässt sich nicht rückgängig machen. Deine Angaben wie Sterne und Alben wandern mit. Sprachnotizen und XMP-Dateien mit demselben Namen bekommen den neuen Namen auch, siehe [Sprachnotizen und XMP-Dateien](#sprachnotizen-und-xmp-dateien).
 
 ### Beispiele
 
@@ -947,6 +947,15 @@ Klicke auf **Als PDF speichern …** statt auf **Drucken …**. Die PDF-Datei en
 - **Bearbeiten → In den Papierkorb** legt die Dateien in den Papierkorb des Mac. Bei mehreren Dateien fragt DIP Workbench nach, bei einer einzelnen nicht.
 
 Gibt es am Ziel schon eine Datei mit diesem Namen, hängt DIP Workbench „(2)“ an.
+
+### Sprachnotizen und XMP-Dateien
+
+Manche Kameras, etwa von Nikon, legen eine Sprachnotiz mit demselben Namen neben das Foto, zum Beispiel `DSC_1234.WAV` neben `DSC_1234.NEF`. Lightroom und andere Programme legen ähnlich eine XMP-Datei an, `DSC_1234.xmp` oder `DSC_1234.NEF.xmp`. Mit dem Foto verbunden sind diese Begleitdateien nur über den Namen. Deshalb nimmt DIP Workbench Sprachnotizen (WAV, M4A) und XMP-Dateien mit, wenn du eine Datei umbenennst, kopierst, verschiebst oder in den Papierkorb legst, auch unter [Duplikate](#duplikate-und-fast-gleiche-bilder). Bekommt die Datei einen neuen Namen, etwa „(2)“ am Ziel, bekommt ihn die Begleitdatei auch.
+
+- Eine Begleitdatei ohne die Endung des Fotos im Namen, etwa `DSC_1234.WAV`, gehört zu allen Dateien dieser Aufnahme, also zu RAW und JPG. Beim Umbenennen, Verschieben und Löschen geht sie erst mit, wenn keine Datei der Aufnahme im alten Ordner bleibt. Wähle RAW und JPG deshalb zusammen aus. Bekommen beide verschiedene Namen, folgt sie dem RAW. Beim Kopieren wird sie immer mitkopiert.
+- Eine Begleitdatei mit vollem Namen, etwa `DSC_1234.NEF.xmp`, gehört nur zu dieser einen Datei und geht immer mit ihr.
+- Gibt es am Ziel schon eine Datei mit dem Namen der Begleitdatei, bleibt sie, wo sie war. DIP Workbench überschreibt nichts.
+- Beim [Export](#exportieren) gehen Begleitdateien nicht mit. In der Bibliothek erscheinen sie nicht als eigene Dateien.
 
 ## Gelöschte Dateien und Bereinigung
 

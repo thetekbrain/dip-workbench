@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (QCheckBox, QDockWidget, QFileDialog, QFileSystemM
                                QTreeWidgetItem, QTreeWidgetItemIterator, QVBoxLayout, QWidget, QToolButton)
 
 from .. import (assets, backup, batch, cleanup, duplicates, formats, i18n, indexer, keywords, metadata, ml, query,
-               volumes)
+               sidecars, volumes)
 from ..catalog import IGNORED, LABELS, Catalog, Person
 from ..i18n import tr
 from .backup_dialogs import BackupDialog, RestoreDialog
@@ -2200,6 +2200,8 @@ class MainWindow(QMainWindow):
             ok = QFile.moveToTrash(path)
             # PySide liefert je nach Überladung bool oder (bool, Pfad im Papierkorb)
             (done if (ok[0] if isinstance(ok, tuple) else ok) else failed).append(path)
+        for companion in sidecars.orphaned(done):  # Sprachnotiz und XMP, die sonst allein übrig blieben
+            QFile.moveToTrash(companion)
         if done:
             self._guarded(lambda: self.catalog.set_missing(done), tr("Papierkorb"))
             self._load_library_tree()

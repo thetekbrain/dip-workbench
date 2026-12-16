@@ -340,8 +340,16 @@ kleiner gerechneten oder gekürzten Fassungen erkannt, keins der 8 mit gleichem 
       Lizenz. Laden nur auf Wunsch wie die anderen Modelle
 - [ ] Abschrift von Hand verbessern können, die Aufnahme bleibt erhalten. Neues Abschreiben überschreibt keine Korrekturen
 - [ ] Suche findet Text aus den Notizen, Fotos mit Notiz sind im Raster erkennbar
-- [ ] Aufnahmen im Datenordner von DIP Workbench ablegen, nicht bei den Fotos. Sie gehören in „Katalog sichern“
-- [ ] Verhalten klären, wenn ein Foto kopiert, verschoben oder gelöscht wird
+- [ ] Aufnahmen neben dem Foto ablegen, mit demselben Namen wie das Foto (`DSC_1234.m4a` neben `DSC_1234.NEF`), so wie
+      es Nikon-Kameras mit ihren Sprachnotizen machen (vom Benutzer am 16.12.2026 entschieden). Das Foto selbst bleibt
+      unverändert, es kommt nur eine Datei dazu
+- [ ] Sprachnotizen der Kamera erkennen (WAV mit gleichem Namen wie das Foto), im Info-Bereich abspielen und auf
+      Wunsch abschreiben. Die Notiz-Dateien nicht als eigene Medien in der Bibliothek zeigen
+- [x] Begleitdateien (WAV, M4A, XMP) mitnehmen, wenn ein Foto in DIP Workbench umbenannt, verschoben, kopiert oder in
+      den Papierkorb gelegt wird (0.20.1)
+- [ ] Verhalten beim Export klären: Sprachnotiz mitkopieren, wenn Originale exportiert werden?
+- [ ] Diktieren in die Bildtexte: Mikrofonknopf am Feld „Beschreibung“ (seit 0.20.0 im Info-Bereich), die Abschrift
+      landet dort als Text und lässt sich danach verbessern. Auch für mehrere Fotos auf einmal und für Videos
 
 ## Export-Modul
 

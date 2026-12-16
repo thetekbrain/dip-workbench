@@ -3,6 +3,26 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.20.1 (16.12.2026)
+
+### Behoben
+
+- **Sprachnotizen und XMP-Dateien gehen mit:** Benennst du eine Datei mit **Umbenennen …** um, verschiebst oder
+  kopierst sie mit **Verschieben nach …** oder **Kopieren nach …** oder legst sie in den Papierkorb, nimmt DIP
+  Workbench die gleichnamigen Begleitdateien mit. Das sind Sprachnotizen (WAV, M4A), wie sie etwa Nikon-Kameras neben
+  das Foto legen, und XMP-Dateien. Bisher blieben sie unter dem alten Namen liegen.
+- **RAW und JPG teilen sich eine Notiz:** Eine Begleitdatei wie `DSC_1234.WAV` gehört zu allen Dateien der Aufnahme.
+  Sie geht beim Umbenennen, Verschieben und Löschen erst mit, wenn keine Datei der Aufnahme im alten Ordner bleibt.
+  Beim Kopieren wird sie immer mitkopiert. Eine XMP-Datei mit vollem Namen wie `DSC_1234.NEF.xmp` gehört nur zu
+  dieser einen Datei.
+- Das gilt auch, wenn du Duplikate oder fast gleiche Bilder in den Papierkorb legst.
+
+**Gut zu wissen**
+
+- Überschrieben wird nichts: Gibt es am Ziel schon eine Datei mit dem Namen der Begleitdatei, bleibt sie, wo sie war.
+- Beim Export gehen Begleitdateien nicht mit.
+- Sprachnotizen und XMP-Dateien zeigt DIP Workbench weiterhin nicht als eigene Dateien in der Bibliothek.
+
 ## 0.20.0 (16.12.2026)
 
 ### Neu

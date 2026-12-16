@@ -1811,3 +1811,14 @@ def test_edit_captions(window, folder, monkeypatch):
     window.catalog.set_text([other], "title", "Neu")
     texts = window._export_notes(other)[0]
     assert texts["title"] == "Neu" and texts["creator"] == "Anna Muster"
+
+
+def test_trash_takes_voice_note(window, folder, monkeypatch):
+    from dip_workbench.ui import main_window
+    trashed = []
+    monkeypatch.setattr(main_window.QFile, "moveToTrash",
+                        staticmethod(lambda p: (trashed.append(os.path.basename(p)), os.remove(p), True)[2]))
+    (folder / "Bild 5.WAV").write_bytes(b"Notiz")
+    (folder / "Bild 10.jpg.xmp").write_bytes(b"<x/>")
+    assert window._move_to_trash([str(folder / "Bild 5.jpg"), str(folder / "Bild 10.jpg")])
+    assert sorted(trashed) == ["Bild 10.jpg", "Bild 10.jpg.xmp", "Bild 5.WAV", "Bild 5.jpg"]

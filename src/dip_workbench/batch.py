@@ -16,7 +16,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, PngImagePlugin
 
-from . import formats, i18n, metadata, ml
+from . import formats, i18n, metadata, ml, sidecars
 from .i18n import tr
 
 # Anzeigename -> (Pillow-Format, Endung)
@@ -496,6 +496,7 @@ def rename(plan: list[tuple[str, str]], moved: Callable[[str, str], None]) -> in
     Zwei Schritte über Zwischennamen, damit auch Tauschen (a->b, b->a) klappt.
     """
     plan = [(old, new) for old, new in plan if old != new]
+    companions = sidecars.plan(plan)  # vorher: beim Tauschen lägen danach fremde Dateien unter den alten Namen
     steps: list[tuple[str, str]] = []
     middle = [(old, str(Path(old).with_name(f".{uuid.uuid4().hex}{Path(old).suffix}")), new)
               for old, new in plan]
@@ -514,21 +515,27 @@ def rename(plan: list[tuple[str, str]], moved: Callable[[str, str], None]) -> in
         moved(old, temporary)
     for _, temporary, new in middle:
         moved(temporary, new)
+    sidecars.move(companions)
     return len(plan)
 
 
 def transfer(paths: list[str], folder: Path, move: bool,
              moved: Callable[[str, str], None]) -> list[str]:
     """Dateien in einen Ordner kopieren oder verschieben, ohne etwas zu überschreiben."""
-    results = []
-    for path in paths:
-        if move and Path(path).parent == folder:
-            continue
-        target = unique_path(folder / Path(path).name)
-        if move:
-            shutil.move(path, target)
-            moved(path, str(target))
-        else:
-            shutil.copy2(path, target)
-        results.append(str(target))
+    results, pairs = [], []
+    try:
+        for path in paths:
+            if move and Path(path).parent == folder:
+                continue
+            target = unique_path(folder / Path(path).name)
+            if move:
+                shutil.move(path, target)
+                moved(path, str(target))
+            else:
+                shutil.copy2(path, target)
+            results.append(str(target))
+            pairs.append((path, str(target)))
+    finally:
+        # Sprachnotizen und XMP mitnehmen, auch wenn unterwegs etwas schiefging
+        sidecars.move(sidecars.plan(pairs, copy=not move), copy=not move)
     return results
