@@ -139,8 +139,10 @@ def _similar(vectors: np.ndarray, rows: np.ndarray):
         yield from zip(block, vectors[block] @ vectors.T)
 
 
-# Auf der Datei hat jemand die Augen zu; abgelehnte Gesichter und ignorierte Personen zählen nicht
-_COUNTED_FACE = ("faces.rejected=0 AND faces.eyes>=0 AND faces.eyes<? AND (faces.person_id IS NULL OR "
+# Auf der Datei hat jemand die Augen zu. Abgelehnte Gesichter und ignorierte Personen zählen nicht, kleine Gesichter
+# auch nicht: Das sind meist Fremde im Hintergrund, die gerade nach unten schauen (wie bei der Schärfe).
+_COUNTED_FACE = ("faces.rejected=0 AND faces.eyes>=0 AND faces.eyes<? AND "
+                 f"faces.w*faces.h>={quality.SUBJECT_FACE!r} AND (faces.person_id IS NULL OR "
                  "(SELECT hidden FROM persons WHERE persons.id=faces.person_id)<>2)")
 _CLOSED_EYES = f"EXISTS(SELECT 1 FROM faces WHERE faces.file_id=files.id AND {_COUNTED_FACE})"
 

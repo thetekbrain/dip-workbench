@@ -3,6 +3,19 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.30.1 (17.12.2026)
+
+### Behoben
+
+- Unter **Aufräumen → Augen zu** zählen Gesichter, die weniger als 1 % der Bildfläche einnehmen, nicht mehr. Bisher
+  landete zum Beispiel ein Selfie dort, weil hinten jemand Fremdes gerade aufs Handy schaute. Bei der Schärfe gilt
+  dieselbe Grenze schon länger.
+
+**Gut zu wissen**
+
+Du musst nichts neu analysieren. Die Liste, die Zahl in der Seitenleiste und der Hinweis **Augen geschlossen** im
+Info-Bereich stimmen sofort nach dem Update.
+
 ## 0.30.0 (17.12.2026)
 
 ### Neu

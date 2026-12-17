@@ -366,13 +366,17 @@ kleiner gerechneten oder gekürzten Fassungen erkannt, keins der 8 mit gleichem 
 
 ## Schärfe
 
-- [ ] **Bokeh:** Fotos mit kleinen Gesichtern im unscharfen Hintergrund galten als unscharf. Gesichter unter 1 % der
-      Bildfläche zählen nicht mehr, ältere Kataloge messen Fotos mit Gesichtern einmal neu (Wunsch vom 16.12.2026).
-      Umgesetzt und getestet, noch nicht in einer Version
+- [x] **Bokeh:** Fotos mit kleinen Gesichtern im unscharfen Hintergrund galten als unscharf. Gesichter unter 1 % der
+      Bildfläche zählen nicht mehr, ältere Kataloge messen Fotos mit Gesichtern einmal neu (Wunsch vom 16.12.2026) (0.21.0)
+- [x] **Augen zu im Hintergrund:** Fremde im Hintergrund, die nach unten schauen, machten ein Foto zu „Augen zu“.
+      Gesichter unter 1 % der Bildfläche zählen auch hier nicht mehr, im Katalog des Benutzers bleiben 7 von 37
+      (Wunsch vom 17.12.2026) (0.30.1)
 - [ ] **Fokus daneben:** Hintergrund scharf, Person vorn leicht weich (Beispiel des Benutzers vom 16.12.2026). Die
       Messung ohne KI trennt das nicht: Handys glätten Haut, ein leicht verfehltes Gesicht misst wie ein normales
       Handyfoto (geprüft an 812 Fotos, auch in voller Auflösung). Bräuchte ein Modell, das Schärfe am Gesicht
-      bewertet; vorher Lizenz und Größe prüfen
+      bewertet; vorher Lizenz und Größe prüfen. Am 17.12.2026 zusätzlich geprüft, ohne Erfolg: nur das Innere des
+      Gesichts messen (nahe Selfies liegen gleichauf), CLIP mit „scharf“/„unscharf“ und die Länge des
+      Gesichtsmerkmals von InsightFace. Kandidat: eDifFIQA (OpenCV Zoo, ONNX, CC BY 4.0), noch nicht ausprobiert
 
 ## Export-Modul
 

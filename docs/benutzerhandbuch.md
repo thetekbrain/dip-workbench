@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.30.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.30.1. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -735,6 +735,7 @@ Dafür brauchst du die Pakete **Gesichtserkennung** und **Geschlossene Augen erk
 
 - Zwinkern zählt nicht. Erst wenn beide Augen zu sind, meldet DIP Workbench das Foto.
 - Kleine Gesichter und stark zur Seite gedrehte bewertet es nicht, ebenso Gesichter, die du [von Hand eingetragen](#jemanden-von-hand-eintragen) hast.
+- Gesichter, die weniger als 1 % der Bildfläche einnehmen, zählen nicht. Das sind meist Fremde im Hintergrund, die gerade nach unten schauen. Wie bei der Schärfe zählt, wer im Vordergrund steht. Seit 0.30.1 gilt das ohne neues Messen, die Liste ändert sich gleich nach dem Update.
 - Ignorierte Fremde und Gesichter, bei denen du „Das ist nicht …“ gewählt hast, zählen nicht.
 - Die Erkennung ist erst an wenigen Gesichtern geprüft. Bei stark zusammengekniffenen Augen kann sie sich irren.
 

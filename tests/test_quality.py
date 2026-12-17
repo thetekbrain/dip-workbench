@@ -198,6 +198,11 @@ def test_index_finds_closed_eyes(library, tmp_path, monkeypatch):
     assert catalog.review_counts() == (1, 1)
     catalog._db.execute("UPDATE faces SET rejected=1 WHERE eyes<0.1")
     assert catalog.review_counts() == (1, 0)
+    # Ein kleines Gesicht im Hintergrund, das nach unten schaut, zählt nicht (unter 1 % der Bildfläche)
+    catalog._db.execute("UPDATE faces SET eyes=0.05,rejected=0,person_id=NULL WHERE x>0.8")
+    assert catalog.review_counts() == (1, 0) and catalog.closed_eyes_paths() == []
+    catalog._db.execute("UPDATE faces SET w=0.1,h=0.1 WHERE x>0.8")
+    assert catalog.closed_eyes_paths() == [str(folder / "scharf.jpg")]
     measured.clear()
     assert indexer.run(catalog, tmp_path / "modelle", lambda *_: None, lambda: False)
     assert not measured
