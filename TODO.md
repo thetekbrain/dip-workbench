@@ -6,20 +6,23 @@ was fehlt. Ist ein ganzer Abschnitt fertig, kommt er ans Ende unter „Erledigt�
 
 ## Erste Aufgabe für die nächste Sitzung
 
-- [ ] Fotos und Videos nach Bedingungen im Dateisystem verschieben, direkt aus der Bibliothek
-      und als Workflow-Baustein. Zielordner mit Variablen aus Metadaten bilden, etwa nach Aufnahmedatum.
+### Workflows und Dateiorganisation für Fotos und Videos
+
+- [ ] **Manuell organisieren.** Fotos und Videos direkt aus der Bibliothek nach Bedingungen im
+      Dateisystem verschieben. Zielordner mit Variablen aus Metadaten bilden, etwa nach Aufnahmedatum.
       Vorher Quell- und Zielpfade, fehlende Werte und Konflikte zeigen. Katalog und Begleitdateien mitnehmen.
       Zuerst „Dateien organisieren …“ für die manuelle Auswahl mit einer gemeinsamen Variablenlogik umsetzen.
       Als erste Vorlage `{Jahr}/{Jahr}-{Monat}-{Tag}` aus dem Aufnahmedatum anbieten. In der Vorschau
       den Zielbaum zeigen und einzelne Dateien abwählbar machen. Nichts ungefragt überschreiben.
-      Danach dieselben Regeln für WENN/DANN/SONST im Workflow nutzen und Drag & Drop im Ordnerbaum ergänzen.
+- [ ] **Workflows erweitern.** Dieselben Regeln und die Zielvorschau im Baustein „Verschieben“ nutzen.
+      Variablen mit WENN/DANN/SONST auswerten und Bedingungen mit UND, ODER und NICHT verknüpfen.
+- [ ] **Metadaten in Workflows.** Auswählbare Filter für Schlagwörter, Kameradaten und IPTC-Felder ergänzen.
+      IPTC-Vorlagen auf Fotos und Videos anwenden und geänderte Felder vorab zeigen.
+- [ ] **Ordnerbaum.** Fotos und Videos per Drag & Drop in Bibliotheksordner verschieben.
 
 ## Wünsche vom 18.12.2026
 
 - [x] Breiten der Seitenleisten über einen Neustart hinweg speichern (0.33.0)
-
-- [ ] Workflows um auswählbare Filter für Schlagwörter, Kameradaten und IPTC-Felder erweitern.
-      IPTC-Vorlagen auf Fotos und Videos anwenden und geänderte Felder vorab zeigen.
 
 ## Wünsche vom 15.12.2026
 
