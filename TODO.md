@@ -16,6 +16,8 @@ was fehlt. Ist ein ganzer Abschnitt fertig, kommt er ans Ende unter „Erledigt�
 
 ## Wünsche vom 18.12.2026
 
+- [x] Breiten der Seitenleisten über einen Neustart hinweg speichern (0.33.0)
+
 - [ ] Workflows um auswählbare Filter für Schlagwörter, Kameradaten und IPTC-Felder erweitern.
       IPTC-Vorlagen auf Fotos und Videos anwenden und geänderte Felder vorab zeigen.
 
@@ -81,6 +83,10 @@ Quellenangabe übernommen werden.
       geteilt
 
 ## Betrachter verbessern (Wunschliste vom 17.12.2026)
+
+- [x] Höhe des Filmstreifens ändern und Miniaturen mit skalieren (0.32.0)
+
+- [x] Filmstreifen im Betrachter für Fotos und Videos (0.31.0)
 
 - [x] **Farben auf P3-Bildschirmen:** Bilder im Farbraum des Bildschirms zeigen statt auf sRGB zu beschneiden (0.30.0)
 - [x] **Pixelraster:** ab starker Vergrößerung scharfe Pixel und feine Rasterlinien (0.30.0)

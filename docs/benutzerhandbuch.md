@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.30.1. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.33.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -110,6 +110,8 @@ Die Gesichtserkennung und das Erkennen geschlossener Augen verwenden Modelle von
 Auf dem Mac liegen die Menüs **Datei**, **Bearbeiten** und **Ansicht** in der Menüleiste am oberen Bildschirmrand. Die Bildschirmfotos in diesem Handbuch zeigen sie im Fenster.
 
 Die beiden Seitenbereiche blendest du mit den Knöpfen links neben dem Titel und ganz rechts oben ein oder aus. Dasselbe tun **Ansicht → Navigation anzeigen** und **Ansicht → Infos anzeigen**.
+
+Ziehe die Trennlinie zwischen einem Seitenbereich und der Mitte, um die Breite anzupassen. Beim Beenden speichert DIP Workbench die Breite beider Bereiche, auch wenn du einen davon ausgeblendet hast. Beim nächsten Start stellt die App zuerst die Fenstergröße und dann die Breiten wieder her.
 
 Unter **Ansicht → Darstellung** wählst du **Wie das System**, **Hell** oder **Dunkel**.
 
@@ -589,7 +591,11 @@ Gibst du einem Gesicht den Namen einer ausgeblendeten Person, gehört es zu ihr,
 
 Öffne ein Bild mit einem Doppelklick oder mit der Leertaste. Mit Return oder Enter kannst du es im Raster [umbenennen](#dateien-umbenennen).
 
-Die Knöpfe stehen oben wie in der Übersicht: links **Zurück** (Esc), Vorheriges und Nächstes, daneben der Dateiname, rechts Gesichter, Zoom, Diashow und Vollbild. Bei Dateien mit mehreren Seiten und bei RAW-Dateien kommen dort die Seitenpfeile und **RAW entwickeln** dazu. Nur bei Videos gibt es unter dem Bild eine [Leiste zum Abspielen](#videos).
+Die Knöpfe stehen oben wie in der Übersicht: links **Zurück** (Esc), Vorheriges und Nächstes, daneben der Dateiname, rechts Gesichter, Zoom, Filmstreifen, Diashow und Vollbild. Bei Dateien mit mehreren Seiten und bei RAW-Dateien kommen dort die Seitenpfeile und **RAW entwickeln** dazu. Bei [Videos](#videos) sitzt die Leiste zum Abspielen direkt unter dem Video, oberhalb des Filmstreifens.
+
+Sind im Raster mehrere Dateien zu sehen, zeigt der **Filmstreifen** unten die Fotos und Videos in derselben Reihenfolge. Klicke auf eine Miniatur, um die Aufnahme zu öffnen. Beim Blättern scrollt der Streifen mit und markiert die aktuelle Aufnahme. Mit **Filmstreifen ein- oder ausblenden** oben neben der Diashow schaltest du ihn aus und wieder ein. Im Vollbild bleibt er verborgen.
+
+Ziehe den Griff am oberen Rand des Filmstreifens nach oben, um die Miniaturen zu vergrößern, oder nach unten, um sie zu verkleinern. Mit der Tabulatortaste kannst du den Griff auswählen. Dann vergrößerst du den Streifen mit ↑ oder + und verkleinerst ihn mit ↓ oder −. DIP Workbench merkt sich die Größe. In kleinen Fenstern begrenzt die App die Höhe automatisch. Der Filmstreifen unter der Karte behält seine feste Größe.
 
 ![Einzelansicht mit Rahmen um drei Gesichter](bilder/einzelansicht.png)
 
@@ -1218,6 +1224,7 @@ Für F2 und andere F-Tasten musst du auf manchen Mac-Tastaturen zusätzlich fn d
 | Taste | Wirkung |
 |---|---|
 | ← → oder ↑ ↓ | Voriges oder nächstes Bild |
+| ↑ oder +, ↓ oder − bei ausgewähltem Griff | Filmstreifen vergrößern oder verkleinern |
 | Leertaste | Nächstes Bild, bei Videos abspielen oder anhalten |
 | Bild ↑, Bild ↓ | Seite in PDF oder TIFF |
 | + und − | Zoomen |

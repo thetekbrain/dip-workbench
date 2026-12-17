@@ -1,6 +1,6 @@
 [project]
 name = "dip-workbench"
-version = "0.30.1"
+version = "0.33.0"
 description = "Bilder und Videos ansehen, sortieren und stapelweise verarbeiten"
 readme = "README.md"
 license = "GPL-3.0-or-later"

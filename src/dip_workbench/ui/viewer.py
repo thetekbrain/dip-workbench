@@ -23,7 +23,9 @@ from PySide6.QtWidgets import (QGraphicsPixmapItem, QGraphicsScene, QGraphicsVie
 from .. import formats
 from ..i18n import tr
 from .common import Tasks, to_qimage
-from .theme import CHECKER, GAP, PAD, PIXEL_GRID, ROW, SPLIT, TIGHT, VIEWER, VIEWER_BACKGROUNDS
+from .filmstrip import FilmStrip, FilmStripGrip
+from .theme import (CHECKER, FILMSTRIP_MAX, FILMSTRIP_MIN, FILMSTRIP_THUMB, GAP, PAD, PIXEL_GRID, ROW,
+                    SPLIT, TIGHT, VIEWER, VIEWER_BACKGROUNDS)
 from .thumbs import Thumbnails
 from .widgets import ElidedLabel, IconButton, role
 
@@ -562,6 +564,7 @@ class Viewer(QWidget):
     fullscreen_requested = Signal()
     current_changed = Signal(str)
     faces_toggled = Signal(bool)
+    filmstrip_size_changed = Signal(int)
 
     def __init__(self, thumbs: Thumbnails, loader: ImageLoader, parent=None):
         super().__init__(parent)
@@ -574,6 +577,7 @@ class Viewer(QWidget):
         self._developed = self._developing = False
         self._faces_on = True
         self._chrome = True
+        self._filmstrip_size = FILMSTRIP_THUMB
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
         self.image = ImageView(loader)
@@ -616,6 +620,10 @@ class Viewer(QWidget):
         self._frames.setChecked(True)
         self._slides = IconButton("slideshow", tr("Diashow"), self.toggle_slideshow, 32)
         self._slides.setCheckable(True)
+        self._strip_button = IconButton("film", tr("Filmstreifen ein- oder ausblenden"), self._update_filmstrip)
+        self._strip_button.setCheckable(True)
+        self._strip_button.setChecked(True)
+        self._strip_button.hide()
         fullscreen = IconButton("fullscreen", tr("Vollbild (F)"), self.fullscreen_requested.emit, 32)
 
         self._play = IconButton("pause", tr("Abspielen oder anhalten (Leertaste)"), self.toggle_play, 32)
@@ -659,7 +667,7 @@ class Viewer(QWidget):
         group(self._page_back, self._page_label, self._page_next, spacing=TIGHT)
         group(self._raw)
         group(self._frames, *self._zoom)
-        group(self._slides, fullscreen)
+        group(self._strip_button, self._slides, fullscreen)
         bar.takeAt(bar.count() - 1)  # kein Abstand hinter der letzten Gruppe, rechts derselbe Rand wie links
         video = QHBoxLayout()
         video.setSpacing(PAD)
@@ -670,7 +678,7 @@ class Viewer(QWidget):
         sound.addWidget(self._mute)
         sound.addWidget(self._volume)
         video.addLayout(sound)
-        # Zurück und Werkzeuge oben wie in Übersicht und Karte, nur die Wiedergabe eines Videos bleibt unter dem Bild
+        # Zurück und Werkzeuge oben, Wiedergabe und Filmstreifen unter dem Bild
         self._bar = _edge_bar("top", bar)
         self._transport = _edge_bar("bottom", video)
         layout = QVBoxLayout(self)
@@ -679,6 +687,19 @@ class Viewer(QWidget):
         layout.addWidget(self._bar)
         layout.addWidget(self._stack, 1)
         layout.addWidget(self._transport)
+        self.strip = FilmStrip(thumbs, navigation=True)
+        self.strip.setAccessibleName(tr("Filmstreifen"))
+        self.strip.itemClicked.connect(lambda item: self.step(self.strip.row(item) - self._index))
+        self._strip_grip = FilmStripGrip()
+        self._strip_grip.moved.connect(self._resize_filmstrip)
+        strip_layout = QVBoxLayout()
+        strip_layout.setSpacing(0)
+        strip_layout.addWidget(self._strip_grip)
+        strip_layout.addWidget(self.strip)
+        self._filmstrip = _edge_bar("bottom", strip_layout)
+        strip_layout.setContentsMargins(PAD, TIGHT, PAD, TIGHT)
+        layout.addWidget(self._filmstrip)
+        self._filmstrip.hide()
 
         self._slideshow = QTimer(self, interval=4000)
         self._slideshow.timeout.connect(lambda: self.step(1, wrap=True))
@@ -689,12 +710,15 @@ class Viewer(QWidget):
 
     def open(self, paths: list[str], path: str) -> None:
         self._paths, self._index = list(paths), paths.index(path)
+        self.strip.set_paths(self._paths)
         self._show()
 
     def remove_current(self) -> None:
         """Nach dem Löschen zum nächsten Bild gehen."""
         self._paths.pop(self._index)
+        self.strip.set_paths(self._paths)
         if not self._paths:
+            self._update_filmstrip()
             self.closed.emit()
             return
         self._index = min(self._index, len(self._paths) - 1)
@@ -722,6 +746,8 @@ class Viewer(QWidget):
 
     def replace_path(self, old: str, new: str) -> None:
         self._paths = [new if p == old else p for p in self._paths]
+        self.strip.set_paths(self._paths)
+        self._update_filmstrip()
 
     def stop(self) -> None:
         self._page_request += 1
@@ -734,6 +760,37 @@ class Viewer(QWidget):
         self._chrome = visible
         self._bar.setVisible(visible)
         self._transport.setVisible(visible and formats.kind(self.path or "") == "video")
+        self._update_filmstrip()
+
+    def _update_filmstrip(self) -> None:
+        multiple = len(self._paths) > 1
+        self._strip_button.setVisible(multiple)
+        self._filmstrip.setVisible(multiple and self._chrome and self._strip_button.isChecked())
+        if self.path:
+            self.strip.select_path(self.path)
+
+    def _filmstrip_limit(self) -> int:
+        return max(FILMSTRIP_MIN, min(FILMSTRIP_MAX, self.height() // 3))
+
+    def set_filmstrip_size(self, size: int) -> None:
+        self._filmstrip_size = max(FILMSTRIP_MIN, min(FILMSTRIP_MAX, size))
+        self._apply_filmstrip_size()
+
+    def _apply_filmstrip_size(self) -> None:
+        self.strip.set_thumbnail_size(min(self._filmstrip_size, self._filmstrip_limit()))
+        if self.path:
+            self.strip.select_path(self.path)
+
+    def _resize_filmstrip(self, delta: int) -> None:
+        current = self.strip.iconSize().width()
+        size = max(FILMSTRIP_MIN, min(self._filmstrip_limit(), current + delta))
+        if size != current:
+            self.set_filmstrip_size(size)
+            self.filmstrip_size_changed.emit(size)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._apply_filmstrip_size()
 
     def toggle_slideshow(self) -> None:
         self._slideshow.stop() if self._slideshow.isActive() else self._slideshow.start()
@@ -751,6 +808,7 @@ class Viewer(QWidget):
         """Gezeigtes Bild neu laden, etwa nach dem Drehen."""
         if self.path and formats.kind(self.path) != "video":
             self._load_page(show_thumbnail=True)
+            self.strip.viewport().update()
             self._update_faces()
 
     def step_page(self, delta: int) -> None:
@@ -771,6 +829,7 @@ class Viewer(QWidget):
         self._player.setSource(QUrl())
         is_video = formats.kind(path) == "video"
         self._transport.setVisible(is_video and self._chrome)
+        self._update_filmstrip()
         self._page = 0
         self._pages = 1
         self._developed = self._developing = False

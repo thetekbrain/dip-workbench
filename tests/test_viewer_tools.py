@@ -252,3 +252,86 @@ def test_controls_on_top(window, folder):
     select(window, "Bild 5.jpg", "Bild 10.jpg", "Bild 15.jpg")
     window.open_compare()
     assert compare._slider.isHidden() and "3" in compare._title.text()
+
+
+def test_viewer_filmstrip(window, folder):
+    viewer = window.viewer
+    photos = [str(folder / name) for name in ("Bild 10.jpg", "Bild 5.jpg")]
+    video = str(folder / "film.mp4")
+    window.pages.setCurrentWidget(viewer)
+    viewer.open([*photos, video], photos[0])
+    viewer.setFocus()
+    strip = viewer.strip
+    assert strip.isVisible()
+    assert [strip.item(row).data(Qt.ItemDataRole.UserRole) for row in range(strip.count())] == [*photos, video]
+    assert strip.selected_paths() == photos[:1]
+
+    QTest.keyClick(viewer, Qt.Key.Key_Right)
+    assert viewer.path == photos[1] and strip.selected_paths() == photos[1:]
+    QTest.mouseClick(strip.viewport(), Qt.MouseButton.LeftButton, pos=strip.visualItemRect(strip.item(2)).center())
+    assert viewer.path == video and strip.selected_paths() == [video]
+    assert viewer._stack.y() < viewer._transport.y() < viewer._filmstrip.y()
+    assert viewer.hasFocus()
+
+    viewer._strip_button.click()
+    assert strip.isHidden() or not strip.isVisible()
+    assert viewer._transport.isVisible()
+    viewer.set_chrome_visible(False)
+    viewer.set_chrome_visible(True)
+    assert not strip.isVisible()
+    viewer._strip_button.click()
+    assert strip.isVisible() and strip.selected_paths() == [video]
+    viewer.set_chrome_visible(False)
+    assert not strip.isVisible()
+    viewer.set_chrome_visible(True)
+
+    viewer.remove_current()
+    assert strip.count() == 2 and strip.selected_paths() == photos[1:]
+    viewer.remove_current()
+    assert strip.count() == 1 and not strip.isVisible()
+
+
+def test_filmstrip_loads_only_visible_thumbnails(window, folder, monkeypatch):
+    strip = window.viewer.strip
+    calls = []
+    monkeypatch.setattr(window.thumbs, "get", lambda path: calls.append(path))
+    paths = [str(folder / f"Foto-{number}.jpg") for number in range(1000)]
+    strip.set_paths(paths)
+    assert not calls
+    window.pages.setCurrentWidget(window.viewer)
+    window.viewer._filmstrip.show()
+    strip.select_path(paths[-1])
+    strip.viewport().grab()
+    assert paths[-1] in calls
+    assert len(set(calls)) < 30
+
+
+def test_viewer_resize_filmstrip(window, folder):
+    from dip_workbench.ui.theme import FILMSTRIP_MAX, FILMSTRIP_MIN, GAP
+
+    viewer = window.viewer
+    photos = [str(folder / name) for name in ("Bild 10.jpg", "Bild 5.jpg")]
+    window.pages.setCurrentWidget(viewer)
+    viewer.open(photos, photos[1])
+    grip, strip = viewer._strip_grip, viewer.strip
+    start, height = strip.iconSize().width(), strip.height()
+
+    point = grip.rect().center()
+    QTest.mousePress(grip, Qt.MouseButton.LeftButton, pos=point)
+    QTest.mouseMove(grip, point - QPoint(0, 40))
+    QTest.mouseRelease(grip, Qt.MouseButton.LeftButton, pos=grip.rect().center())
+    assert strip.iconSize().width() == start + 40
+    assert strip.height() == height + 40
+    assert strip.visualItemRect(strip.item(1)).width() == strip.gridSize().width()
+    assert strip.selected_paths() == photos[1:]
+    assert window.settings.value("filmstrip_size", type=int) == start + 40
+
+    QTest.keyClick(grip, Qt.Key.Key_Plus)
+    assert strip.iconSize().width() == start + 40 + GAP
+    QTest.keyClick(grip, Qt.Key.Key_Down)
+    assert strip.iconSize().width() == start + 40
+    viewer._resize_filmstrip(-1000)
+    assert strip.iconSize().width() == FILMSTRIP_MIN
+    viewer._resize_filmstrip(1000)
+    assert strip.iconSize().width() == min(FILMSTRIP_MAX, viewer.height() // 3)
+    assert window.map.strip.iconSize().width() == start

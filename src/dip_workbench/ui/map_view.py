@@ -10,23 +10,22 @@ from collections import OrderedDict
 from importlib.metadata import version
 from pathlib import Path
 
-from PySide6.QtCore import (QEasingCurve, QEvent, QMimeData, QObject, QPointF, QRect, QRectF, QSize, Qt, QUrl,
+from PySide6.QtCore import (QEasingCurve, QEvent, QObject, QPointF, QRect, QRectF, QSize, Qt, QUrl,
                             QVariantAnimation, Signal)
-from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPainterPath, QPen, QPixmap, QPixmapCache
+from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPixmap, QPixmapCache
 from PySide6.QtNetwork import (QNetworkAccessManager, QNetworkDiskCache, QNetworkReply,
                                QNetworkRequest)
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout, QLabel, QLineEdit, QListView,
-                               QListWidget, QListWidgetItem, QMenu, QPushButton, QToolTip, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QToolTip, QVBoxLayout, QWidget)
 
 from ..clusters import MAX_ZOOM, MIN_ZOOM, TILE, Clusters, Node, project
 from ..i18n import tr
 from .common import Tasks
+from .filmstrip import FilmStrip
 from .theme import CONTROL, GAP, MAP, PAD, ROW, SMALL, TIGHT, theme
 from .thumbs import Thumbnails
 from .widgets import IconButton, role
 
 _MARKER = 46  # Kantenlänge der Fotos auf der Karte
-_STRIP = 96  # Kantenlänge der Fotos im Filmstreifen beim Verorten
 _FOUND_ZOOM = 13  # so nah fliegt die Karte an einen gesuchten Ort
 
 
@@ -699,70 +698,3 @@ class MapPage(QWidget):
                 self.map._step(-1)
             case _:
                 super().keyPressEvent(event)
-
-
-def _square(pixmap: QPixmap) -> QIcon:
-    """Vorschau mittig in ein Quadrat, damit Hoch- und Querformate im Streifen auf einer Linie stehen."""
-    ratio = pixmap.devicePixelRatio() or 1
-    side = round(_STRIP * ratio)
-    scaled = pixmap.scaled(side, side, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
-    canvas = QPixmap(side, side)
-    canvas.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(canvas)
-    painter.drawPixmap((side - scaled.width()) // 2, (side - scaled.height()) // 2, scaled)
-    painter.end()
-    canvas.setDevicePixelRatio(ratio)
-    return QIcon(canvas)
-
-
-class FilmStrip(QListWidget):
-    """Fotos ohne Ort als Streifen unter der Karte. Ausgewählte lassen sich auf die Karte ziehen."""
-
-    def __init__(self, thumbs: Thumbnails, parent=None):
-        super().__init__(parent)
-        self.setObjectName("filmstrip")
-        self._thumbs = thumbs
-        self._items: dict[str, QListWidgetItem] = {}
-        self.setViewMode(QListView.ViewMode.IconMode)
-        self.setFlow(QListView.Flow.LeftToRight)
-        self.setWrapping(False)
-        self.setMovement(QListView.Movement.Static)
-        self.setIconSize(QSize(_STRIP, _STRIP))
-        self.setGridSize(QSize(_STRIP + GAP, _STRIP + GAP))
-        self.setFixedHeight(_STRIP + GAP + 2 * ROW)
-        self.setSpacing(0)
-        self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
-        self.setDragEnabled(True)
-        self.setDragDropMode(QAbstractItemView.DragDropMode.DragOnly)
-        self.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
-        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        thumbs.ready.connect(self._ready)
-
-    def set_paths(self, paths: list[str]) -> None:
-        """Neu befüllen; was ausgewählt war und noch da ist, bleibt ausgewählt."""
-        chosen = set(self.selected_paths())
-        self.clear()
-        self._items = {}
-        for path in paths:
-            item = QListWidgetItem(path.rsplit("/", 1)[-1])
-            item.setData(Qt.ItemDataRole.UserRole, path)
-            item.setToolTip(path.rsplit("/", 1)[-1])
-            item.setText("")
-            item.setSizeHint(QSize(_STRIP + GAP, _STRIP + GAP))
-            self.addItem(item)
-            self._items[path] = item
-            item.setSelected(path in chosen)
-            if pixmap := self._thumbs.get(path):
-                item.setIcon(_square(pixmap))
-
-    def selected_paths(self) -> list[str]:
-        return [item.data(Qt.ItemDataRole.UserRole) for item in self.selectedItems()]
-
-    def _ready(self, path: str) -> None:
-        if (item := self._items.get(path)) and (pixmap := self._thumbs.get(path)):
-            item.setIcon(_square(pixmap))
-
-    def mimeData(self, items) -> QMimeData:
-        data = QMimeData()
-        data.setUrls([QUrl.fromLocalFile(item.data(Qt.ItemDataRole.UserRole)) for item in items])
-        return data

@@ -43,10 +43,13 @@ Automatische Tests arbeiten mit erzeugten Bildern und Gesichtsdaten. Echte KI-Mo
 | erhält dünne Linien auch bei manueller Verkleinerung und beim Verschieben des Ausschnitts | Muss | `test_viewer_resamples_visible_area_at_manual_zoom` | |
 | zeigt alle unterstützten Formate | Muss | `test_formats_load`, `test_sixteen_bit_and_transparency`, `test_multipage`, `test_video_thumbnail`, `test_jpeg_xl` | H3 |
 | bewertet, filtert und sortiert | Muss | `test_browse_rate_filter` | |
+| stellt die Breiten beider Seitenleisten nach einem Neustart wieder her, auch wenn eine Leiste beim Beenden ausgeblendet war | Muss | `test_sidebar_widths_survive_restart` | |
+| zeigt Fotos und Videos im Filmstreifen in Rasterreihenfolge, folgt beim Blättern, öffnet beim Anklicken und fordert nur sichtbare Miniaturen an | Muss | `test_viewer_filmstrip`, `test_filmstrip_loads_only_visible_thumbnails` | |
+| ändert die Höhe des Filmstreifens beim Ziehen oder mit der Tastatur, skaliert dabei die Miniaturen und speichert die Größe. Der Kartenstreifen behält seine Größe | Muss | `test_viewer_resize_filmstrip` | |
 | zeigt Bilder einzeln mit Zoom, Seiten und Vollbild | Muss | `test_viewer` | H5 |
 | vergleicht 2 bis 4 Bilder mit gemeinsamem Zoom | Soll | `test_compare_syncs_zoom` | |
 | legt 2 Bilder mit verschiebbarer Linie übereinander und wechselt mit S zu nebeneinander | Soll | `test_compare_with_slider` | |
-| hat Zurück und Werkzeuge im Betrachter und im Vergleich oben wie die Übersicht, unten nur die Videowiedergabe | Soll | `test_controls_on_top` | |
+| hat Zurück und Werkzeuge im Betrachter und im Vergleich oben wie die Übersicht und die Videowiedergabe unter dem Bild | Soll | `test_controls_on_top` | |
 | zeigt Fotos auf P3-Bildschirmen in Display P3, Miniaturen, Export und Druck in sRGB | Soll | `test_wide_colors_keep_p3_and_convert_srgb`, `test_for_screen_only_after_switching_on` | H20 |
 | zeigt über 100 % scharfe Pixel mit Raster, abschaltbar, und den gewählten Hintergrund | Soll | `test_sharp_pixels_and_grid`, `test_background_choices` | |
 | schiebt mit zwei Fingern auf dem Trackpad, zoomt mit Mausrad und Spreizen | Soll | `test_trackpad_moves_wheel_zooms` | |

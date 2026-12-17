@@ -38,7 +38,7 @@ from .print_dialog import PrintView
 from .review import ReviewPage
 from .thumbs import Thumbnails
 from .tags_page import TagsPage
-from .theme import CONTROL, GAP, PAD, ROW, TIGHT, draw_app_icon, theme
+from .theme import CONTROL, DOCK_WIDTHS, FILMSTRIP_THUMB, GAP, PAD, ROW, TIGHT, draw_app_icon, theme
 from .viewer import CompareView, ImageLoader, ImageView, Viewer
 from .welcome import WelcomePage
 from .workflow_page import WorkflowPage
@@ -161,6 +161,9 @@ class MainWindow(QMainWindow):
 
         if geometry := self.settings.value("geometry"):
             self.restoreGeometry(geometry)
+        widths = [self.settings.value(key, default, type=int)
+                  for key, default in zip(("navigation_width", "info_width"), DOCK_WIDTHS)]
+        self.resizeDocks(self._docks, widths, Qt.Orientation.Horizontal)
         self._system_name = volumes.system_name()
         self._unreachable: set[str] = set()
         self._load_drives()
@@ -335,6 +338,8 @@ class MainWindow(QMainWindow):
         self._browser = browser
 
         self.viewer = Viewer(self.thumbs, self.loader)
+        self.viewer.filmstrip_size_changed.connect(lambda size: self.settings.setValue("filmstrip_size", size))
+        self.viewer.set_filmstrip_size(self.settings.value("filmstrip_size", FILMSTRIP_THUMB, type=int))
         self.viewer.set_volume(int(self.settings.value("volume", 100)),
                                self.settings.value("muted", False, type=bool))
         self.viewer.closed.connect(self.close_viewer)
@@ -507,7 +512,6 @@ class MainWindow(QMainWindow):
         right.setWidget(self.info_panel)
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, right)
         self.info_panel.setMinimumWidth(260)
-        self.resizeDocks([left, right], [270, 300], Qt.Orientation.Horizontal)
         self._docks = [left, right]
         for dock in self._docks:
             # Ohne „Closable“ schaltet Qt auch toggleViewAction ab.
@@ -1928,6 +1932,7 @@ class MainWindow(QMainWindow):
         for action in self._modes.actions():
             action.setChecked(action.data() == appearance)
         self._size.setValue(int(self.settings.value("thumb_size", 180)))
+        self.viewer.set_filmstrip_size(self.settings.value("filmstrip_size", FILMSTRIP_THUMB, type=int))
         self.viewer.set_volume(int(self.settings.value("volume", 100)),
                                self.settings.value("muted", False, type=bool))
         self.viewer.show_faces(self.settings.value("faces", True, type=bool))
@@ -2658,6 +2663,9 @@ class MainWindow(QMainWindow):
         self.viewer.stop()
         if self._docks_before_fullscreen is None:
             self.settings.setValue("geometry", self.saveGeometry())
+        # Qt behält beim Ausblenden die letzte Breite des Docks.
+        for key, dock in zip(("navigation_width", "info_width"), self._docks):
+            self.settings.setValue(key, dock.width())
         self.settings.setValue("thumb_size", self._size.value())
         volume, muted = self.viewer.volume
         self.settings.setValue("volume", volume)

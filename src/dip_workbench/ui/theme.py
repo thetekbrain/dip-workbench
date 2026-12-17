@@ -24,7 +24,12 @@ DARK = dict(canvas="#171717", chrome="#202020", raised="#2b2b2b", hover="#303030
             on_ink="#171717", star="#efb432", error="#ff7b80", scroll="#555555", check="dark")
 # Maße, Regeln dazu in docs/layout-regeln.md. Andere Werte prüft tests/test_layout.py.
 TIGHT, GAP, ROW, PAD, GROUP = 4, 8, 12, 16, 24  # Symbol zu Text, in einer Gruppe, Zeilen, Rand, Abschnitte
+DOCK_WIDTHS = (270, 300)  # Navigation links, Infos rechts
 CONTROL = 32  # Höhe von Knöpfen, Feldern und Symbolknöpfen
+FILMSTRIP_THUMB = 96
+FILMSTRIP_MIN = 48
+FILMSTRIP_MAX = 240
+FILMSTRIP_GRIP_WIDTH = 48
 WORKFLOW_THUMB = 112
 IPTC_SIZE = (560, 520)
 IPTC_TERMS_HEIGHT = 64
@@ -173,6 +178,9 @@ QDialog QListView { border: 1px solid $border; border-radius: ${r_field}px; back
 QDialog QListView::item { padding: 4px 6px; }
 #sidebar QTreeView { background: transparent; }
 #filmstrip { background: transparent; }
+#filmstrip::item:selected { border: 1px solid $ink; }
+#filmstripGripLine { background: $muted; border-radius: 2px; }
+#filmstripGrip:hover #filmstripGripLine, #filmstripGrip:focus #filmstripGripLine { background: $ink; }
 #sidebar QTreeView::item { padding-right: ${gap}px; }
 QTreeView::item { height: 28px; border: none; }
 QTreeView::item:hover { background: $hover; }

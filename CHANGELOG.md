@@ -3,6 +3,28 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.33.0 (noch nicht veröffentlicht)
+
+### Neu
+
+- DIP Workbench merkt sich die Breite der Navigation und des Info-Bereichs. Beim nächsten Start haben beide wieder
+  die gewählte Breite, auch wenn du einen Bereich vor dem Beenden ausgeblendet hast.
+
+## 0.32.0 (noch nicht veröffentlicht)
+
+### Neu
+
+- In der Einzelansicht kannst du den Filmstreifen samt Miniaturen vergrößern oder verkleinern. Ziehe dazu den Griff
+  am oberen Rand nach oben oder unten. DIP Workbench merkt sich die Größe.
+
+## 0.31.0 (noch nicht veröffentlicht)
+
+### Neu
+
+- In der Einzelansicht kannst du unten im **Filmstreifen** direkt zu einem anderen Foto oder Video springen.
+  Die Miniaturen stehen in derselben Reihenfolge wie im Raster und der Streifen folgt dir beim Blättern.
+- Mit dem Knopf oben blendest du den Filmstreifen ein oder aus. Im Vollbild und bei nur einer Datei bleibt er verborgen.
+
 ## 0.30.1 (17.12.2026)
 
 ### Behoben

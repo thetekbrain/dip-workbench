@@ -4,6 +4,11 @@ Ein Paar steht für Einzahl und Mehrzahl, siehe `i18n.tr`. Platzhalter müssen d
 """
 
 TEXTS: dict[str, str | tuple[str, str]] = {
+    "Filmstreifen": "Filmstrip",
+    "Größe des Filmstreifens": "Filmstrip Size",
+    "Nach oben ziehen zum Vergrößern, nach unten zum Verkleinern. Auch mit Pfeiltasten bedienbar.":
+        "Drag up to enlarge or down to shrink. You can also use the arrow keys.",
+    "Filmstreifen ein- oder ausblenden": "Show or Hide Filmstrip",
     "Dateien per Klick an- oder abwählen": "Click to include or exclude files",
     "Aktuelle Auswahl": "Current selection",
     "Alle {n:n} anzeigen": "Show all {n:n}",

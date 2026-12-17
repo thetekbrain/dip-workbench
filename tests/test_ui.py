@@ -2338,3 +2338,39 @@ def test_iptc_template_dialog(window, folder, monkeypatch):
     monkeypatch.setattr(QMessageBox, "question", lambda *args, **kwargs: QMessageBox.StandardButton.Yes)
     other.delete.click()
     assert TemplateDialog(window.settings, False).choice.count() == 1
+
+
+def test_sidebar_widths_survive_restart(app, tmp_path, folder):
+    from PySide6.QtWidgets import QSizePolicy
+
+    class NarrowTestWindow(MainWindow):
+        def _build_pages(self, cache_dir):
+            super()._build_pages(cache_dir)
+            # Der Bildschirm des Offscreen-Plugins ist nur 800 Pixel breit.
+            self.pages.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "settings.ini").write_text(f"[General]\nfolder={folder}\n")
+    widths = [315, 352]
+
+    first = NarrowTestWindow(data, tmp_path / "cache")
+    first.resize(780, 735)
+    first.show()
+    QApplication.processEvents()
+    try:
+        first.resizeDocks(first._docks, widths, Qt.Orientation.Horizontal)
+        QApplication.processEvents()
+        assert [dock.width() for dock in first._docks] == widths
+        first._docks[1].hide()
+        QApplication.processEvents()
+    finally:
+        first.close()
+
+    second = NarrowTestWindow(data, tmp_path / "cache")
+    second.show()
+    QApplication.processEvents()
+    try:
+        assert [dock.width() for dock in second._docks] == widths
+    finally:
+        second.close()

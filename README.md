@@ -51,9 +51,10 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 
 ## Funktionen
 
-- **[Ansehen](docs/benutzerhandbuch.md#ein-bild-groß-ansehen):** Ordner und Laufwerke durchblättern, Vollbild, Zoom bis
-  auf einzelne Pixel, Diashow und Vergleich von 2 bis 4 Bildern, auch übereinander mit Schieberegler. Farben in Display
-  P3, Drehen und Spiegeln ohne Änderung an der Datei.
+- **[Ansehen](docs/benutzerhandbuch.md#ein-bild-groß-ansehen):** Ordner und Laufwerke durchblättern,
+  höhenverstellbarer Filmstreifen für Fotos und Videos, Vollbild, Zoom bis auf einzelne Pixel, Diashow und Vergleich
+  von 2 bis 4 Bildern, auch übereinander mit Schieberegler. Farben in Display P3, Drehen und Spiegeln ohne
+  Änderung an der Datei.
 - **[Ordnen](docs/benutzerhandbuch.md#bewerten-markieren-und-sammlungen-anlegen):** Sterne, Farben, Schlagwörter und
   Sammlungen, auch ineinander verschachtelt, auf Wunsch mit [vorgeschlagenen Schlagwörtern](docs/benutzerhandbuch.md#schlagwörter-vorschlagen-lassen), dazu
   [Bildtexte](docs/benutzerhandbuch.md#bildtexte) nach IPTC Core und IPTC Extension, mit eigenen
@@ -80,6 +81,8 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
   zeigt, bis zu welcher Größe die Auflösung eines Fotos reicht
 - **[Formate](docs/benutzerhandbuch.md#welche-dateien-dip-workbench-kennt):** die üblichen Bild- und Videoformate, RAW
   vieler Kameras, PSD, TIFF und PDF
+
+Die Breite der Navigation und des Info-Bereichs kannst du anpassen. DIP Workbench merkt sich beide Breiten.
 
 Im Raster wählst du Fotos und Videos über ihre Häkchen aus. Mit der Leertaste öffnest du ein Bild. Mit Return
 benennst du es um, mit 0 bis 5 bewertest du es. Alle Tasten stehen unter
