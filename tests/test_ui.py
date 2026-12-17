@@ -592,7 +592,7 @@ def test_video_volume(window, folder, tmp_path):
     wait_for(lambda: viewer._player.duration() > 2000)
     assert not viewer._volume.isEnabled() and viewer.volume == (60, True)
     viewer.step(1)
-    assert viewer._volume.isHidden() and viewer._mute.isHidden()
+    assert not viewer._volume.isVisible() and not viewer._mute.isVisible()
     window.close()
     again = MainWindow(tmp_path / "data", tmp_path / "cache")
     assert again.viewer.volume == (60, True)

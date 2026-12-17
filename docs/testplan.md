@@ -46,6 +46,7 @@ Automatische Tests arbeiten mit erzeugten Bildern und Gesichtsdaten. Echte KI-Mo
 | zeigt Bilder einzeln mit Zoom, Seiten und Vollbild | Muss | `test_viewer` | H5 |
 | vergleicht 2 bis 4 Bilder mit gemeinsamem Zoom | Soll | `test_compare_syncs_zoom` | |
 | legt 2 Bilder mit verschiebbarer Linie übereinander und wechselt mit S zu nebeneinander | Soll | `test_compare_with_slider` | |
+| hat Zurück und Werkzeuge im Betrachter und im Vergleich oben wie die Übersicht, unten nur die Videowiedergabe | Soll | `test_controls_on_top` | |
 | zeigt Fotos auf P3-Bildschirmen in Display P3, Miniaturen, Export und Druck in sRGB | Soll | `test_wide_colors_keep_p3_and_convert_srgb`, `test_for_screen_only_after_switching_on` | H20 |
 | zeigt über 100 % scharfe Pixel mit Raster, abschaltbar, und den gewählten Hintergrund | Soll | `test_sharp_pixels_and_grid`, `test_background_choices` | |
 | schiebt mit zwei Fingern auf dem Trackpad, zoomt mit Mausrad und Spreizen | Soll | `test_trackpad_moves_wheel_zooms` | |

@@ -74,6 +74,7 @@ Quellenangabe übernommen werden.
 - [x] **Drehen ohne Verlust:** Drehung und Spiegelung nur im Katalog, Original bleibt; Export und Druck drehen mit (0.30.0). Offen: Drehung als XMP für andere Programme
 - [x] **KI-Prompts aus PNG:** Textblock „parameters“ und ähnliche im Infobereich zeigen (0.30.0)
 - [x] **Trackpad:** mit zwei Fingern verschieben, Spreizen zoomt, Doppeltippen wechselt auf 100 % (0.30.0)
+- [x] **Knöpfe oben wie überall:** Betrachter und Vergleich haben Zurück und Werkzeuge oben wie Übersicht und Karte, unten nur die Videowiedergabe (Wunsch vom 17.12.2026) (0.30.0)
 - [x] **JPEG XL:** öffnen mit `pillow-jxl-plugin` (GPL 3.0 oder neuer) (0.30.0). Ungeprüft: JXL mit P3-Profil, das Paket schreibt beim Speichern nur sRGB
 
 Nicht geplant: HDR mit Gain Maps (Qt kann es kaum zeigen), Bilder in Archiven, Bild über allen Fenstern anheften, SVG.

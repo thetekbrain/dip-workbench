@@ -547,6 +547,16 @@ class ImageLoader:
         self._tasks.shutdown()
 
 
+def _edge_bar(edge: str, layout) -> QWidget:
+    """Leiste am oberen oder unteren Rand, mit Trennlinie zum Bild."""
+    bar = QWidget(objectName="bar")
+    bar.setProperty("edge", edge)
+    bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+    layout.setContentsMargins(PAD, ROW, PAD, ROW)
+    bar.setLayout(layout)
+    return bar
+
+
 class Viewer(QWidget):
     closed = Signal()
     fullscreen_requested = Signal()
@@ -563,6 +573,7 @@ class Viewer(QWidget):
         self._page = self._pages = 0
         self._developed = self._developing = False
         self._faces_on = True
+        self._chrome = True
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
         self.image = ImageView(loader)
@@ -649,6 +660,7 @@ class Viewer(QWidget):
         group(self._raw)
         group(self._frames, *self._zoom)
         group(self._slides, fullscreen)
+        bar.takeAt(bar.count() - 1)  # kein Abstand hinter der letzten Gruppe, rechts derselbe Rand wie links
         video = QHBoxLayout()
         video.setSpacing(PAD)
         for widget in (self._play, self._position, self._time):
@@ -658,20 +670,15 @@ class Viewer(QWidget):
         sound.addWidget(self._mute)
         sound.addWidget(self._volume)
         video.addLayout(sound)
-        video.addSpacing(GAP)
-        self._bar = QWidget(objectName="bar")
-        self._bar.setProperty("edge", "bottom")
-        self._bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        rows = QVBoxLayout(self._bar)
-        rows.setContentsMargins(PAD, ROW, PAD, ROW)
-        rows.setSpacing(GAP)
-        rows.addLayout(video)
-        rows.addLayout(bar)
+        # Zurück und Werkzeuge oben wie in Übersicht und Karte, nur die Wiedergabe eines Videos bleibt unter dem Bild
+        self._bar = _edge_bar("top", bar)
+        self._transport = _edge_bar("bottom", video)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        layout.addWidget(self._stack, 1)
         layout.addWidget(self._bar)
+        layout.addWidget(self._stack, 1)
+        layout.addWidget(self._transport)
 
         self._slideshow = QTimer(self, interval=4000)
         self._slideshow.timeout.connect(lambda: self.step(1, wrap=True))
@@ -724,7 +731,9 @@ class Viewer(QWidget):
         self.set_faces([])
 
     def set_chrome_visible(self, visible: bool) -> None:
+        self._chrome = visible
         self._bar.setVisible(visible)
+        self._transport.setVisible(visible and formats.kind(self.path or "") == "video")
 
     def toggle_slideshow(self) -> None:
         self._slideshow.stop() if self._slideshow.isActive() else self._slideshow.start()
@@ -761,10 +770,7 @@ class Viewer(QWidget):
         self._player.stop()
         self._player.setSource(QUrl())
         is_video = formats.kind(path) == "video"
-        self._play.setVisible(is_video)
-        self._position.setVisible(is_video)
-        for widget in (self._time, self._mute, self._volume):
-            widget.setVisible(is_video)
+        self._transport.setVisible(is_video and self._chrome)
         self._page = 0
         self._pages = 1
         self._developed = self._developing = False
@@ -979,9 +985,27 @@ class CompareView(QWidget):
         self._syncing = False
         self._token = 0
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self._grid = QGridLayout(self)
+        self._title = QLabel()
+        self._slider = QToolButton(checkable=True, focusPolicy=Qt.FocusPolicy.NoFocus, text=tr("Schieberegler"),
+                                   toolTip=tr("Zwei Bilder übereinanderlegen und mit einer Linie vergleichen (S)"))
+        self._slider.setProperty("wide", True)
+        self._slider.setFixedHeight(32)
+        self._slider.clicked.connect(lambda _=False: self.toggle_slider())
+        top = QHBoxLayout()
+        top.setSpacing(GAP)
+        top.addWidget(IconButton("back", tr("Zurück zur Übersicht (Esc)"), self.closed.emit, 32))
+        top.addSpacing(GAP)
+        top.addWidget(self._title, 1)
+        top.addWidget(self._slider)
+        images = QWidget()
+        self._grid = QGridLayout(images)
         self._grid.setContentsMargins(0, 0, 0, 0)
         self._grid.setSpacing(2)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(_edge_bar("top", top))
+        layout.addWidget(images, 1)
         self._paths: list[str] = []
         self.slider = False
 
@@ -994,6 +1018,9 @@ class CompareView(QWidget):
         self._paths = list(paths)
         if slider is not None:
             self.slider = slider
+        self._title.setText(tr("{count} Bilder im Vergleich", count=len(paths)))
+        self._slider.setVisible(len(paths) == 2)
+        self._slider.setChecked(self.slider and len(paths) == 2)
         if self.slider and len(paths) == 2:
             self._open_slider(paths, token)
             return

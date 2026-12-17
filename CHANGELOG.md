@@ -28,6 +28,10 @@ Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Numme
 
 - Auf dem Trackpad verschiebt Wischen mit zwei Fingern jetzt das vergrößerte Bild, statt zu zoomen. Zoomen geht mit
   Spreizen der Finger oder weiter mit dem Mausrad. Doppeltippen mit zwei Fingern wechselt zwischen eingepasst und 100 %.
+- Im Betrachter steht die Leiste mit **Zurück**, Blättern, Dateiname, Zoom, Diashow und Vollbild jetzt oben statt unten,
+  wie in der Übersicht. Nur bei Videos bleibt unter dem Bild eine Leiste zum Abspielen mit Position und Lautstärke.
+- Beim Vergleichen gibt es oben jetzt auch eine Leiste mit **Zurück** und, bei genau zwei Bildern, dem Knopf
+  **Schieberegler**, der wie die Taste S zwischen nebeneinander und übereinander wechselt.
 
 **Gut zu wissen**
 

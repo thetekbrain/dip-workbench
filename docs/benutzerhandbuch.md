@@ -589,6 +589,8 @@ Gibst du einem Gesicht den Namen einer ausgeblendeten Person, gehört es zu ihr,
 
 Öffne ein Bild mit einem Doppelklick oder mit der Leertaste. Mit Return oder Enter kannst du es im Raster [umbenennen](#dateien-umbenennen).
 
+Die Knöpfe stehen oben wie in der Übersicht: links **Zurück** (Esc), Vorheriges und Nächstes, daneben der Dateiname, rechts Gesichter, Zoom, Diashow und Vollbild. Bei Dateien mit mehreren Seiten und bei RAW-Dateien kommen dort die Seitenpfeile und **RAW entwickeln** dazu. Nur bei Videos gibt es unter dem Bild eine [Leiste zum Abspielen](#videos).
+
 ![Einzelansicht mit Rahmen um drei Gesichter](bilder/einzelansicht.png)
 
 - Mit den Pfeiltasten blätterst du.
@@ -644,14 +646,14 @@ Export **Original unverändert**, kopiert DIP Workbench die Datei unverändert u
 1. Wähle im Raster 2 bis 4 Bilder aus. Videos lassen sich nicht vergleichen.
 2. Drücke **C** oder wähle **Ansicht → Vergleichen (2 bis 4 Bilder)**.
 
-Zoomst oder verschiebst du ein Bild, machen die anderen mit. So siehst du überall dieselbe Stelle. Esc führt zurück.
+Zoomst oder verschiebst du ein Bild, machen die anderen mit. So siehst du überall dieselbe Stelle. **Zurück** oben links oder Esc führt zurück.
 
 ### Mit Schieberegler vergleichen
 
 Für Schärfe oder vorher und nachher legst du zwei Bilder übereinander: Wähle genau 2 Bilder aus und drücke
 **Umschalt + C** oder wähle **Ansicht → Mit Schieberegler vergleichen (2 Bilder)**. Links der weißen Linie siehst du das
-erste Bild, rechts das zweite. Ziehe die Linie mit der Maus hin und her. **S** wechselt zwischen übereinander und
-nebeneinander.
+erste Bild, rechts das zweite. Ziehe die Linie mit der Maus hin und her. **S** oder der Knopf **Schieberegler** oben
+rechts wechselt zwischen übereinander und nebeneinander.
 
 ## Duplikate und fast gleiche Bilder
 

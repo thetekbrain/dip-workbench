@@ -225,3 +225,30 @@ def test_jpeg_xl(tmp_path, wide):
     assert formats.load(path, wide=True).getpixel((0, 0))[1] == pytest.approx(51, abs=3)  # als sRGB erkannt
     assert formats.load(path, 10).size == (10, 7)
     assert metadata.read(path).fields["Auflösung"] == "30 × 20"
+
+
+def test_controls_on_top(window, folder):
+    """Zurück und Werkzeuge stehen im Betrachter oben wie in der Übersicht, unten nur die Videowiedergabe."""
+    viewer = window.viewer
+    window.open_viewer(str(folder / "Bild 5.jpg"))
+    assert viewer._bar.y() < viewer._stack.y()
+    assert viewer._transport.isHidden()
+    viewer.step(-viewer._index + viewer._paths.index(str(folder / "film.mp4")))
+    assert not viewer._transport.isHidden() and viewer._transport.y() > viewer._stack.y()
+    viewer.set_chrome_visible(False)
+    assert viewer._bar.isHidden() and viewer._transport.isHidden()
+    viewer.set_chrome_visible(True)
+    assert not viewer._transport.isHidden()
+    window.close_viewer()
+
+    select(window, "Bild 5.jpg", "Bild 10.jpg")
+    window.open_compare()
+    compare = window.compare
+    assert compare._slider.isVisible() and not compare._slider.isChecked()
+    compare._slider.click()
+    assert compare.slider and compare._slider.isChecked() and len(compare._views) == 1
+    compare._slider.click()
+    window.close_viewer()
+    select(window, "Bild 5.jpg", "Bild 10.jpg", "Bild 15.jpg")
+    window.open_compare()
+    assert compare._slider.isHidden() and "3" in compare._title.text()
