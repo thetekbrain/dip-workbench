@@ -32,8 +32,8 @@ Voraussetzung ist [uv](https://docs.astral.sh/uv/). `.python-version` legt Pytho
 Zum Entwickeln immer einen eigenen Datenordner angeben:
 
 ```bash
-uv run dip-workbench --data-dir /tmp/dip-workbench-test
-uv run dip-workbench --data-dir /tmp/dip-workbench-test ~/Testbilder
+uv run dip-workbench --data-dir "$HOME/Library/Application Support/DIP Workbench Dev"
+uv run dip-workbench --data-dir "$HOME/Library/Application Support/DIP Workbench Dev" ~/Testbilder
 uv run dip-workbench --help
 ```
 
@@ -41,8 +41,11 @@ Ohne `--data-dir` öffnet das Programm den echten Katalog des angemeldeten Benut
 
 | Inhalt | Ohne `--data-dir` (macOS) | Mit `--data-dir X` |
 |---|---|---|
-| `catalog.db`, `settings.ini`, `models/` | `~/Library/Application Support/DIP Workbench` | `X` |
-| `thumbs/`, `tiles/` | `~/Library/Caches/DIP Workbench` | `X/cache` |
+| `settings.ini`, `models/` | `~/Library/Application Support/DIP Workbench` | `X` |
+| `catalog.db`, `Miniaturen/`, `backups/` (Katalogordner) | `~/Pictures/DIP Workbench` oder `catalog_folder` in `settings.ini` | `X`, außer `catalog_folder` ist gesetzt |
+| `tiles/` | `~/Library/Caches/DIP Workbench` | `X/cache` |
+
+`__main__._catalog_dir` bestimmt den Katalogordner. Fehlt `catalog_folder`, zieht `catalog_folder.adopt` beim ersten Start `catalog.db` aus dem Datenordner um (geprüfte Kopie, das Original bleibt als `catalog vor dem Umzug.db`), dazu `backups/` und die Miniaturen aus `~/Library/Caches`, wenn ein Umbenennen reicht. Scheitert das, etwa weil die App noch läuft, bleibt der Katalog für diesen Start im Datenordner. Steht `catalog_folder` in den Einstellungen und fehlt der Ordner, fragt `ui/catalog_dialogs.ask_unreachable`. Zur Laufzeit verschiebt **Datei → Katalog verschieben …** über `catalog_folder.move` und `Catalog.move_to`. Die offene Verbindung wechselt dabei in einem Zug, die Miniaturen ziehen mit `Thumbnails.move_to` im Hintergrund nach. Beim Zurückspielen wird `catalog_folder` nicht übernommen.
 
 Ohne Bibliotheksordner startet die App mit der Begrüßung (`ui/welcome.py`), sonst mit „Alle Medien“. Ein Ordner als Argument wird gleich danach geöffnet. Unter „Ordner“ ist bei einem neuen Katalog `~/Pictures` vorgemerkt, gelesen wird er erst beim Wechsel dorthin. Einen anderen Startordner legst du vorher in `settings.ini` fest:
 
@@ -73,6 +76,8 @@ Umgebungsvariablen:
 | `cleanup.py` | Fehlende Dateien erkennen und nach einer Frist entfernen |
 | `formats.py` | Dateiarten (`kind`), alle Formate als aufrechtes sRGB-Bild laden |
 | `keywords.py` | Begriffe für vorgeschlagene Schlagwörter |
+| `xmp.py`, `ui/xmp_sync.py` | Begleitdateien lesen, Änderungen planen, Konflikte bestätigen und einzelne XMP-Eigenschaften ersetzen |
+| `iptc.py`, `ui/iptc_editor.py` | Feldnamen und XMP-Strukturen nach IPTC 2025.1, Eingabe wiederholbarer Angaben |
 | `metadata.py` | EXIF, IPTC, XMP und Videoangaben lesen, Datum bestimmen, EXIF für Exporte bereinigen |
 | `redate.py` | Fehlendes Aufnahmedatum in JPEG, MP4, M4V und MOV schreiben |
 | `ml.py` | Gesichter, CLIP, Fingerabdruck für ähnliche Bilder |
@@ -158,7 +163,7 @@ Wichtige Regeln:
 1. Eine Katalogmethode liefert Pfade.
 2. `_load` erhöht `_request`, verwirft offene Miniaturen und startet `make_items` im Hintergrund. Dateien, die es nicht gibt, fallen dabei weg.
 3. `done` prüft, ob die Anfrage noch aktuell ist, und setzt das Modell.
-4. Beim Zeichnen fragt der Delegate `Thumbnails.get`. Fehlt die Miniatur, wird sie im Hintergrund erzeugt und über `ready` gemeldet.
+4. Beim Zeichnen meldet das Raster mit `Thumbnails.request_grid` die sichtbaren Dateien und die der nächsten zwei Bildschirmseiten in Scrollrichtung. Im Pool liegen nur so viele Aufträge, wie Threads frei sind, Vorausladen belegt höchstens die Hälfte. Ein neuer Ausschnitt ersetzt alle noch nicht gestarteten Wünsche. Der Delegate liest nur mit `lookup`, fertige Miniaturen meldet `ready`. Karte und Betrachter fordern einzeln mit `get` an.
 
 ### Aufnahmedatum
 
@@ -230,7 +235,13 @@ Was zur Bibliothek gehört, steht nicht in einer Spalte. `Catalog._library()` bi
 
 1. `_SCHEMA` mit `CREATE TABLE IF NOT EXISTS`. Neue Tabellen und Indizes entstehen so von allein.
 2. Fehlende Spalten in `files` per `ALTER TABLE … ADD COLUMN`. Die Liste steht direkt in der Methode.
-3. Einmalige Datenänderungen anhand von `PRAGMA user_version`. Derzeit ist Version 1 aktuell. Sie setzte `meta_done` zurück, weil seitdem auch das Datum im Dateinamen zählt.
+3. Einmalige Datenänderungen anhand von `PRAGMA user_version`. Version 1 setzte `meta_done` für das Datum im Dateinamen zurück, Version 2 die Schärfe bei Fotos mit Gesichtern. Version 3 setzt `camera` auf NULL. So liest der nächste Abgleich auch die neuen IPTC-Felder ein. `save_file_texts` behält eigene Änderungen einschließlich bewusst geleerter Felder.
+
+Die Tabelle `texts` speichert einfache Bildtexte direkt, Listen einfacher Werte mit Semikolon getrennt und strukturierte Felder als JSON-Liste von Objekten. In `iptc.py` bestimmt `Field.kind` die Unterfelder, `Field.array` die Reihenfolge im XMP (`Seq` geordnet, `Bag` ungeordnet). `caption_text` stellt der Suche nur die Inhalte bereit. Schlagwörter bleiben in `tags`.
+
+Seit 0.23.0 merkt sich `files.xmp_flags` Eingriffe bei Sternen (1), Farbe (2), entfernten Schlagwörtern (4) und den ersten Import (8). Beim Hinzufügen der Spalte wird `camera` zurückgesetzt. `import_marks` liest die Angaben einmalig ein. Externe Änderungen an der Begleitdatei allein lösen keine neue Analyse des Originals aus. Zum gezielten Einlesen dient `XmpSync`.
+
+`XmpSync` verarbeitet Aufträge nacheinander über `Tasks.run`. `xmp.prepare` vergleicht den Katalog mit dem Inhalt der Begleitdatei. Nur bei Abweichungen vorhandener Werte fragt das Fenster nach. `Plan.apply` überprüft den Stand vor dem Schreiben erneut. `merge` ändert nur die betroffenen Eigenschaften im XML. Die temporäre Datei liegt im Zielordner. Neue Ziele werden ohne Überschreiben verlinkt, bestehende atomar ersetzt. Begleitdateien selbst gehören wie die Originale in die externe Datensicherung.
 
 Eine neue Spalte muss also an **zwei** Stellen stehen: in `_SCHEMA` für neue Kataloge und in der Liste für vorhandene. Für andere Tabellen als `files` gibt es noch keine solche Liste. Vorhandene Kataloge dürfen keine Daten verlieren. Ein Muster für den Test ist `test_old_catalog_is_extended` in `tests/test_duplicates.py`.
 
@@ -244,7 +255,7 @@ Ein Beispiel mit neuer Version steht unter [Eine neue Spalte ergänzen](#eine-ne
 - **Öffnen:** `open_backup` packt in einen Arbeitsordner neben dem Katalog aus, prüft und ergänzt ältere Stände dort. Der laufende Katalog bleibt unberührt.
 - **Orte:** `Place` verbindet einen Ordner aus der Sicherung mit seinem jetzigen Ort. `relocate` überträgt denselben Umzug auf andere fehlende Ordner.
 - **Früherer Name:** Bis 0.10.0 hieß die App Bildwerk. `adopt` benennt beim Start Datenordner und Cache von damals um, wenn am neuen Ort noch kein Katalog liegt. Läuft Bildwerk noch oder scheitert das Umbenennen, arbeitet die App am alten Ort weiter. Mit `--data-dir` geschieht nichts davon. Sicherungen mit der Endung `.bildwerk` lassen sich weiter öffnen.
-- **Ersetzen:** `restore` stellt die Pfade in der Arbeitskopie um, sichert den jetzigen Katalog nach `backups/` im Datenordner (die letzten 5) und übernimmt die Kopie mit `Catalog.replace_with` in einem Zug. Das Programm läuft dabei weiter.
+- **Ersetzen:** `restore` stellt die Pfade in der Arbeitskopie um, sichert den jetzigen Katalog nach `backups/` im Katalogordner (die letzten 5) und übernimmt die Kopie mit `Catalog.replace_with` in einem Zug. Das Programm läuft dabei weiter.
 - **Wiedererkennen:** Liegt eine Datei am neuen Ort und hat dieselbe Größe, übernimmt `restore` ihre Änderungszeit. Sonst würde der Abgleich alles neu berechnen. `missing_since` wird geleert, damit die Schonfrist neu beginnt.
 
 Ersetzt wird in der Warteschlange des Abgleichs, also erst nach dessen Ende. `MainWindow._restoring` verhindert, dass dazwischen ein neuer beginnt. Versteht eine ältere Programmversion einen neuen Katalog nicht mehr, muss `SCHEMA_VERSION` steigen: Dann lehnt sie Sicherungen daraus ab.
@@ -384,6 +395,7 @@ Ein leerer Ordner kann ein Netzlaufwerk sein, das gerade fehlt. Dieses Verhalten
 ## Dateien ändern
 
 - **Inhalt**: Nur `redate.py` schreibt in Bilddateien. Bei JPEG legt es daneben eine Sicherung an, schreibt, liest das Datum zur Prüfung zurück und stellt bei Fehlern den alten Stand her. Bei Videos füllt es nur leere Datumsfelder. JPEG-Dateien mit Herstellerdaten im EXIF lehnt es ab.
+- **Einzelne Datei im Raster**: `GridView.start_rename` öffnet das Eingabefeld von `ThumbDelegate` an derselben Stelle wie den Dateinamen. Das Feld enthält nur den Namensstamm. Ein zweiter Klick auf den Namen wartet das Doppelklickintervall ab. `MainWindow._rename_one` ruft über `Tasks.run` die Funktion `batch.rename_one` auf. Sie prüft den wörtlichen Namen und die Ziele der Begleitdateien. Bei mehreren Dateien öffnet sich weiterhin `RenameDialog`.
 - **Umbenennen**: `batch.rename` arbeitet über Zwischennamen, damit auch Tauschen gelingt. Bei einem Fehler wird alles zurückgenommen. `plan_rename` behandelt Dateien mit gleichem Ordner und Namensstamm als eine Aufnahme, soweit sie ausgewählt sind.
 - **Katalog mitführen**: Nach jedem Umbenennen oder Verschieben muss `Catalog.moved(alt, neu)` laufen.
 - **Export**: Schreibt in eine `.part`-Datei und benennt sie am Ende um. `unique_path` verhindert Überschreiben. `batch.export` nimmt Gruppen aus Unterordner und Dateien, jede zählt für sich. `batch.render` liefert die fertige Datei als Bytes, das Fenster misst damit die Dateigröße, bevor etwas geschrieben wird. Videos und „Original unverändert“ werden nur kopiert. `batch.TEMPLATES` enthält die Vorlagen für Instagram und Facebook samt Quellen der Werte. Ändern die Netzwerke ihre Maße, genügt dort eine Zeile. `Options.ratio` schneidet bei mehreren Dateien aus der Mitte, beim einzelnen Foto gilt der Ausschnitt der Vorschau. Ausgabe ist immer 8 Bit in sRGB. JPEG XL fehlt bewusst: Es bräuchte ein weiteres Paket, und viele Programme öffnen es nicht.
@@ -421,7 +433,7 @@ Neuer Text: in `tr(…)` setzen und in `english.py` eintragen. `tests/test_i18n.
 
 | Was | Wo | Grenze |
 |---|---|---|
-| Miniaturen, 512 px, JPEG | `thumbs/` | 2 GiB. Beim Start werden die ältesten gelöscht, bis 80 % erreicht sind |
+| Miniaturen, 512 px, JPEG | `thumbs/` | 2 GiB oder 64 KiB je Datei der Bibliothek, das Größere. Beim Start und nach dem Abgleich werden die am längsten unbenutzten gelöscht (Dateidatum, beim Lesen höchstens täglich erneuert), bis 90 % erreicht sind. Der Abgleich legt fehlende Miniaturen an (`Thumbnails.prepare`), solange 1 GiB frei bleibt |
 | Miniaturen im Speicher | `Thumbnails._memory` | 1000 Stück |
 | Skalierte Miniaturen | `QPixmapCache` | 256 MiB |
 | Volle Bilder | `ImageLoader._cache` | 4 Stück |
@@ -528,7 +540,7 @@ Dazu kommt je höchstens ein Begriff zu Personen und Himmel (`keywords.DERIVED`)
 - `ml.people`: „Person“ oder „Personen“ aus der Zahl der erkannten Gesichter und den Personenbegriffen des Modells. So zählen auch Menschen von hinten oder in der Ferne. Geschlecht und Alter werden dabei nur ausgewertet, nie gespeichert.
 - `ml.sky`: „Blauer Himmel“, „Himmel mit Wolken“ oder „Bewölkter Himmel“ aus den Farben der Himmelsfläche (`ml.sky_area`), weil das Modell solche Begriffe fast nie über seine Schwelle hebt. Bei Sonnenuntergang und Nacht entfällt die Angabe.
 
-Der Abgleich (`indexer._index_file`) wertet jede Datei einmal aus und merkt das in `files.tags_done`. Bei Videos zählen fünf über die Länge verteilte Bilder (`formats.video_samples`). Ändert sich eine Datei, wird sie neu ausgewertet, Entschiedenes bleibt. In `tags` schreibt nur `Catalog.accept_suggestion`, also immer erst nach einer Zustimmung. Ab dann ist es ein gewöhnliches Schlagwort.
+Der Abgleich (`indexer._index_file`) wertet jede Datei einmal aus und merkt das in `files.tags_done`. Bei Videos zählen fünf über die Länge verteilte Bilder (`formats.video_samples`). Ändert sich eine Datei, wird sie neu ausgewertet, Entschiedenes bleibt. Von den Vorschlägen in `tags` schreibt nur `Catalog.accept_suggestion`, also immer erst nach einer Zustimmung. Ab dann ist es ein gewöhnliches Schlagwort.
 
 Einen Begriff ergänzen: eine Zeile in `keywords._TERMS`. Der erste englische Name ist der gespeicherte Schlüssel und darf sich danach nicht mehr ändern. Danach `keywords.VERSION` erhöhen: `files.tags_done` merkt sich die Fassung, und der nächste Abgleich wertet alle Dateien neu aus. Entschiedenes bleibt. `tests/ram_tags.txt` enthält alle Begriffe des Modells.
 
@@ -601,12 +613,12 @@ Beispiel: Höhe über dem Meer. `metadata.read` liefert sie schon als `altitude`
 
 1. In `catalog.py` die Spalte am Ende von `files` in `_SCHEMA` ergänzen: `altitude REAL`.
 2. Dieselbe Spalte in die Liste in `_prepare` aufnehmen: `("altitude", "REAL")`.
-3. Sollen vorhandene Dateien neu gelesen werden, nach dem Block für Version 1 eine neue Version anlegen:
+3. Sollen vorhandene Dateien neu gelesen werden, nach dem Block für Version 3 eine neue Version anlegen:
 
    ```python
-   if self._db.execute("PRAGMA user_version").fetchone()[0] < 2:
+   if self._db.execute("PRAGMA user_version").fetchone()[0] < 4:
        self._db.execute("UPDATE files SET meta_done=0")
-       self._db.execute("PRAGMA user_version=2")
+       self._db.execute("PRAGMA user_version=4")
    ```
 
    Das setzt nur die Metadaten zurück. Gesichter und Namen bleiben erhalten. Das Neulesen kann bei großen Bibliotheken dauern.

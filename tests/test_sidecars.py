@@ -67,3 +67,18 @@ def test_orphaned_go_to_the_trash(tmp_path):
     assert sorted(Path(p).name for p in sidecars.orphaned([str(tmp_path / "a.NEF")])) == ["a.NEF.xmp"]
     both = [str(tmp_path / "a.NEF"), str(tmp_path / "a.JPG"), str(tmp_path / "b.JPG")]
     assert sorted(Path(p).name for p in sidecars.orphaned(both)) == ["a.NEF.xmp", "a.WAV", "b.WAV"]
+
+
+def test_rename_one(tmp_path):
+    import pytest
+    files(tmp_path, "a.nef", "b.nef", "a.xmp", "c.xmp")
+    source = str(tmp_path / "a.nef")
+    for bad in ("", " ", ".unsichtbar", "../a", "a:b", "a/b"):
+        with pytest.raises(ValueError):
+            batch.rename_one(source, bad, lambda *_: None)
+    for conflict in ("b", "c"):
+        with pytest.raises(FileExistsError):
+            batch.rename_one(source, conflict, lambda *_: None)
+    assert names(tmp_path) == ["a.nef", "a.xmp", "b.nef", "c.xmp"]
+    batch.rename_one(source, "See {n}", lambda *_: None)
+    assert names(tmp_path) == ["See {n}.nef", "See {n}.xmp", "b.nef", "c.xmp"]

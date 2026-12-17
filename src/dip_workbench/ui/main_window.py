@@ -21,11 +21,12 @@ from PySide6.QtWidgets import (QCheckBox, QDockWidget, QFileDialog, QFileSystemM
                                QButtonGroup, QHeaderView, QTreeView, QTreeWidget,
                                QTreeWidgetItem, QTreeWidgetItemIterator, QVBoxLayout, QWidget, QToolButton)
 
-from .. import (assets, backup, batch, cleanup, duplicates, formats, geo, i18n, indexer, keywords, metadata, ml, query,
+from .. import (assets, backup, batch, catalog_folder, cleanup, duplicates, formats, geo, i18n, indexer, iptc, iptc_templates, keywords, metadata, ml, query,
                sidecars, volumes)
 from ..catalog import IGNORED, LABELS, Catalog, Person
 from ..i18n import tr
 from .backup_dialogs import BackupDialog, RestoreDialog
+from .catalog_dialogs import CatalogFolderDialog
 from .cloud_dialogs import RemotesDialog
 from .common import Tasks
 from .dialogs import DateDialog, DownloadDialog, LibraryDialog, LicenseDialog, RenameDialog
@@ -40,6 +41,9 @@ from .tags_page import TagsPage
 from .theme import CONTROL, GAP, PAD, ROW, TIGHT, draw_app_icon, theme
 from .viewer import CompareView, ImageLoader, Viewer
 from .welcome import WelcomePage
+from .workflow_page import WorkflowPage
+from .xmp_sync import XmpSync
+from .iptc_templates import PreviewDialog, TemplateDialog
 from .widgets import ElidedLabel, FittingComboBox, IconButton, natural_scrolling, role
 
 _MONTHS = (tr("Januar"), tr("Februar"), tr("März"), tr("April"), tr("Mai"), tr("Juni"), tr("Juli"), tr("August"),
@@ -60,7 +64,7 @@ def search_help() -> str:
                 (13, tr("sammlung"), tr("sammlung, ort, schlagwort, person, sterne, farbe oder ein Bildtext")),
                 (14, tr("unscharf"), tr("unscharf, augen-zu oder favorit")),
                 (15, tr("hochzeit"), tr("Titel enthält das; ebenso beschreibung, copyright und anlass")),
-                (16, '"Anna Muster"', tr("Fotograf in den Bildtexten")),
+                (16, '"Anna Muster"', tr("Ersteller in den Bildtexten")),
                 (17, tr("hochzeit"), tr("irgendein Bildtext enthält das")))
     lines = [tr("Felder grenzen die Suche ein, mehrere gelten zusammen. Übrige Wörter suchen nach Bildinhalten."), ""]
     for number, value, text in examples:
@@ -85,7 +89,7 @@ class _FolderIcons(QAbstractFileIconProvider):
 _REVEAL = tr("Im Finder zeigen") if sys.platform == "darwin" else tr("Im Dateimanager zeigen")
 _GROUPS = ("explore", "cleanup", "copies", "review", "folders", "drive", "albums", "places", "cameras",
            "profiles", "timeline")  # klappen nur auf; „copies“ und „review“ gab es bis 0.20 noch
-_ROOTLESS = ("album", "tags")  # gibt es auch ohne Bibliotheksordner
+_ROOTLESS = ("album", "tags", "workflows")  # gibt es auch ohne Bibliotheksordner
 _MOST_FACES = 200  # so viele unbekannte Gesichter auf einmal zeigen
 
 
@@ -103,16 +107,19 @@ def _unreadable(folder: str) -> str:
 
 
 class MainWindow(QMainWindow):
-    _index_progress = Signal(int, int, str)
+    _index_progress = Signal(int, int, str, str)
     _compare_progress = Signal(object, int, int)
 
-    def __init__(self, data_dir: Path, cache_dir: Path):
+    def __init__(self, data_dir: Path, cache_dir: Path, catalog_dir: Path | None = None):
+        """`catalog_dir` enthält Katalog und Miniaturen, ohne Angabe ist es der Datenordner."""
         super().__init__()
         self.setWindowTitle("DIP Workbench")
         self.resize(1400, 880)
         data_dir.mkdir(parents=True, exist_ok=True)
         self.model_dir = data_dir / "models"
-        self.catalog = Catalog(data_dir / "catalog.db")
+        catalog_dir = catalog_dir or data_dir
+        catalog_dir.mkdir(parents=True, exist_ok=True)
+        self.catalog = Catalog(catalog_dir / catalog_folder.DB)
         self.settings = QSettings(str(data_dir / "settings.ini"), QSettings.Format.IniFormat)
         theme.install(self.settings.value("appearance", "system"))
         self.tasks = Tasks(self)
@@ -125,12 +132,13 @@ class MainWindow(QMainWindow):
         self._compare_stop = threading.Event()  # gehört zur laufenden Suche nach Duplikaten
         self._identical: list[list[str]] = []
         self._clip: ml.ClipModel | None = None
-        self.thumbs = Thumbnails(cache_dir / "thumbs", self)
+        self.thumbs = Thumbnails(catalog_dir / catalog_folder.THUMBS, self, library_size=self.catalog.count_files)
         self.loader = ImageLoader(self)
         self._folder: str | None = None
         self._view: tuple = ()  # aktuelle Bibliotheksansicht, leer im Ordnermodus
         self._request = 0
         self._select_after: list[str] = []
+        self._renaming = 0
         self._open_after = ""  # Datei, die nach dem Laden ihres Ordners gezeigt wird
         self._stale = False
         self._scroll_after: int | None = None  # Stelle im Raster, die das Nachführen erhält
@@ -179,9 +187,11 @@ class MainWindow(QMainWindow):
         self.proxy = FilterModel(self)
         self.proxy.setSourceModel(self.model)
         self.proxy.sort(0)
-        self.grid = GridView(self.thumbs)
+        self.grid = GridView(self.thumbs, selection_checks=True)
         self.grid.setModel(self.proxy)
         self.grid.opened.connect(self.open_viewer)
+        self.grid.rename_selection.connect(self.rename)
+        self.grid.rename_requested.connect(self._rename_one)
         self.grid.selectionModel().selectionChanged.connect(lambda *_: self._selection_changed())
         self.grid.customContextMenuRequested.connect(self._grid_menu)
 
@@ -373,9 +383,11 @@ class MainWindow(QMainWindow):
         self.welcome.add.clicked.connect(self._add_first_folder)
         self.welcome.browse.clicked.connect(lambda: self._side_chosen(0))
         self._printing = None  # offene Druckansicht
+        self.workflows = WorkflowPage(self.catalog, self.tasks, self.thumbs)
+        self.workflows.applied.connect(self._workflow_applied)
         self.pages = QStackedWidget()
         for page in (browser, self.viewer, self.compare, self.persons_view, self.tags_page,
-                     self.map, self.review, self.welcome):
+                     self.map, self.review, self.welcome, self.workflows):
             self.pages.addWidget(page)
         self.pages.currentChanged.connect(lambda _: self._update_loose())
         self.pages.currentChanged.connect(lambda _: self._left_print())
@@ -422,12 +434,14 @@ class MainWindow(QMainWindow):
         choices.setSpacing(3)
         group = QButtonGroup(self)
         for number, (tree, name) in enumerate(((self._folder_tree, tr("Ordner")),
-                                               (self._library, tr("Bibliothek")))):
-            tree.setIndentation(16)
-            tree.setIconSize(QSize(18, 18))
-            tree.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-            tree.setFrameShape(QTreeView.Shape.NoFrame)
-            natural_scrolling(tree)
+                                               (self._library, tr("Bibliothek")),
+                                               (None, tr("Workflows")))):
+            if tree is not None:
+                tree.setIndentation(16)
+                tree.setIconSize(QSize(18, 18))
+                tree.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+                tree.setFrameShape(QTreeView.Shape.NoFrame)
+                natural_scrolling(tree)
             if tree is self._folder_tree:
                 page = QWidget()
                 page_layout = QVBoxLayout(page)
@@ -446,10 +460,13 @@ class MainWindow(QMainWindow):
                 page_layout.addWidget(self._include)
                 page_layout.addWidget(self._recursive)
                 tabs.addWidget(page)
-            else:
+            elif tree is self._library:
                 tree.setIndentation(24)
                 tabs.addWidget(tree)
-            button = QToolButton(text=name, checkable=True, checked=not number)
+            else:
+                tabs.addWidget(self.workflows.sidebar)
+            button = QToolButton(text=name, toolTip=name, checkable=True, checked=not number)
+            button.setMinimumWidth(button.sizeHint().width())
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             group.addButton(button, number)
             choices.addWidget(button)
@@ -458,13 +475,13 @@ class MainWindow(QMainWindow):
         self._tabs = tabs
         side = QWidget(objectName="sidebar")
         side.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        side.setMinimumWidth(220)
         side_layout = QVBoxLayout(side)
         side_layout.setContentsMargins(ROW, ROW, ROW, ROW)
         side_layout.setSpacing(ROW)
         side_layout.addWidget(segment)
         side_layout.addWidget(tabs, 1)
         side_layout.addWidget(self._loose)
+        side.setMinimumWidth(max(220, side_layout.minimumSize().width()))
         left = QDockWidget(tr("Navigation"), self)
         left.setWidget(side)
         self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, left)
@@ -493,7 +510,26 @@ class MainWindow(QMainWindow):
             # Ohne „Closable“ schaltet Qt auch toggleViewAction ab.
             dock.setFeatures(QDockWidget.DockWidgetFeature.DockWidgetClosable)
             dock.setTitleBarWidget(QWidget())
+        self._infos_before_workflows = None
+        self.pages.currentChanged.connect(self._workflow_dock)
         theme.changed.connect(self._retheme)
+
+    def _workflow_dock(self, _index: int) -> None:
+        dock = self._docks[1]
+        self._loose.setVisible(self.pages.currentWidget() is not self.workflows)
+        if self.pages.currentWidget() is self.workflows:
+            self._infos_before_workflows = not dock.isHidden()
+            dock.hide()
+        elif self._infos_before_workflows is not None:
+            dock.setVisible(self._infos_before_workflows)
+            self._infos_before_workflows = None
+
+    def _workflow_applied(self, paths: list[str]) -> None:
+        self._albums_changed(paths)
+        if self.pages.currentWidget() is self.workflows:
+            self._count.setText(tr("Workflows"))
+        elif self._view:
+            self.reload()
 
     def _retheme(self) -> None:
         """Symbole neu zeichnen, die Qt nicht selbst umfärbt."""
@@ -535,6 +571,7 @@ class MainWindow(QMainWindow):
         file_menu.addSeparator()
         self._action(file_menu, tr("Katalog sichern …"), self.back_up)
         self._action(file_menu, tr("Katalog zurückspielen …"), self.restore)
+        self._action(file_menu, tr("Katalog verschieben …"), self.move_catalog)
         file_menu.addSeparator()
         self._print_action = self._action(file_menu, tr("Drucken …"), self.print_files, "Ctrl+P")
         file_menu.addSeparator()
@@ -545,8 +582,13 @@ class MainWindow(QMainWindow):
         # An ein Menü namens „Bearbeiten“ hängt macOS von selbst „Automatisch ausfüllen“, „Diktat
         # starten“ und „Emoji & Symbole“. Mit dem unsichtbaren Zeichen erkennt es den Namen nicht.
         edit = self.menuBar().addMenu(tr("&Bearbeiten\u200b"))
+        self.xmp_sync = XmpSync(self)
         self._file_actions = [
             self._action(edit, tr("Exportieren …"), self.export, "Ctrl+E"),
+            self._action(edit, tr("IPTC-Vorlagen …"), self.edit_iptc_templates),
+            self._action(edit, tr("XMP-Begleitdateien schreiben …"), lambda: self.xmp_sync.start(self.targets())),
+            self._action(edit, tr("XMP-Begleitdateien einlesen …"),
+                         lambda: self.xmp_sync.start(self.targets(), reading=True)),
             self._action(edit, tr("Umbenennen …"), self.rename, "F2"),
             self._action(edit, tr("Datum aus Dateinamen schreiben …"), self.write_dates),
             self._action(edit, tr("Kopieren nach …"), lambda: self.transfer(False), "Ctrl+Shift+C"),
@@ -554,6 +596,10 @@ class MainWindow(QMainWindow):
             self._action(edit, tr("In den Papierkorb"), self.trash, "Delete", "Ctrl+Backspace"),
         ]
         edit.addSeparator()
+        self._auto_xmp = edit.addAction(tr("XMP bei Änderungen automatisch schreiben"))
+        self._auto_xmp.setCheckable(True)
+        self._auto_xmp.setChecked(self.settings.value("auto_xmp", False, type=bool))
+        self._auto_xmp.toggled.connect(lambda enabled: self.settings.setValue("auto_xmp", enabled))
         self._action(edit, tr("Sammlungen exportieren …"), self.export_albums)
         edit.addSeparator()
         rating = edit.addMenu(tr("Bewertung"))
@@ -651,9 +697,11 @@ class MainWindow(QMainWindow):
     def _side_chosen(self, number: int) -> None:
         """Beim Wechsel zwischen „Ordner“ und „Bibliothek“ zeigt auch das Raster das Gewählte."""
         self._show_side(number)
-        if number == 0 and self._view:
+        if number == 2:
+            self.show_library(("workflows",))
+        elif number == 0 and self._view:
             self.open_folder(self._folder)
-        elif number == 1 and not self._view:
+        elif number == 1 and (not self._view or self._view == ("workflows",)):
             item = self._library.currentItem()
             view = tuple(item.data(0, Qt.ItemDataRole.UserRole)) if item else ("all",)
             known = self.catalog.roots() or view[0] in _ROOTLESS
@@ -874,8 +922,17 @@ class MainWindow(QMainWindow):
         self.tasks.run(work, done, failed, priority=10)
 
     def _folder_changed(self) -> None:
+        # Beim Umbenennen meldet der Ordner auch Zwischennamen. Erst nach dem Neuladen
+        # und der Auswahl des endgültigen Namens wieder auf solche Meldungen reagieren.
+        if self._renaming or self.grid.state() == self.grid.State.EditingState:
+            self._refresh_timer.start()
+            return
+        if self._select_after and self.pages.currentWidget() is self._browser:
+            return  # Die aktuelle Abfrage lädt den Ordner bereits neu.
         # In Gegenüberstellung und Karte bleibt die Stelle erhalten
-        if self.pages.currentWidget() not in (self.review, self.map):
+        if self.pages.currentWidget() is self.workflows:
+            self.workflows.update_preview()
+        elif self.pages.currentWidget() not in (self.review, self.map):
             self.reload()
 
     def reload(self) -> None:
@@ -1142,7 +1199,18 @@ class MainWindow(QMainWindow):
         if view == ("all",):
             self._library.setCurrentItem(self._library.topLevelItem(0))
         self._request += 1  # Ergebnisse früherer Anfragen nicht mehr anzeigen
+        if view != ("workflows",) and self._tabs.currentIndex() == 2:
+            self._show_side(1)
         match view:
+            case ("workflows",):
+                if self.pages.currentWidget() is not self.workflows:
+                    selected = self.targets()
+                    self._leave_viewer()
+                    self._view = view
+                    self._show_side(2)
+                    self.pages.setCurrentWidget(self.workflows)
+                    self.workflows.activate(selected)
+                    self._count.setText(tr("Workflows"))
             case ("all",) if not self.catalog.roots():
                 self._show_welcome()
             case ("all",):
@@ -1781,6 +1849,14 @@ class MainWindow(QMainWindow):
 
     def restore_from(self, path: str) -> None:
         # Während des Ersetzens darf niemand sonst in den Katalog schreiben.
+        if self.workflows.running:
+            self.statusBar().showMessage(tr("Warte, bis der Workflow fertig ist."), 5000)
+            return
+        if not self.workflows.can_discard():
+            return
+        if self.xmp_sync.busy:
+            self.statusBar().showMessage(tr("Warte mit dem Zurückspielen, bis der XMP-Abgleich fertig ist."), 5000)
+            return
         self._restoring = True
         self._index_stop.set()
         self._compare_stop.set()
@@ -1791,8 +1867,29 @@ class MainWindow(QMainWindow):
             self._catalog_replaced()
         self.start_index()
 
+    def move_catalog(self) -> None:
+        if self.workflows.running:
+            self.statusBar().showMessage(tr("Warte, bis der Workflow fertig ist."), 5000)
+            return
+        if self.xmp_sync.busy:
+            self.statusBar().showMessage(tr("Warte mit dem Verschieben, bis der XMP-Abgleich fertig ist."), 5000)
+            return
+        self._restoring = True  # hält den Abgleich an, bis der Katalog am neuen Ort liegt
+        self._index_stop.set()
+        self._compare_stop.set()
+        dialog = CatalogFolderDialog(self.catalog, self._index_tasks, self)
+        dialog.exec()
+        self._restoring = False
+        if dialog.moved:
+            self.settings.setValue(catalog_folder.KEY, str(dialog.moved))
+            self.settings.sync()
+            self.thumbs.move_to(dialog.moved / catalog_folder.THUMBS)
+            self.statusBar().showMessage(tr("Katalog verschoben nach {folder}", folder=dialog.moved), 10000)
+        self.start_index()
+
     def _catalog_replaced(self) -> None:
         """Alles neu zeigen: Nummern von Personen und Alben gelten nicht mehr, Einstellungen sind andere."""
+        self._auto_xmp.setChecked(self.settings.value("auto_xmp", False, type=bool))
         appearance = self.settings.value("appearance", "system")
         theme.install(appearance)
         for action in self._modes.actions():
@@ -1802,6 +1899,7 @@ class MainWindow(QMainWindow):
                                self.settings.value("muted", False, type=bool))
         self.viewer.show_faces(self.settings.value("faces", True, type=bool))
         self._identical = []
+        self.workflows.reset()
         self._leave_viewer()
         self._load_library_tree()
         self._show_side(1)
@@ -1825,10 +1923,16 @@ class MainWindow(QMainWindow):
         clip = self._clip_model()
         self._index_tasks.run(
             lambda: indexer.run(self.catalog, self.model_dir, self._index_progress.emit,
-                                self._index_stop.is_set, clip),
+                                self._index_stop.is_set, clip, thumbnail=self.thumbs.prepare),
             lambda complete: self._index_finished(complete=complete), self._index_finished)
 
-    def _show_index_progress(self, number: int, total: int, path: str) -> None:
+    def _show_index_progress(self, number: int, total: int, path: str, stage: str) -> None:
+        if stage == indexer.THUMBNAILS:
+            self._progress.setRange(0, total)
+            self._progress.setValue(number)
+            self._progress.setFormat(tr("Miniaturen: {number} von {total}", number=self.locale().toString(number),
+                                        total=self.locale().toString(total)))
+            return
         if not total:  # erst prüfen, was zu tun ist
             self._progress.setRange(0, 1)
             self._progress.setValue(0)
@@ -1847,6 +1951,7 @@ class MainWindow(QMainWindow):
 
     def _index_finished(self, error: Exception | None = None, complete: bool = False) -> None:
         self._indexing = False
+        self.thumbs.prune()
         self._progress.hide()
         self._stop_button.hide()
         if error:
@@ -2111,19 +2216,58 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, title, str(error))
             return False
 
+    def edit_iptc_templates(self) -> None:
+        paths = self.targets()
+        dialog = TemplateDialog(self.settings, bool(paths), self)
+        if not dialog.exec():
+            return
+        values = dialog.values()
+
+        def failed(error):
+            QMessageBox.warning(self, tr("IPTC-Vorlagen"), str(error))
+
+        def preview(changes):
+            if not changes:
+                self.statusBar().showMessage(tr("Die Vorlage würde keine Angaben ändern."), 5000)
+                return
+            if PreviewDialog(changes, self).exec():
+                self.tasks.run(lambda: self.catalog.apply_iptc_template(changes), lambda _: applied(changes), failed)
+
+        def applied(changes):
+            fields_by_path = {}
+            for change in changes:
+                fields_by_path.setdefault(change.path, []).append(change.field)
+            paths_by_fields = {}
+            for path, fields in fields_by_path.items():
+                paths_by_fields.setdefault(tuple(fields), []).append(path)
+            self._changed(list(fields_by_path))
+            self.statusBar().showMessage(tr("IPTC-Vorlage angewendet"), 5000)
+            for fields, affected in paths_by_fields.items():
+                self._write_xmp(affected, fields)
+
+        self.statusBar().showMessage(tr("IPTC-Vorschau wird vorbereitet …"), 5000)
+        self.tasks.run(lambda: iptc_templates.plan(self.catalog, paths, values), preview, failed)
+
+    def _write_xmp(self, paths, field):
+        if self._auto_xmp.isChecked():
+            self.xmp_sync.start(paths, field=field)
+
     def set_rating(self, rating: int) -> None:
         if paths := self.targets():
-            self._guarded(lambda: self.catalog.set_rating(paths, rating), tr("Bewertung"))
+            if self._guarded(lambda: self.catalog.set_rating(paths, rating), tr("Bewertung")):
+                self._write_xmp(paths, "imageRating")
             self._changed(paths)
 
     def set_label(self, label: int) -> None:
         if paths := self.targets():
-            self._guarded(lambda: self.catalog.set_label(paths, label), tr("Farbe"))
+            if self._guarded(lambda: self.catalog.set_label(paths, label), tr("Farbe")):
+                self._write_xmp(paths, "label")
             self._changed(paths)
 
     def _add_tags(self, tags: list[str]) -> None:
         if paths := self.targets():
-            self._guarded(lambda: self.catalog.add_tags(paths, tags), tr("Schlagwörter"))
+            if self._guarded(lambda: self.catalog.add_tags(paths, tags), tr("Schlagwörter")):
+                self._write_xmp(paths, "keywords")
             self._changed(paths)
 
     def _set_text(self, key: str, value: str) -> None:
@@ -2139,16 +2283,18 @@ class MainWindow(QMainWindow):
             answer = QMessageBox.question(
                 self, tr("Bildtexte"),
                 tr("Bei {n} von {total} Dateien steht unter „{field}“ schon etwas anderes, etwa „{example}“. "
-                   "Für alle ersetzen?", n=len(different), total=len(paths), field=name, example=examples[0]))
+                   "Für alle ersetzen?", n=len(different), total=len(paths), field=name, example=iptc.text_example(key, examples[0])))
             if answer != QMessageBox.StandardButton.Yes:
                 self.info_panel.refresh_details()
                 return
-        self._guarded(lambda: self.catalog.set_text(paths, key, value), name)
+        if self._guarded(lambda: self.catalog.set_text(paths, key, value), name):
+            self._write_xmp(paths, key)
         self._changed(paths)
 
     def _remove_tag(self, tag: str) -> None:
         if paths := self.targets():
             self.catalog.remove_tag(paths, tag)
+            self._write_xmp(paths, "keywords")
             self._changed(paths)
             if self._view[:1] == ("tag",) and self._view[1].casefold() == tag.casefold():
                 self.reload()  # die Fotos gehören nicht mehr in diese Ansicht
@@ -2159,6 +2305,8 @@ class MainWindow(QMainWindow):
             return
         settle = self.catalog.accept_suggestion if accept else self.catalog.reject_suggestion
         number = settle(paths, key)
+        if accept and number:
+            self._write_xmp(paths, "keywords")
         self._changed(paths)
         self._load_library_tree()
         name = keywords.label(key)
@@ -2264,11 +2412,32 @@ class MainWindow(QMainWindow):
         paths = self.targets()
         if not paths:
             return
+        if len(paths) == 1 and self.pages.currentWidget() is self._browser:
+            self.grid.start_rename()
+            return
         dialog = RenameDialog(paths, self.tasks, self.settings, self)
         if dialog.exec() != RenameDialog.DialogCode.Accepted:
             return
         if self._guarded(lambda: batch.rename(dialog.plan, self.catalog.moved), tr("Umbenennen")):
             self._after_move(dict(dialog.plan))
+
+    def _rename_one(self, path: str, stem: str) -> None:
+        view = self._view, self._folder
+        self._renaming += 1
+
+        def done(target):
+            self._renaming -= 1
+            if target == path or view != (self._view, self._folder) or self.pages.currentWidget() is not self._browser:
+                return
+            selected = self._select_after or self.grid.selected_paths()
+            self.reload()
+            self._select_after = [target if old == path else old for old in selected]
+
+        def failed(error):
+            self._renaming -= 1
+            QMessageBox.warning(self, tr("Umbenennen"), str(error))
+
+        self.tasks.run(lambda: batch.rename_one(path, stem, self.catalog.moved), done, failed)
 
     def write_dates(self) -> None:
         """Für die Auswahl, ohne Auswahl für alle angezeigten Dateien."""
@@ -2406,6 +2575,17 @@ class MainWindow(QMainWindow):
         menu.exec(self.grid.viewport().mapToGlobal(position))
 
     def closeEvent(self, event) -> None:
+        if self.workflows.running:
+            event.ignore()
+            self.statusBar().showMessage(tr("Warte, bis der Workflow fertig ist."), 5000)
+            return
+        if not self.workflows.can_discard():
+            event.ignore()
+            return
+        if self.xmp_sync.busy:
+            event.ignore()
+            self.statusBar().showMessage(tr("Warte mit dem Beenden, bis der XMP-Abgleich fertig ist."), 5000)
+            return
         theme.changed.disconnect(self._retheme)
         self._volume_watcher.blockSignals(True)
         self._watcher.blockSignals(True)

@@ -44,7 +44,7 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 
    ```bash
    cd ~/Downloads
-   shasum -a 256 -c DIP-Workbench-0.21.0.dmg.sha256
+   shasum -a 256 -c DIP-Workbench-0.29.0.dmg.sha256
    ```
 
 3. Steht hinter dem Dateinamen **OK**, stimmt die Datei. Steht dort **FAILED**, öffne sie nicht und lade sie neu.
@@ -52,10 +52,13 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 ## Funktionen
 
 - **[Ansehen](docs/benutzerhandbuch.md#ein-bild-groß-ansehen):** Ordner und Laufwerke durchblättern, Vollbild, Zoom,
-  Diashow und Vergleich von 2 bis 4 Bildern
+  Diashow und Vergleich von 2 bis 4 Bildern. Eingepasste Fotos werden schon beim Blättern für die Bildschirmgröße vorbereitet.
 - **[Ordnen](docs/benutzerhandbuch.md#bewerten-markieren-und-sammlungen-anlegen):** Sterne, Farben, Schlagwörter und
   Sammlungen, auch ineinander verschachtelt, auf Wunsch mit [vorgeschlagenen Schlagwörtern](docs/benutzerhandbuch.md#schlagwörter-vorschlagen-lassen), dazu
-  [Bildtexte](docs/benutzerhandbuch.md#bildtexte) wie Titel, Fotograf und Copyright
+  [Bildtexte](docs/benutzerhandbuch.md#bildtexte) nach IPTC Core und IPTC Extension, mit eigenen
+  [Vorlagen](docs/benutzerhandbuch.md#iptc-vorlagen) für Ersteller, Copyright, Kontaktdaten und Nutzungsbedingungen
+- **[Workflows](docs/benutzerhandbuch.md#workflows-erstellen):** ausgewählte Fotos und Videos nach Sternen filtern,
+  Sammlungen und Schlagwörter zuweisen, Dateien in der Vorschau per Häkchen abwählen und den Ablauf wiederverwenden
 - **[Wiederfinden](docs/benutzerhandbuch.md#die-bibliothek-benutzen):** in einer
   [Zeitleiste](docs/benutzerhandbuch.md#alle-medien-als-zeitleiste) mit Jahresleiste, nach Ort, Kamera, Bildprofil und
   [Personen](docs/benutzerhandbuch.md#personen), auf der [Karte](docs/benutzerhandbuch.md#karte-und-orte), wo du
@@ -65,7 +68,7 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 - **[Aufräumen](docs/benutzerhandbuch.md#duplikate-und-fast-gleiche-bilder):** gleiche und fast gleiche Fotos und Videos
   finden, dazu [vermutlich unscharfe Aufnahmen und Fotos mit geschlossenen Augen](docs/benutzerhandbuch.md#aussortieren).
   Gelöscht wird nichts von selbst.
-- **[Umbenennen](docs/benutzerhandbuch.md#dateien-umbenennen):** viele Dateien auf einmal, nach Datum, Kamera oder Nummer
+- **[Umbenennen](docs/benutzerhandbuch.md#dateien-umbenennen):** eine Datei direkt im Raster oder mehrere auf einmal nach Datum, Kamera oder Nummer
 - **[Exportieren](docs/benutzerhandbuch.md#exportieren):** Format, Größe, Zuschnitt, Nachschärfen,
   Vergrößern mit KI und Wasserzeichen, mit Bildtexten und Schlagwörtern, auch ganze Sammlungen und mit Vorlagen für
   Instagram und Facebook. Auf Wunsch [hochladen](docs/benutzerhandbuch.md#hochladen-mit-rclone) mit einem selbst installierten rclone, etwa zu pCloud
@@ -77,7 +80,8 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 - **[Formate](docs/benutzerhandbuch.md#welche-dateien-dip-workbench-kennt):** die üblichen Bild- und Videoformate, RAW
   vieler Kameras, PSD, TIFF und PDF
 
-Mit der Leertaste öffnest du ein Bild, mit 0 bis 5 bewertest du es. Alle Tasten stehen unter
+Im Raster wählst du Fotos und Videos über ihre Häkchen aus. Mit der Leertaste öffnest du ein Bild. Mit Return
+benennst du es um, mit 0 bis 5 bewertest du es. Alle Tasten stehen unter
 [Tastenkürzel](docs/benutzerhandbuch.md#tastenkürzel).
 
 ## Zusatzdaten
@@ -92,8 +96,17 @@ beruflich ein, lass die Pakete „Gesichtserkennung“ und „Geschlossene Augen
 
 ## Wo deine Daten liegen
 
-Sterne, Farben, Schlagwörter, Bildtexte, Sammlungen und Personen stehen in einem Katalog auf deinem Mac, nicht in den
-Bilddateien. Er ist nicht verschlüsselt und enthält Namen und Gesichtsmerkmale. Sichere ihn regelmäßig über **Datei → Katalog sichern …**,
+Sterne, Farben, Schlagwörter, Bildtexte, Sammlungen, Workflows und Personen stehen in einem Katalog auf deinem Mac, nicht in den
+Bilddateien. Sterne, Farben, Schlagwörter und Bildtexte kannst du mit anderen Programmen über
+[XMP-Begleitdateien](docs/benutzerhandbuch.md#xmp-begleitdateien-abgleichen) austauschen. Automatisches Schreiben ist
+anfangs ausgeschaltet.
+
+Katalog und Miniaturen liegen zusammen im Katalogordner, anfangs `~/Pictures/DIP Workbench`. Über **Datei →
+Katalog verschieben …** legst du ihn woanders hin, etwa auf ein externes Laufwerk. Einstellungen, KI-Modelle und
+Ortsdaten bleiben in `~/Library/Application Support/DIP Workbench`. Einzelheiten stehen unter
+[Wo der Katalog liegt](docs/benutzerhandbuch.md#wo-der-katalog-liegt).
+
+Der Katalog ist nicht verschlüsselt und enthält Namen und Gesichtsmerkmale. Sichere ihn regelmäßig über **Datei → Katalog sichern …**,
 denn von selbst geschieht das nicht. Mehr dazu unter [Datensicherung](docs/benutzerhandbuch.md#datensicherung).
 
 ## Was aus dem Internet geladen wird
@@ -126,7 +139,7 @@ Du kannst einen Ordner mitgeben: `uv run dip-workbench ~/Pictures`. Geprüft ist
 gleichzeitig. Zum Ausprobieren gibst du mit `--data-dir` einen eigenen Ordner für Katalog und Zusatzdaten an:
 
 ```bash
-uv run dip-workbench --data-dir ~/dip-workbench-test
+uv run dip-workbench --data-dir "$HOME/Library/Application Support/DIP Workbench Dev"
 ```
 
 So baust du die Mac-App und danach das Abbild zum Weitergeben:
@@ -155,6 +168,7 @@ uv run pytest
 | ONNX Runtime | KI-Modelle ausführen | MIT |
 | tokenizers | Suchtext für das Modell aufbereiten | Apache 2.0 |
 | NumPy | Rechnen | BSD und weitere |
+| [IPTC Photo Metadata 2025.1](https://iptc.org/std/photometadata/specification/iptc-pmd-techreference_2025.1.json) von IPTC | Feldzuordnungen für Bildtexte, gekürzt und übersetzt | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Babel, ExifRead | Ländernamen, Angaben zur Aufnahme | BSD |
 
 Die direkt verwendeten Pakete stehen in [`pyproject.toml`](pyproject.toml), die genauen Versionen aller Pakete in

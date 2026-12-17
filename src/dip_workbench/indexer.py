@@ -7,7 +7,9 @@ import os
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
-from . import assets, cleanup, formats, metadata, quality
+from PIL import Image
+
+from . import assets, cleanup, formats, metadata, quality, xmp
 from .catalog import Catalog
 from .geo import Geocoder
 from .ml import ClipModel, EyeModel, FaceModel, TagModel, difference_hash
@@ -15,6 +17,9 @@ from .ml import ClipModel, EyeModel, FaceModel, TagModel, difference_hash
 log = logging.getLogger(__name__)
 # Kantenlänge, mit der Bilder analysiert werden (entspricht Immichs Vorschaugröße)
 _ANALYSIS_SIZE = 1440
+
+
+CHECK, INDEX, THUMBNAILS = "check", "index", "thumbnails"  # Abschnitte für `progress`
 
 
 def scan(root: str | Path, recursive: bool = True) -> Iterator[str]:
@@ -26,12 +31,14 @@ def scan(root: str | Path, recursive: bool = True) -> Iterator[str]:
                 yield os.path.join(folder, name)
 
 
-def run(catalog: Catalog, model_dir: Path, progress: Callable[[int, int, str], None],
-        cancelled: Callable[[], bool], clip: ClipModel | None = None) -> bool:
+def run(catalog: Catalog, model_dir: Path, progress: Callable[[int, int, str, str], None],
+        cancelled: Callable[[], bool], clip: ClipModel | None = None, *,
+        thumbnail: Callable[[str, Image.Image | None], None] | None = None) -> bool:
     """Alle Bibliotheksordner abgleichen. Läuft bei Wiederholung nur über Neues.
 
-    Erst werden alle Dateien geprüft (`progress(0, 0, "")`), dann nur die eingelesen, die noch Arbeit brauchen. So
-    zählt die Anzeige nur, was wirklich zu tun ist. Liefert, ob der Abgleich vollständig durchlief.
+    Erst werden alle Dateien geprüft (Abschnitt `CHECK`), dann nur die eingelesen, die noch Arbeit brauchen (`INDEX`).
+    So zählt die Anzeige nur, was wirklich zu tun ist. Zuletzt fehlende Miniaturen (`THUMBNAILS`). Liefert, ob der
+    Abgleich vollständig durchlief.
     """
     paths = list(dict.fromkeys(p for root in catalog.roots() for p in scan(root)))
     cleanup.mark(catalog, known=paths)
@@ -40,7 +47,7 @@ def run(catalog: Catalog, model_dir: Path, progress: Callable[[int, int, str], N
         clip = ClipModel(model_dir)
     tagger = TagModel(model_dir) if assets.available(model_dir, "tags") else None
     eyes = EyeModel(model_dir) if assets.available(model_dir, "eyes") else None
-    progress(0, 0, "")
+    progress(0, 0, "", CHECK)
     pending = []
     for path in paths:
         if cancelled():
@@ -53,11 +60,23 @@ def run(catalog: Catalog, model_dir: Path, progress: Callable[[int, int, str], N
     for number, path in enumerate(pending, 1):
         if cancelled():
             break
-        progress(number, len(pending), path)
+        progress(number, len(pending), path, INDEX)
         try:
-            _index_file(catalog, path, faces, clip, tagger, eyes)
+            image = _index_file(catalog, path, faces, clip, tagger, eyes)
+            if thumbnail:
+                thumbnail(path, image)
         except Exception as error:  # eine defekte Datei darf den Lauf nicht beenden
             log.warning("%s nicht indexiert: %s", path, error)
+    if thumbnail:
+        # Auch vor dieser Version erfasste Dateien und geleerte Caches nachholen.
+        processed = set(pending)
+        rest = [path for path in paths if path not in processed]
+        for number, path in enumerate(rest, 1):
+            if cancelled():
+                return False
+            if number % 50 == 1 or number == len(rest):  # Zählen kostet hier mehr als eine vorhandene Miniatur
+                progress(number, len(rest), path, THUMBNAILS)
+            thumbnail(path, None)
     if faces:
         catalog.assign_persons()
     if assets.available(model_dir, "geo"):
@@ -89,7 +108,7 @@ def _needs_work(catalog: Catalog, path: str, faces, clip, tagger, eyes=None) -> 
     return any(_wanted(catalog, catalog.ensure(path), path, faces, clip, tagger, eyes))
 
 
-def _index_file(catalog: Catalog, path: str, faces, clip, tagger=None, eyes=None) -> None:
+def _index_file(catalog: Catalog, path: str, faces, clip, tagger=None, eyes=None) -> Image.Image | None:
     file_id = catalog.ensure(path)
     (want_meta, want_gear, want_faces, want_clip, want_tags, want_sharp,
      want_eyes) = _wanted(catalog, file_id, path, faces, clip, tagger, eyes)
@@ -99,6 +118,8 @@ def _index_file(catalog: Catalog, path: str, faces, clip, tagger=None, eyes=None
     if meta:
         catalog.save_gear(file_id, *metadata.gear(meta))
         catalog.save_file_texts(file_id, meta.texts)
+        catalog.import_marks(file_id, xmp.stars(meta.texts.get("imageRating", "")), xmp.color(meta.label),
+                             meta.keywords)
     if meta_done and not any((want_faces, want_clip, want_tags, want_sharp, want_eyes)):
         return
     image = None
@@ -129,6 +150,8 @@ def _index_file(catalog: Catalog, path: str, faces, clip, tagger=None, eyes=None
             catalog.save_sharpness(file_id, max(values, default=quality.UNKNOWN))
         else:
             catalog.save_sharpness(file_id, quality.sharpness(image, catalog.face_boxes(file_id)))
+
+    return image
 
 
 def assign_places(catalog: Catalog, data_dir: Path, cancelled: Callable[[], bool]) -> None:

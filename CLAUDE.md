@@ -13,7 +13,7 @@ Offene Aufgaben: `TODO.md`. Ausführlicher: `README.md`, `docs/benutzerhandbuch.
 ## Befehle
 
 ```bash
-uv run dip-workbench --data-dir /tmp/dip-workbench-test   # starten, ohne den echten Katalog zu berühren
+uv run dip-workbench --data-dir "$HOME/Library/Application Support/DIP Workbench Dev"   # starten, ohne den echten Katalog zu berühren
 uv run pytest -q                                # alle Tests, etwa 30 Sekunden
 uv run pytest -q -o faulthandler_timeout=20 -o faulthandler_exit_on_timeout=true   # zeigt, wo ein Test hängt
 uv run python packaging/build_mac.py            # baut dist/DIP Workbench.app
@@ -22,7 +22,8 @@ uv run python packaging/build_dmg.py            # packt sie als dist/DIP-Workben
 
 ## Echte Daten schützen
 
-- Der echte Katalog liegt in `~/Library/Application Support/DIP Workbench/catalog.db`. Die installierte App und
+- Der echte Katalog liegt seit 0.29.0 im Katalogordner, Standard `~/Pictures/DIP Workbench/catalog.db` (Ort unter
+  `catalog_folder` in `~/Library/Application Support/DIP Workbench/settings.ini`). Die installierte App und
   `uv run dip-workbench` teilen ihn sich: nie beide gleichzeitig öffnen, zum Probieren immer `--data-dir` angeben.
 - Bis 0.10.0 hieß die App Bildwerk. `backup.adopt` benennt den alten Datenordner beim ersten Start um, alte
   Sicherungen (`.bildwerk`) lassen sich weiter zurückspielen.

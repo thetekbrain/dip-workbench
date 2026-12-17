@@ -219,9 +219,10 @@ def test_main_window_prints_selection_and_albums(app, tmp_path, monkeypatch):
     assert not opened
     window.show_library(("album", album, "Urlaub"))
     page = window.pages.currentWidget()
+    page_count = window.pages.count()
     window.print_files()
     window._side_chosen(0)  # über die Seitenleiste weg: die Druckansicht schließt
-    assert window._printing is None and window.pages.count() == 8
+    assert window._printing is None and window.pages.count() == page_count
     window.show_library(("album", album, "Urlaub"))
     window.print_files()  # ohne Auswahl das ganze Album
     shown()

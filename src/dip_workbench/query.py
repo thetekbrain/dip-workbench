@@ -31,20 +31,20 @@ FIELDS = {
     "ordner": "folder", "folder": "folder",
     "ohne": "without", "without": "without",
     "ist": "is", "is": "is",
-    "titel": "title", "title": "title", "überschrift": "title", "headline": "title",
+    "titel": "title", "title": "title", "überschrift": "headline", "headline": "headline",
     "beschreibung": "description", "description": "description", "caption": "description",
-    "fotograf": "creator", "fotografin": "creator", "photographer": "creator", "creator": "creator",
+    "ersteller": "creator", "fotograf": "creator", "fotografin": "creator", "photographer": "creator", "creator": "creator",
     "autor": "creator", "author": "creator",
     "copyright": "copyright", "rechte": "copyright", "rights": "copyright",
     "anlass": "event", "event": "event",
     "text": "text", "bildtext": "text", "caption-text": "text",
 }
-TEXTS = ("title", "description", "creator", "copyright", "event")  # Bildtexte wie in metadata.TEXTS
+TEXTS = ("headline", "title", "description", "creator", "copyright", "event")  # Bildtexte wie in metadata.TEXTS
 # Feldnamen, die in der Hilfe stehen: deutsch, englisch
 SHOWN = (("sterne", "stars"), ("farbe", "color"), ("datum", "date"), ("kamera", "camera"), ("objektiv", "lens"),
          ("profil", "profile"), ("schlagwort", "keyword"), ("person", "person"), ("ort", "place"), ("sammlung", "collection"),
          ("typ", "type"), ("name", "name"), ("ordner", "folder"), ("ohne", "without"), ("ist", "is"),
-         ("titel", "title"), ("fotograf", "photographer"), ("text", "text"))
+         ("titel", "title"), ("ersteller", "creator"), ("text", "text"))
 
 KINDS = {"foto": "image", "fotos": "image", "bild": "image", "bilder": "image", "photo": "image", "image": "image",
          "raw": "raw", "video": "video", "videos": "video", "film": "video",
@@ -55,8 +55,8 @@ WITHOUT = {"sammlung": "album", "collection": "album", "album": "album",
            "ort": "place", "place": "place", "schlagwort": "tag", "schlagwörter": "tag",
            "keyword": "tag", "keywords": "tag", "tag": "tag", "person": "person", "personen": "person",
            "people": "person", "sterne": "rating", "stars": "rating", "rating": "rating", "farbe": "label",
-           "color": "label", "titel": "title", "title": "title", "beschreibung": "description",
-           "description": "description", "fotograf": "creator", "photographer": "creator", "creator": "creator",
+           "color": "label", "überschrift": "headline", "headline": "headline", "titel": "title", "title": "title", "beschreibung": "description",
+           "description": "description", "ersteller": "creator", "fotograf": "creator", "photographer": "creator", "creator": "creator",
            "copyright": "copyright", "anlass": "event", "event": "event", "text": "text", "bildtext": "text"}
 STATES = {"unscharf": "blurry", "blurry": "blurry", "augen-zu": "eyes", "augen_zu": "eyes", "augenzu": "eyes",
           "eyes-closed": "eyes", "eyes_closed": "eyes", "favorit": "favorite", "favorite": "favorite"}
@@ -232,11 +232,11 @@ def _condition(condition: Condition) -> tuple[str | None, list]:
             return ("EXISTS(SELECT 1 FROM faces JOIN persons ON persons.id=faces.person_id "
                     f"WHERE faces.file_id=files.id AND faces.rejected=0 AND {_like('persons.name')})"), \
                 [_contains(value)]
-        case "title" | "description" | "creator" | "copyright" | "event":
+        case "headline" | "title" | "description" | "creator" | "copyright" | "event":
             return ("EXISTS(SELECT 1 FROM texts WHERE texts.file_id=files.id AND texts.field=? "
                     f"AND {_like('texts.value')})"), [condition.field, _contains(value)]
         case "text":
-            return f"EXISTS(SELECT 1 FROM texts WHERE texts.file_id=files.id AND {_like('texts.value')})", \
+            return f"EXISTS(SELECT 1 FROM texts WHERE texts.file_id=files.id AND {_like('caption_text(texts.field, texts.value)')})", \
                 [_contains(value)]
         case "album":  # auch alles in darin liegenden Sammlungen: „thailand“ findet Bangkok
             return ("EXISTS(SELECT 1 FROM album_files WHERE album_files.file_id=files.id AND album_id IN ("

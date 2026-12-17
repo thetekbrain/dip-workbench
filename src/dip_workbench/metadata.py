@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import logging
 import os
 import re
@@ -16,7 +17,7 @@ import exifread
 import rawpy
 from PIL import Image, IptcImagePlugin
 
-from . import formats, i18n
+from . import formats, i18n, iptc
 from .i18n import tr
 
 logging.getLogger("exifread").setLevel(logging.CRITICAL)
@@ -34,16 +35,14 @@ _MAKER_NOTE, _INTEROP = 0x927C, 0xA005
 
 
 # Bildtexte (IPTC): Feld → Bezeichnung. Gelesen aus EXIF, IPTC und XMP, auch aus einer XMP-Datei daneben
-TEXTS = {"title": "Titel", "description": "Beschreibung", "creator": "Fotograf", "copyright": "Copyright",
-         "event": "Anlass"}
+TEXTS = {key: spec.label for key, spec in iptc.FIELDS.items()}
 _EXIF_TEXTS = {"description": "Image ImageDescription", "creator": "Image Artist", "copyright": "Image Copyright"}
-_IPTC_TEXTS = {"title": ((2, 105), (2, 5)), "description": ((2, 120),), "creator": ((2, 80),),
-               "copyright": ((2, 116),)}  # Überschrift, Objektname, Bildunterschrift, Fotograf, Copyright
-_NS = {"dc": "http://purl.org/dc/elements/1.1/", "photoshop": "http://ns.adobe.com/photoshop/1.0/",
+_NS = {"Iptc4xmpCore": "http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/",
+       "plus": "http://ns.useplus.org/ldf/xmp/1.0/", "xmpRights": "http://ns.adobe.com/xap/1.0/rights/",
+       "xmp": "http://ns.adobe.com/xap/1.0/", "exif": "http://ns.adobe.com/exif/1.0/",
+       "dc": "http://purl.org/dc/elements/1.1/", "photoshop": "http://ns.adobe.com/photoshop/1.0/",
        "Iptc4xmpExt": "http://iptc.org/std/Iptc4xmpExt/2008-02-29/",
        "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#", "x": "adobe:ns:meta/"}
-_XMP_TEXTS = {"title": (("photoshop", "Headline"), ("dc", "title")), "description": (("dc", "description"),),
-              "creator": (("dc", "creator"),), "copyright": (("dc", "rights"),), "event": (("Iptc4xmpExt", "Event"),)}
 _VIDEO_TEXTS = {"title": ("title", "com.apple.quicktime.title"),
                 "description": ("comment", "description", "com.apple.quicktime.description"),
                 "creator": ("artist", "author", "com.apple.quicktime.author", "com.apple.quicktime.artist"),
@@ -56,6 +55,7 @@ class Metadata:
     lat: float | None = None
     lon: float | None = None
     altitude: float | None = None
+    label: str = ""  # XMP-Farbname, auch freie Bezeichnungen anderer Programme
     duration: float | None = None  # Sekunden, nur bei Videos
     keywords: list[str] = field(default_factory=list)
     texts: dict[str, str] = field(default_factory=dict)  # Bildtexte wie in TEXTS, nur gefüllte
@@ -300,16 +300,20 @@ def _read_embedded_keywords(path, meta: Metadata) -> None:
     found: list[str] = []
     try:
         with Image.open(path) as im:
-            iptc = IptcImagePlugin.getiptcinfo(im) or {}
+            records = IptcImagePlugin.getiptcinfo(im) or {}
             xmp = im.info.get("xmp") or im.info.get("XML:com.adobe.xmp") or b""
     except Exception:
         return
-    found += _iptc_values(iptc, (2, 25))
-    for key, numbers in _IPTC_TEXTS.items():
-        if value := next((v for n in numbers for v in _iptc_values(iptc, n) if v.strip()), ""):
-            meta.texts[key] = value.strip()
+    found += _iptc_values(records, (2, 25))
+    for key, spec in iptc.FIELDS.items():
+        if spec.iim and (items := [v.strip() for v in _iptc_values(records, (2, spec.iim)) if v.strip()]):
+            value = "; ".join(items) if spec.array else items[0]
+            if key == "dateCreated" and re.fullmatch(r"\d{8}", value):
+                value = f"{value[:4]}-{value[4:6]}-{value[6:]}"
+            meta.texts[key] = value
     found += _xmp_subjects(xmp)
     meta.texts.update(xmp_texts(xmp))
+    meta.label = xmp_label(xmp) or meta.label
     meta.keywords = list(dict.fromkeys(k.strip() for k in found if k.strip()))
 
 
@@ -327,7 +331,7 @@ def _iptc_values(iptc: dict, number: tuple[int, int]) -> list[str]:
 def sidecar(path: str | Path) -> Path | None:
     """XMP-Datei neben der Datei, wie sie Lightroom und andere schreiben: „foto.xmp“ oder „foto.jpg.xmp“."""
     path = Path(path)
-    for candidate in (path.with_suffix(".xmp"), path.with_suffix(".XMP"), Path(f"{path}.xmp"), Path(f"{path}.XMP")):
+    for candidate in (Path(f"{path}.xmp"), Path(f"{path}.XMP"), path.with_suffix(".xmp"), path.with_suffix(".XMP")):
         if candidate.is_file():
             return candidate
     return None
@@ -338,79 +342,123 @@ def _read_sidecar(path, meta: Metadata) -> None:
     if not (found := sidecar(path)):
         return
     try:
-        xmp = found.read_bytes()[:4_000_000]
+        with found.open("rb") as stream:
+            xmp = stream.read(4_000_000)
     except OSError:
         return
     meta.texts.update(xmp_texts(xmp))
+    meta.label = xmp_label(xmp) or meta.label
     if subjects := [k.strip() for k in _xmp_subjects(xmp) if k.strip()]:
         meta.keywords = list(dict.fromkeys(meta.keywords + subjects))
 
 
 def _xmp_root(xmp: bytes | str):
     text = xmp.decode("utf-8", "ignore") if isinstance(xmp, bytes) else xmp
-    match = re.search(r"<rdf:RDF.*</rdf:RDF>", text, re.S)
-    # Entitäten braucht XMP nicht; ohne DTD ist das Parsen unkritisch.
-    if not match or "<!ENTITY" in text:
+    if not text or "<!DOCTYPE" in text or "<!ENTITY" in text:
         return None
     try:
-        return ElementTree.fromstring(match.group(0))
+        root = ElementTree.fromstring(text)
     except ElementTree.ParseError:
         return None
+    return root if root.tag == "{%s}RDF" % _NS["rdf"] else root.find("rdf:RDF", _NS)
 
 
-def xmp_texts(xmp: bytes | str) -> dict[str, str]:
-    """Bildtexte aus einem XMP-Paket; nur gefüllte Felder."""
-    root = _xmp_root(xmp) if xmp else None
-    if root is None:
-        return {}
-    rdf = "{%s}" % _NS["rdf"]
+def xmp_label(xmp):
+    root = _xmp_root(xmp)
+    if root is not None:
+        for node in root.findall("rdf:Description", _NS):
+            value = node.get("{%s}Label" % _NS["xmp"]) or node.findtext("xmp:Label", "", _NS)
+            if value:
+                return value.strip()
+    return ""
+
+
+def _read_fields(node, schema):
     result = {}
-    for key, names in _XMP_TEXTS.items():
-        for prefix, name in names:
-            tag = "{%s}%s" % (_NS[prefix], name)
-            values = [d.get(tag) for d in root.iter(f"{rdf}Description") if d.get(tag)]
-            for element in root.iter(tag):
-                items = list(element.iter(f"{rdf}li"))
-                default = [li for li in items if li.get("{http://www.w3.org/XML/1998/namespace}lang") == "x-default"]
-                if default:
-                    values.append(default[0].text or "")
-                elif items:
-                    values.append(", ".join(li.text.strip() for li in items if li.text and li.text.strip()))
-                else:
-                    values.append(element.text or "")
-            if value := next((v.strip() for v in values if v and v.strip()), ""):
+    rdf = "{%s}" % _NS["rdf"]
+    for key, spec in schema.items():
+        prefix, name = spec.tag.split(":")
+        tag = f"{{{_NS[prefix]}}}{name}"
+        if spec.kind not in iptc.STRUCTURES and (value := node.get(tag, "").strip()):
+            result[key] = value
+        element = node.find(tag)
+        if element is None:
+            continue
+        items = element.findall("*/rdf:li", _NS)
+        if spec.kind in iptc.STRUCTURES:
+            records = []
+            for item in items or [element]:
+                desc = item.find(f"{rdf}Description")
+                fields = _read_fields(desc if desc is not None else item, iptc.STRUCTURES[spec.kind])
+                if fields:
+                    records.append(fields)
+            if records:
+                result[key] = records
+        else:
+            if spec.kind == "AltLang" and items:
+                items = [next((i for i in items if i.get("{http://www.w3.org/XML/1998/namespace}lang")
+                               == "x-default"), items[0])]
+            values = [(i.get(f"{rdf}resource") or i.text or "").strip() for i in items or [element]]
+            if value := "; ".join(filter(None, values)):
                 result[key] = value
-                break
     return result
 
 
-def xmp_packet(texts: dict[str, str], keywords: list[str] = ()) -> bytes:
+def xmp_texts(xmp: bytes | str) -> dict[str, str]:
+    """Zusammengesetzte Felder bleiben als Liste im selben Katalogfeld erhalten."""
+    root = _xmp_root(xmp) if xmp else None
+    result = {}
+    if root is not None:
+        for node in root.findall("rdf:Description", _NS):
+            for key, value in _read_fields(node, iptc.FIELDS).items():
+                result[key] = json.dumps(value, ensure_ascii=False) if isinstance(value, list) else value
+    return result
+
+
+def _write_fields(values, schema, keep_gps):
+    from xml.sax.saxutils import escape
+
+    parts = []
+    for key, value in values.items():
+        spec = schema.get(key)
+        if not value or not spec or (not keep_gps and spec.tag.startswith("exif:GPS")):
+            continue
+        if spec.kind in iptc.STRUCTURES:
+            records = [_write_fields(row, iptc.STRUCTURES[spec.kind], keep_gps) for row in value]
+            items = [f'<rdf:Description>{row}</rdf:Description>' for row in records if row]
+        elif spec.kind == "AltLang":
+            items = [f'<rdf:Alt><rdf:li xml:lang="x-default">{escape(value)}</rdf:li></rdf:Alt>']
+        elif spec.array:
+            items = [escape(s.strip()) for s in value.split(";") if s.strip()]
+        else:
+            items = [escape(value)]
+        if not items:
+            continue
+        body = items[0]
+        if spec.array:
+            entries = "".join(f"<rdf:li>{item}</rdf:li>" for item in items)
+            body = f"<rdf:{spec.array}>{entries}</rdf:{spec.array}>"
+        parts.append(f"<{spec.tag}>{body}</{spec.tag}>")
+    return "".join(parts)
+
+
+def xmp_packet(texts: dict[str, str], keywords: list[str] = (), *, keep_gps=True, label="") -> bytes:
     """XMP mit Bildtexten und Schlagwörtern für eine exportierte Datei."""
     from xml.sax.saxutils import escape
 
-    def alt(value: str) -> str:
-        return f'<rdf:Alt><rdf:li xml:lang="x-default">{escape(value)}</rdf:li></rdf:Alt>'
-    parts = []
-    for key, value in texts.items():
-        if not value:
-            continue
-        match key:
-            case "title":
-                parts.append(f"<dc:title>{alt(value)}</dc:title>")
-            case "description":
-                parts.append(f"<dc:description>{alt(value)}</dc:description>")
-            case "creator":
-                parts.append(f"<dc:creator><rdf:Seq><rdf:li>{escape(value)}</rdf:li></rdf:Seq></dc:creator>")
-            case "copyright":
-                parts.append(f"<dc:rights>{alt(value)}</dc:rights>")
-            case "event":
-                parts.append(f"<Iptc4xmpExt:Event>{alt(value)}</Iptc4xmpExt:Event>")
+    values = dict(texts)
+    for key, spec in iptc.FIELDS.items():
+        if spec.kind in iptc.STRUCTURES and values.get(key):
+            values[key] = json.loads(values[key])
+    parts = [_write_fields(values, iptc.FIELDS, keep_gps)]
+    if label:
+        parts.append(f"<xmp:Label>{escape(label)}</xmp:Label>")
     if keywords:
         items = "".join(f"<rdf:li>{escape(k)}</rdf:li>" for k in keywords)
         parts.append(f"<dc:subject><rdf:Bag>{items}</rdf:Bag></dc:subject>")
-    if not parts:
+    if not any(parts):
         return b""
-    spaces = " ".join(f'xmlns:{p}="{_NS[p]}"' for p in ("dc", "Iptc4xmpExt"))
+    spaces = " ".join(f'xmlns:{p}="{_NS[p]}"' for p in _NS if p not in ("rdf", "x"))
     return ('<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?>'
             f'<x:xmpmeta xmlns:x="{_NS["x"]}"><rdf:RDF xmlns:rdf="{_NS["rdf"]}">'
             f'<rdf:Description rdf:about="" {spaces}>{"".join(parts)}</rdf:Description>'

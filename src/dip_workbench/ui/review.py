@@ -23,12 +23,12 @@ _ORIGIN = {"file": tr("aus der Datei"), "name": tr("aus dem Dateinamen"), "mtime
 class _Card(QFrame):
     """Eine Datei der Gruppe: Bild, Entscheidung und Angaben."""
 
-    def __init__(self, details: duplicates.Details, albums: dict[int, str], shorter: bool = False,
+    def __init__(self, details: duplicates.Details, albums: dict[int, str], loader: ImageLoader, shorter: bool = False,
                  parent=None):
         super().__init__(parent, objectName="card")
         self.setProperty("image", True)  # das Bild reicht bis an die oberen Ecken
         self.details = details
-        self.image = ImageView()
+        self.image = ImageView(loader)
         self.image.setMinimumHeight(160)
         self.message = role(QLabel(alignment=Qt.AlignmentFlag.AlignCenter, wordWrap=True), "muted")
         self.message.hide()
@@ -245,7 +245,7 @@ class ReviewPage(QWidget):
         self._advice = duplicates.recommend(found)
         order = [self._advice.best] + [i for i in range(len(found)) if i != self._advice.best]
         for place, number in enumerate(order):
-            card = _Card(found[number], albums, duplicates.is_shorter(found[number], found))
+            card = _Card(found[number], albums, self._loader, duplicates.is_shorter(found[number], found))
             card.badge.setVisible(not place)
             card.keep.setChecked(not place)
             card.keep.toggled.connect(self._update_choice)

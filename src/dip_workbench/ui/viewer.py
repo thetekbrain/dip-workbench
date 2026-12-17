@@ -4,11 +4,17 @@ from __future__ import annotations
 
 import os
 from collections import OrderedDict
+from dataclasses import dataclass
+from math import ceil
 
-from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt, QTimer, QUrl, Signal
+from PIL import Image
+
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QColor, QFontMetricsF, QImage, QPainter, QPen, QPixmap
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer, QtAudio
 from PySide6.QtMultimediaWidgets import QVideoWidget
+from shiboken6 import isValid
+
 from PySide6.QtWidgets import (QGraphicsPixmapItem, QGraphicsScene, QGraphicsView, QGridLayout,
                                QHBoxLayout, QLabel, QSlider, QStackedWidget, QToolButton,
                                QVBoxLayout, QWidget)
@@ -28,18 +34,50 @@ def _clock(milliseconds: int) -> str:
     return f"{minutes}:{seconds:02}"
 
 
+@dataclass(frozen=True)
+class DisplaySample:
+    image_key: int
+    raster: QSize
+    area: QRect
+
+    def source_area(self, source: QSize) -> QRectF:
+        x = source.width() / self.raster.width()
+        y = source.height() / self.raster.height()
+        return QRectF(self.area.x() * x, self.area.y() * y, self.area.width() * x, self.area.height() * y)
+
+
+class ViewerPixmap(QGraphicsPixmapItem):
+    """Zeichnet die verkleinerte Fassung in denselben Bildkoordinaten wie das Original."""
+
+    def __init__(self):
+        super().__init__()
+        self.preview = QPixmap()
+        self.preview_area = QRectF()
+
+    def paint(self, painter, option, widget=None):
+        if self.preview.isNull():
+            super().paint(painter, option, widget)
+        else:
+            painter.drawPixmap(self.preview_area, self.preview, QRectF(self.preview.rect()))
+
+
 class ImageView(QGraphicsView):
     """Zoombares Bild. Skala und Ausschnitt lassen sich mit anderen Ansichten teilen."""
 
     changed = Signal()
     face_clicked = Signal(object, QPoint)  # Person, Stelle auf dem Bildschirm
 
-    def __init__(self, parent=None):
+    def __init__(self, loader, parent=None):
         super().__init__(parent)
+        self._loader = loader
+        self._preview_key = None
+        self._preview_timer = QTimer(self, singleShot=True, interval=100)
+        self._preview_timer.timeout.connect(self._resample_view)
+        self._resampling = False
         self._faces: list = []
         self._over_face = self._pressed_face = -1
         self._scene = QGraphicsScene(self)
-        self._item = QGraphicsPixmapItem()
+        self._item = ViewerPixmap()
         self._item.setTransformationMode(Qt.TransformationMode.SmoothTransformation)
         self._scene.addItem(self._item)
         self.setScene(self._scene)
@@ -54,9 +92,25 @@ class ImageView(QGraphicsView):
         self.fitted = True
         self.horizontalScrollBar().valueChanged.connect(self.changed)
         self.verticalScrollBar().valueChanged.connect(self.changed)
+        self.changed.connect(self._schedule_preview)
+
+    def fit_scale(self, size: QSize, viewport: QSize) -> float:
+        return min(viewport.width() / size.width(), viewport.height() / size.height(),
+                   1 / self.devicePixelRatioF())
+
+    def show_filtered(self, image: QImage, preview: QPixmap) -> None:
+        self.set_pixmap(QPixmap.fromImage(image))
+        target = self._preview_target()
+        if target and target.raster == preview.size():
+            self._preview_timer.stop()
+            self._preview_key = target
+            self._item.preview = preview
+            self._item.preview_area = self._scene.sceneRect()
+            self._item.update()
 
     def set_pixmap(self, pixmap: QPixmap, keep_view: bool = False) -> None:
         state = self.view_state() if keep_view and not self.fitted else None
+        self._clear_preview()
         self._item.setPixmap(pixmap)
         self._scene.setSceneRect(QRectF(pixmap.rect()))
         if state:
@@ -70,13 +124,59 @@ class ImageView(QGraphicsView):
         if rect.isEmpty():
             return
         # Kleine Bilder nicht über 100 % vergrößern
-        ratio = self.devicePixelRatioF()
-        size = self.viewport().size()
-        scale = min(size.width() / rect.width(), size.height() / rect.height(), 1 / ratio)
+        scale = self.fit_scale(rect.size().toSize(), self.viewport().size())
         self.resetTransform()
         self.scale(scale, scale)
         self.centerOn(rect.center())
         self.changed.emit()
+
+    def _preview_target(self) -> DisplaySample | None:
+        pixmap = self._item.pixmap()
+        scale = self.transform().m11() * self.devicePixelRatioF()
+        if pixmap.isNull() or scale >= 1:
+            return None
+        size = QSize(max(1, round(pixmap.width() * scale)), max(1, round(pixmap.height() * scale)))
+        visible = self.viewportTransform().inverted()[0].mapRect(QRectF(self.viewport().rect()))
+        x, y = size.width() / pixmap.width(), size.height() / pixmap.height()
+        raster_rect = QRectF(visible.x() * x, visible.y() * y, visible.width() * x, visible.height() * y)
+        area = raster_rect.toAlignedRect().intersected(QRect(QPoint(), size))
+        return None if area.isEmpty() else DisplaySample(pixmap.cacheKey(), size, area)
+
+    def _schedule_preview(self):
+        target = self._preview_target()
+        if self._preview_key != target:
+            self._clear_preview()
+            if target is not None:
+                self._preview_timer.start()
+
+    def _clear_preview(self):
+        self._preview_timer.stop()
+        self._preview_key = None
+        if not self._item.preview.isNull():
+            self._item.preview = QPixmap()
+            self._item.update()
+
+    def _resample_view(self):
+        target = self._preview_target()
+        if target is None or target == self._preview_key or self._resampling:
+            return
+
+        self._resampling = True
+
+        def done(image):
+            if not isValid(self):
+                return
+            self._resampling = False
+            if target == self._preview_target():
+                if not image.isNull():
+                    self._preview_key = target
+                    self._item.preview = QPixmap.fromImage(image)
+                    self._item.preview_area = target.source_area(self._item.pixmap().size())
+                    self._item.update()
+            elif self._preview_target() is not None:
+                self._preview_timer.start()
+
+        self._loader.resample(self._item.pixmap().toImage(), target, done)
 
     def actual_size(self) -> None:
         self.zoom(1 / self.devicePixelRatioF() / self.transform().m11())
@@ -107,6 +207,7 @@ class ImageView(QGraphicsView):
         self.resetTransform()
         self.scale(scale, scale)
         self.centerOn(QPointF(state[1] * rect.width(), state[2] * rect.height()))
+        self._schedule_preview()
 
     def set_faces(self, faces: list) -> None:
         """Gesichter (Person mit Lage in 0..1), die einen Rahmen bekommen."""
@@ -220,6 +321,8 @@ class ImageView(QGraphicsView):
             self.zoom(1.0015 ** delta)
 
     def viewportEvent(self, event) -> bool:
+        if event.type() == QEvent.Type.DevicePixelRatioChange:
+            self.fit() if self.fitted else self._schedule_preview()
         if (event.type() == QEvent.Type.NativeGesture
                 and event.gestureType() == Qt.NativeGestureType.ZoomNativeGesture):
             self.zoom(1 + event.value())
@@ -233,6 +336,26 @@ class ImageView(QGraphicsView):
         super().resizeEvent(event)
         if self.fitted:
             self.fit()
+        else:
+            self._schedule_preview()
+
+
+def _resample(image: QImage, sample: DisplaySample) -> QImage:
+    if sample.area == QRect(QPoint(), sample.raster):
+        return image.scaled(sample.raster, Qt.AspectRatioMode.IgnoreAspectRatio,
+                            Qt.TransformationMode.SmoothTransformation)
+
+    source = sample.source_area(image.size())
+    # Lanczos braucht Nachbarpixel über den Ausschnitt hinaus. Die Box bleibt am Raster des ganzen Bildes.
+    dx = ceil(3 * image.width() / sample.raster.width())
+    dy = ceil(3 * image.height() / sample.raster.height())
+    crop = source.toAlignedRect().adjusted(-dx, -dy, dx, dy).intersected(image.rect())
+    patch = image.copy(crop).convertToFormat(QImage.Format.Format_RGBA8888)
+    pixels = Image.frombytes("RGBA", (patch.width(), patch.height()), bytes(patch.constBits()),
+                             "raw", "RGBA", patch.bytesPerLine())
+    box = (source.left() - crop.left(), source.top() - crop.top(),
+           min(patch.width(), source.right() - crop.left()), min(patch.height(), source.bottom() - crop.top()))
+    return to_qimage(pixels.resize((sample.area.width(), sample.area.height()), Image.Resampling.LANCZOS, box))
 
 
 class ImageLoader:
@@ -276,6 +399,9 @@ class ImageLoader:
         self._tasks.run(lambda: to_qimage(formats.load(path, page=page, camera_image=not develop)), finished, broken,
                         priority=1 if done else 0)
 
+    def resample(self, image: QImage, sample: DisplaySample, done) -> None:
+        self._tasks.run(lambda: _resample(image, sample), done, lambda _: done(QImage()))
+
     def shutdown(self) -> None:
         self._tasks.shutdown()
 
@@ -289,6 +415,8 @@ class Viewer(QWidget):
     def __init__(self, thumbs: Thumbnails, loader: ImageLoader, parent=None):
         super().__init__(parent)
         self._thumbs, self._loader = thumbs, loader
+        self._page_request = 0
+        self._fitted_images: OrderedDict[tuple, QPixmap] = OrderedDict()
         self._paths: list[str] = []
         self._index = 0
         self._page = self._pages = 0
@@ -296,7 +424,7 @@ class Viewer(QWidget):
         self._faces_on = True
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
-        self.image = ImageView()
+        self.image = ImageView(loader)
         self.image.changed.connect(self._update_status)
         self._video = QVideoWidget()
         self._audio = QAudioOutput(self)
@@ -447,6 +575,7 @@ class Viewer(QWidget):
         self._paths = [new if p == old else p for p in self._paths]
 
     def stop(self) -> None:
+        self._page_request += 1
         self._slideshow.stop()
         self._player.stop()
         self._player.setSource(QUrl())
@@ -494,6 +623,7 @@ class Viewer(QWidget):
         self._faces = []
         self.current_changed.emit(path)
         if is_video:
+            self._page_request += 1
             self._stack.setCurrentWidget(self._video)
             self._player.setSource(QUrl.fromLocalFile(path))
             self._player.play()
@@ -503,36 +633,80 @@ class Viewer(QWidget):
             self._pages = formats.page_count(path)
         except Exception:
             pass  # das Laden selbst meldet den Fehler
-        preview = self._thumbs.get(path)
-        if preview:
-            self._stack.setCurrentWidget(self.image)
-            self.image.set_pixmap(preview)
-        else:
-            self._show_message(tr("Lädt …"))
-        self._load_page()
+        self._load_page(show_thumbnail=True)
         for neighbor in (self._index + 1, self._index - 1):
             if 0 <= neighbor < len(self._paths) and formats.kind(self._paths[neighbor]) != "video":
                 self._loader.load(self._paths[neighbor])
 
-    def _load_page(self) -> None:
-        wanted = (self.path, self._page, self._developed)
+    def _load_page(self, show_thumbnail: bool = False) -> None:
+        self._page_request += 1
+        request = self._page_request
+        waiting = True
 
         def current() -> bool:
-            return (self.path, self._page, self._developed) == wanted
+            return request == self._page_request
+
+        def display(image, preview=None):
+            if not current():
+                return
+            self._stack.setCurrentWidget(self.image)
+            if preview is None:
+                self.image.set_pixmap(QPixmap.fromImage(image), keep_view=self._developing)
+            else:
+                self.image.show_filtered(image, preview)
+            self._developing = False
+            self._update_status()
 
         def done(image):
-            if current():
-                self._stack.setCurrentWidget(self.image)
-                self.image.set_pixmap(QPixmap.fromImage(image), keep_view=self._developing)
-                self._developing = False
-                self._update_status()
+            nonlocal waiting
+            waiting = False
+            if not current():
+                return
+            if self._developing and not self.image.fitted:
+                display(image)
+                return
+            # Schon vor dem ersten Zeichnen auf Bildschirmgröße filtern.
+            scale = self.image.fit_scale(image.size(), self._stack.contentsRect().size()) * self.image.devicePixelRatioF()
+            if scale >= 1:
+                display(image)
+                return
+            size = QSize(max(1, round(image.width() * scale)), max(1, round(image.height() * scale)))
+            key = image.cacheKey(), size.width(), size.height()
+            if key in self._fitted_images:
+                self._fitted_images.move_to_end(key)
+                display(image, self._fitted_images[key])
+                return
+
+            def filtered(result):
+                if not current():
+                    return
+                if result.isNull():
+                    display(image)
+                    return
+                preview = QPixmap.fromImage(result)
+                self._fitted_images[key] = preview
+                while len(self._fitted_images) > _CACHED_IMAGES:
+                    self._fitted_images.popitem(last=False)
+                display(image, preview)
+
+            sample = DisplaySample(image.cacheKey(), size, QRect(QPoint(), size))
+            self._loader.resample(image, sample, filtered)
 
         def failed(error):
+            nonlocal waiting
+            waiting = False
             if current():
                 self._show_message(tr("Datei kann nicht angezeigt werden:\n{error}", error=error))
 
-        self._loader.load(self.path, self._page, done, failed, self._developed)
         self._update_status()
+        self._loader.load(self.path, self._page, done, failed, self._developed)
+        if show_thumbnail and waiting:
+            preview = self._thumbs.get(self.path)
+            if preview:
+                self._stack.setCurrentWidget(self.image)
+                self.image.set_pixmap(preview)
+            else:
+                self._show_message(tr("Lädt …"))
 
     def _show_message(self, text: str) -> None:
         self._message.setText(text)
@@ -666,7 +840,7 @@ class CompareView(QWidget):
         self._views = []
         columns = len(paths) if len(paths) < 4 else 2
         for number, path in enumerate(paths):
-            view = ImageView()
+            view = ImageView(self._loader)
             caption = QLabel(os.path.basename(path), objectName="caption", alignment=Qt.AlignmentFlag.AlignCenter)
             view.changed.connect(lambda v=view: self._sync(v))
             box = QWidget()

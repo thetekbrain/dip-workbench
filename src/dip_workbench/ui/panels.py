@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 
@@ -11,10 +12,11 @@ from PySide6.QtWidgets import (QAbstractItemView, QCompleter, QFormLayout, QHBox
                                QLineEdit, QListWidget, QListWidgetItem, QPushButton, QScrollArea,
                                QSizePolicy, QStyledItemDelegate, QToolTip, QVBoxLayout, QWidget)
 
-from .. import formats, i18n, keywords, metadata, printing
+from .. import formats, i18n, iptc, keywords, metadata, printing
 from ..catalog import LABELS, Catalog, Person
 from ..i18n import tr
 from .common import Tasks, to_qimage
+from .iptc_editor import RecordButton, text_input
 from .map_view import MiniMap, TileStore
 from .print_dialog import default_paper
 from .theme import CONTROL, GAP, LABEL_COLORS, PAD, ROW, TIGHT, theme
@@ -68,6 +70,7 @@ class InfoPanel(QScrollArea):
             self._stars.append(button)
             stars.addWidget(button)
         stars.addStretch(1)
+        self._mixed_rating = False
         self._rating = self._label = 0
 
         labels = QHBoxLayout()
@@ -113,14 +116,37 @@ class InfoPanel(QScrollArea):
         form.setVerticalSpacing(GAP)
         form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-        self.text_fields: dict[str, QLineEdit] = {}
-        for key, name in metadata.TEXTS.items():
-            edit = QLineEdit()
+        self.text_fields: dict[str, QLineEdit | RecordButton] = {}
+        basic = ("title", "headline", "description", "creator", "copyright", "event")
+        for key in basic:
+            edit = text_input(iptc.FIELDS[key])
             edit.editingFinished.connect(lambda k=key: self._finish_text(k))
             self.text_fields[key] = edit
-            label = role(QLabel(tr(name)), "muted")
-            label.setMinimumHeight(CONTROL)  # mittig zum Feld daneben
+            label = role(QLabel(tr(metadata.TEXTS[key])), "muted")
+            label.setMinimumHeight(CONTROL)
             form.addRow(label, edit)
+        for title, schema in ((tr("IPTC Core"), iptc.CORE), (tr("IPTC Extension"), iptc.EXTENSION)):
+            toggle = QPushButton(title, checkable=True)
+            group = QWidget()
+            rows = QVBoxLayout(group)
+            rows.setContentsMargins(0, 0, 0, 0)
+            rows.setSpacing(GAP)
+            for key, spec in sorted(schema.items(), key=lambda pair: tr(pair[1].label).casefold()):
+                if key in basic:
+                    continue
+                rows.addWidget(role(QLabel(tr(spec.label), wordWrap=True), "muted"))
+                if spec.kind in iptc.STRUCTURES:
+                    edit = RecordButton(spec, [])
+                    edit.clicked.connect(lambda checked=False, k=key: self._edit_records(k))
+                else:
+                    edit = text_input(spec)
+                    edit.editingFinished.connect(lambda k=key: self._finish_text(k))
+                self.text_fields[key] = edit
+                rows.addWidget(edit)
+            group.hide()
+            toggle.toggled.connect(group.setVisible)
+            form.addRow(toggle)
+            form.addRow(group)
         self._texts_shown: dict[str, str] = {}
         self._section(layout, tr("Bildtexte"), texts)
 
@@ -202,6 +228,7 @@ class InfoPanel(QScrollArea):
         infos = list(self._catalog.info(paths).values())
         complete = bool(paths) and len(infos) == len(paths)
         ratings, labels = {i.rating for i in infos}, {i.label for i in infos}
+        self._mixed_rating = len(ratings) > 1
         self._rating = ratings.pop() if complete and len(ratings) == 1 else 0
         self._label = labels.pop() if complete and len(labels) == 1 else 0
         for value, button in enumerate(self._stars, 1):
@@ -243,19 +270,41 @@ class InfoPanel(QScrollArea):
     def _show_texts(self, paths: list[str], from_file: dict[str, str] | None = None) -> None:
         """Bildtexte zeigen; bei mehreren Dateien nur, was bei allen gleich ist."""
         known = self._catalog.texts(paths)
+        # Große Auswahlen nur einmal durchlaufen, auch wenn fast alle IPTC-Felder leer sind.
+        common = {}
+        mixed = set()
+        for index, path in enumerate(paths):
+            current = known.get(path, {})
+            if index == 0:
+                common = (from_file or {}) | current
+            else:
+                mixed.update(k for k in common.keys() | current.keys() if common.get(k, "") != current.get(k, ""))
+        if self._mixed_rating:
+            mixed.add("imageRating")
+        elif self._rating:
+            common["imageRating"] = str(self._rating)
+            mixed.discard("imageRating")
         for key, edit in self.text_fields.items():
-            if edit.hasFocus() and edit.isModified():
+            if isinstance(edit, QLineEdit) and edit.hasFocus() and edit.isModified():
                 continue  # nicht unter den Fingern wegnehmen
-            values = {known.get(p, {}).get(key, (from_file or {}).get(key, "")) for p in paths}
-            value = values.pop() if len(values) == 1 else ""
+            value = "" if key in mixed else common.get(key, "")
             self._texts_shown[key] = value
+            if isinstance(edit, RecordButton):
+                edit.set_records(json.loads(value) if value else [], key in mixed)
+                continue
             edit.setText(value)
             edit.setCursorPosition(0)
-            edit.setToolTip(value)
-            edit.setPlaceholderText(tr("Verschieden") if len(values) else "")
+            hint = edit.property("hint") or ""
+            edit.setPlaceholderText(tr("Verschieden") if key in mixed else hint)
+            edit.setToolTip(value or edit.placeholderText())
             if key in ("creator", "copyright", "event"):
                 edit.setCompleter(QCompleter(self._catalog.text_values(key), edit,
                                              caseSensitivity=Qt.CaseSensitivity.CaseInsensitive))
+
+    def _edit_records(self, key):
+        button = self.text_fields[key]
+        if self._paths and button.change():
+            self.text_set.emit(key, json.dumps(button.records, ensure_ascii=False) if button.records else "")
 
     def _finish_text(self, key: str) -> None:
         edit = self.text_fields[key]
@@ -263,7 +312,7 @@ class InfoPanel(QScrollArea):
             return
         edit.setModified(False)
         value = edit.text().strip()
-        if value != self._texts_shown.get(key) or edit.placeholderText():
+        if value != self._texts_shown.get(key) or edit.placeholderText() == tr("Verschieden"):
             self.text_set.emit(key, value)
 
     def _show_loose(self, faces: list[Person]) -> None:

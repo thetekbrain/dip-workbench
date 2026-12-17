@@ -25,6 +25,9 @@ DARK = dict(canvas="#171717", chrome="#202020", raised="#2b2b2b", hover="#303030
 # Maße, Regeln dazu in docs/layout-regeln.md. Andere Werte prüft tests/test_layout.py.
 TIGHT, GAP, ROW, PAD, GROUP = 4, 8, 12, 16, 24  # Symbol zu Text, in einer Gruppe, Zeilen, Rand, Abschnitte
 CONTROL = 32  # Höhe von Knöpfen, Feldern und Symbolknöpfen
+WORKFLOW_THUMB = 112
+IPTC_SIZE = (560, 520)
+IPTC_TERMS_HEIGHT = 64
 STATUS = 44  # Statusleiste ohne Rahmenlinie: ein Knopf, darüber und darunter je 6 frei
 RADII = dict(r_field=8, r_button=10, r_card=12)
 TITLE, TEXT, SMALL = 17, 13, 12  # Schriftgrößen; kleiner wird nichts
@@ -127,6 +130,9 @@ QToolButton[wide="true"] { padding: 0 12px; }
 QLineEdit, QAbstractSpinBox, QComboBox { background: $raised; border: 1px solid $border; border-radius: ${r_field}px;
   padding: 4px 10px; min-height: 22px; selection-background-color: $ink; selection-color: $on_ink; }
 QLineEdit:focus, QAbstractSpinBox:focus, QComboBox:focus { border-color: $ink; }
+QPlainTextEdit[iptc="true"] { background: $raised; border: 1px solid $border; border-radius: ${r_field}px;
+  padding: 8px; selection-background-color: $ink; selection-color: $on_ink; }
+QPlainTextEdit[iptc="true"]:focus { border-color: $ink; }
 QLineEdit:disabled, QAbstractSpinBox:disabled, QComboBox:disabled { background: transparent; border-color: $line; }
 QComboBox { padding-right: 12px; }
 QComboBox:hover { background: $hover; }

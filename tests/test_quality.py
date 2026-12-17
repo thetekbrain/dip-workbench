@@ -159,7 +159,7 @@ def test_index_measures_sharpness(library, tmp_path):
     assert catalog.review_notes(str(folder / "himmel.jpg")) == (False, [])
     # Gemessen wird nur einmal
     progress = []
-    assert indexer.run(catalog, tmp_path / "ohne-modelle", lambda n, total, path: progress.append(total),
+    assert indexer.run(catalog, tmp_path / "ohne-modelle", lambda n, total, path, stage: progress.append(total),
                        lambda: False)
     assert set(progress) == {0}
 

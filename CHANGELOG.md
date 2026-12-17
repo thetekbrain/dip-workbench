@@ -3,6 +3,148 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.29.0 (noch nicht veröffentlicht)
+
+### Neu
+
+- Katalog, Miniaturen und die Sicherungen vor dem Zurückspielen liegen jetzt zusammen in einem Katalogordner, anfangs
+  im Ordner „Bilder“ unter „DIP Workbench“. Einstellungen, KI-Modelle und Ortsdaten bleiben auf dem Mac in der Library.
+- Mit **Datei → Katalog verschieben …** legst du den Katalogordner woanders hin, etwa auf ein externes Laufwerk. Das
+  geht, während DIP Workbench läuft, die Miniaturen ziehen im Hintergrund nach.
+- Ist der Katalogordner beim Start nicht erreichbar, fragt DIP Workbench nach: **Nochmal versuchen**, **Anderen Ordner
+  wählen …** oder **Beenden**. In einem Ordner ohne Katalog beginnt ein neuer, leerer Katalog.
+
+### Geändert
+
+- Beim Zurückspielen einer Sicherung bleibt der Ort des Katalogordners dieses Mac erhalten.
+
+**Gut zu wissen**
+
+Beim ersten Start zieht der Katalog einmal in den neuen Katalogordner um. DIP Workbench kopiert ihn und prüft die
+Kopie. Die alte Datei bleibt als „catalog vor dem Umzug.db“ am alten Ort liegen, du kannst sie löschen, wenn alles
+läuft. Hat noch eine andere App den Katalog offen, bleibt er für diesen Start am alten Ort.
+
+## 0.28.0 (noch nicht veröffentlicht)
+
+### Neu
+
+- Der Abgleich der Bibliothek legt die Miniaturen gleich mit an, auch für Dateien, die schon erfasst waren. So zeigt
+  das Raster später sofort Bilder.
+
+### Geändert
+
+- Das Raster lädt zuerst die Miniaturen, die du gerade siehst, und dazu etwa zwei Bildschirmseiten in Scrollrichtung
+  voraus. Scrollst du schnell, lädt es nicht mehr Miniaturen für Stellen nach, an denen du schon vorbei bist.
+- Miniaturen von RAW-Dateien entstehen schneller.
+- Der Zwischenspeicher für Miniaturen ist nicht mehr fest auf 2 GB begrenzt, sondern wächst mit der Bibliothek: bis
+  zu 64 KB je Datei, mindestens aber 2 GB. Miniaturen, die am längsten nicht gebraucht wurden, räumt DIP Workbench beim Start und nach dem Abgleich weg.
+
+**Gut zu wissen**
+
+Der erste Abgleich nach dem Update legt die Miniaturen für die ganze Bibliothek an, die Anzeige unten rechts zählt mit. Bei großen Bibliotheken dauert
+das eine Weile und braucht entsprechend Platz. Sind auf der Platte weniger als 1 GB frei, legt DIP Workbench keine
+weiteren an.
+
+## 0.27.3 (noch nicht veröffentlicht)
+
+### Behoben
+
+- Beim Blättern zwischen großen Fotos ist die gefilterte Ansicht schon bei der ersten Darstellung des eingepassten
+  Fotos fertig. Beim Zurückblättern kann DIP Workbench die vorbereitete Ansicht wiederverwenden.
+
+## 0.27.2 (noch nicht veröffentlicht)
+
+### Behoben
+
+- Feine Linien bleiben auch in manuell gewählten Zoomstufen unter 100 % gleichmäßiger sichtbar. Beim Verschieben
+  berechnet DIP Workbench den sichtbaren Fotoausschnitt im Hintergrund neu.
+
+## 0.27.1 (noch nicht veröffentlicht)
+
+### Behoben
+
+- Beim Einpassen großer Fotos treten an feinen Linien weniger Treppenkanten und Flimmermuster auf. Das gilt beim
+  Ansehen einzelner Fotos, beim Vergleich und bei der Duplikatprüfung.
+
+## 0.27.0 (noch nicht veröffentlicht)
+
+### Neu
+
+- Im Raster von **Ordner** und **Bibliothek** kannst du jedes Foto und Video über sein Häkchen einzeln zur Auswahl
+  hinzufügen oder daraus entfernen. In der **Workflow-Vorschau** entscheidest du per Klick auf die Kachel, welche
+  Dateien der Ablauf bearbeitet.
+
+## 0.26.0 (noch nicht veröffentlicht)
+
+### Neu
+
+- Unter **Workflows** baust du wiederverwendbare Abläufe für ausgewählte Fotos und Videos. Du kannst nach Sternen
+  filtern, Dateien zu Sammlungen hinzufügen und Schlagwörter setzen. Die Vorschau zeigt vor dem Ausführen, welche
+  Dateien sich ändern, und mit **Speichern** hältst du den Ablauf für die nächste Auswahl fest.
+
+## 0.25.0 (noch nicht veröffentlicht)
+
+### Neu
+
+- Unter **Bearbeiten → IPTC-Vorlagen …** kannst du Ersteller, Copyright, Kontaktdaten und Nutzungsbedingungen
+  als Vorlage speichern und auf mehrere Fotos und Videos anwenden. Die Vorschau zeigt für jede betroffene Datei,
+  welche Angaben hinzukommen oder ersetzt werden.
+
+**Gut zu wissen**
+
+Leere Felder lassen vorhandene Angaben unverändert. Füllst du die Kontaktdaten aus, ersetzen sie den gesamten
+bisherigen Kontakt. Bei eingeschalteter XMP-Automatik gelangen die geänderten Felder auch in die Begleitdateien.
+
+## 0.24.0 (17.12.2026)
+
+### Neu
+
+- Ein einzelnes Foto oder Video kannst du direkt im Raster umbenennen. Klicke erneut auf den ausgewählten Namen
+  oder drücke Return, Enter oder F2. Die Dateiendung bleibt erhalten.
+
+### Geändert
+
+- Im Raster öffnest du Fotos und Videos mit einem Doppelklick oder der Leertaste. Return und Enter starten jetzt
+  das Umbenennen. Bei mehreren Dateien öffnet sich wie bisher das Fenster mit Vorlagen und Vorschau.
+
+## 0.23.0 (17.12.2026)
+
+### Neu
+
+- Über **Bearbeiten** kannst du für ausgewählte Fotos und Videos **XMP-Begleitdateien schreiben …** oder
+  **XMP-Begleitdateien einlesen …**. So tauschst du Sterne, Farben, Schlagwörter und Bildtexte mit anderen Programmen aus.
+- Mit **XMP bei Änderungen automatisch schreiben** gibst du jeweils das geänderte Feld weiter. Die Funktion ist anfangs
+  ausgeschaltet. Bevor DIP Workbench abweichende Angaben ersetzt, fragt es nach.
+
+### Geändert
+
+- Beim ersten Abgleich nach dem Update liest DIP Workbench Sterne, Farben und Schlagwörter ein. Vorhandene Sterne
+  und Farben im Katalog bleiben erhalten. Die **IPTC-Bewertung** von 0 bis 5 entspricht den Sternen.
+
+**Gut zu wissen**
+
+Bei gleichnamigen RAW- und JPEG-Dateien schreibt DIP Workbench für jede eine eigene Begleitdatei.
+Eine gemeinsame XMP-Datei bleibt unangetastet. Sichere Begleitdateien zusammen mit den Originalen.
+
+## 0.22.0 (16.12.2026)
+
+### Neu
+
+- Rechts unter **Bildtexte** kannst du **IPTC Core** und **IPTC Extension** aufklappen. Dort findest du unter anderem
+  Alternativtext, Kontaktdaten und Nutzungsbedingungen. Zu einem Bild kannst du mehrere abgebildete Orte erfassen.
+- **Titel** und **Überschrift** lassen sich getrennt bearbeiten und mit `titel:` und `überschrift:` einzeln suchen.
+
+### Geändert
+
+- **Fotograf** heißt jetzt **Ersteller**, auf Englisch **Creator**. Du kannst mit `ersteller:` oder `creator:` suchen.
+  Auch `fotograf:` und `photographer:` funktionieren weiterhin.
+
+**Gut zu wissen**
+
+Beim nächsten Abgleich liest DIP Workbench die zusätzlichen Angaben ein. Deine Änderungen bleiben im Katalog.
+Beim Bildexport ohne **GPS-Koordinaten** entfallen auch die Koordinaten in den IPTC-Feldern. Ortsnamen und Adressen
+bleiben erhalten, solange du **EXIF-Angaben** mitgibst. Videos werden unverändert kopiert.
+
 ## 0.21.0 (16.12.2026)
 
 ### Neu

@@ -11,11 +11,11 @@ from datetime import datetime
 from bisect import bisect_right
 
 from PySide6.QtCore import (QAbstractListModel, QItemSelection, QItemSelectionModel, QMimeData,
-                            QModelIndex, QPoint, QRect, QSize, QSortFilterProxyModel, Qt, QUrl, Signal)
+                            QModelIndex, QPoint, QRect, QSize, QSortFilterProxyModel, Qt, QTimer, QUrl, Signal)
 from PySide6.QtGui import (QColor, QFont, QFontMetrics, QKeySequence, QPainter, QPen, QPixmap,
                            QPixmapCache, QRegion, QShortcut)
-from PySide6.QtWidgets import (QAbstractItemView, QListView, QStyle, QStyledItemDelegate,
-                               QStyleOptionViewItem, QWidget)
+from PySide6.QtWidgets import (QAbstractItemView, QApplication, QLineEdit, QListView, QStyle, QStyledItemDelegate,
+                               QStyleOptionButton, QStyleOptionViewItem, QWidget)
 
 from .. import formats, metadata
 from ..catalog import Catalog, Info
@@ -94,10 +94,11 @@ class FileModel(QAbstractListModel):
         self._rows: dict[str, int] = {}
         thumbs.ready.connect(self._thumb_ready)
 
-    def set_items(self, items: list[Item]) -> None:
-        info = self._catalog.info([i.path for i in items])
-        for item in items:
-            item.info = info.get(item.path, item.info)
+    def set_items(self, items: list[Item], *, load_info: bool = True) -> None:
+        if load_info:
+            info = self._catalog.info([i.path for i in items])
+            for item in items:
+                item.info = info.get(item.path, item.info)
         self.beginResetModel()
         self.items = items
         self._rows = {item.path: row for row, item in enumerate(items)}
@@ -140,7 +141,7 @@ class FileModel(QAbstractListModel):
 
     def flags(self, index):
         flags = super().flags(index)
-        return flags | Qt.ItemFlag.ItemIsDragEnabled if index.isValid() else flags
+        return flags | Qt.ItemFlag.ItemIsDragEnabled | Qt.ItemFlag.ItemIsEditable if index.isValid() else flags
 
     def mimeData(self, indexes) -> QMimeData:
         data = QMimeData()
@@ -222,6 +223,40 @@ class FilterModel(QSortFilterProxyModel):
 
 
 class ThumbDelegate(QStyledItemDelegate):
+    rename_requested = Signal(str, str)
+
+    def name_rect(self, rect: QRect) -> QRect:
+        tile = rect.adjusted(GAP // 2, GAP // 2, -GAP // 2, -GAP // 2)
+        return QRect(tile.x() + _INSET, tile.top() + _INSET + self.size + GAP, tile.width() - 2 * _INSET, PAD)
+
+    def createEditor(self, parent, option, index):
+        edit = QLineEdit(parent)
+        edit.setAccessibleName(tr("Dateiname"))
+        edit.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        edit.setFixedHeight(CONTROL)
+        return edit
+
+    def updateEditorGeometry(self, editor, option, index):
+        line = self.name_rect(self.parent().visualRect(index))
+        line.setHeight(CONTROL)
+        editor.setGeometry(line)
+
+    def setEditorData(self, editor, index):
+        # Auch eine nachgeladene Vorschau löst dataChanged aus. Den Entwurf dann stehen lassen.
+        if editor.property("path"):
+            return
+        item = index.data(ITEM_ROLE)
+        editor.setProperty("path", item.path)
+        editor.setText(os.path.splitext(item.name)[0])
+        editor.setToolTip(item.name)
+        editor.textEdited.connect(lambda name: editor.setToolTip(name + os.path.splitext(item.name)[1]))
+        editor.selectAll()
+
+    def setModelData(self, editor, model, index):
+        path = editor.property("path")
+        if index.isValid() and path == index.data(ITEM_ROLE).path and editor.isModified():
+            self.rename_requested.emit(path, editor.text())
+
     def __init__(self, thumbs: Thumbnails, parent=None):
         super().__init__(parent)
         self._thumbs = thumbs
@@ -230,6 +265,11 @@ class ThumbDelegate(QStyledItemDelegate):
 
     def sizeHint(self, option, index) -> QSize:
         return QSize(self.cell, self.size + 2 * _INSET + _TEXT + GAP)
+
+    @staticmethod
+    def check_rect(rect: QRect) -> QRect:
+        tile = rect.adjusted(GAP // 2, GAP // 2, -GAP // 2, -GAP // 2)
+        return QRect(tile.left() + TIGHT, tile.top() + TIGHT, CONTROL, CONTROL)
 
     def paint(self, painter: QPainter, option, index) -> None:
         item: Item = index.data(ITEM_ROLE)
@@ -254,20 +294,34 @@ class ThumbDelegate(QStyledItemDelegate):
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawRect(target.adjusted(-2, -2, 2, 2))
         self._paint_badge(painter, target, item)
+        grid = self.parent()
+        checked = index.data(Qt.ItemDataRole.CheckStateRole)
+        if grid.selection_checks or checked is not None:
+            marked = selected if checked is None else checked == Qt.CheckState.Checked
+            mark = QStyleOptionButton()
+            mark.initFrom(grid)
+            mark.rect = self.check_rect(option.rect)
+            mark.state |= QStyle.StateFlag.State_On if marked else QStyle.StateFlag.State_Off
+            style = grid.style()
+            mark.rect = style.subElementRect(QStyle.SubElement.SE_CheckBoxIndicator, mark, grid)
+            style.drawPrimitive(QStyle.PrimitiveElement.PE_IndicatorCheckBox, mark, painter, grid)
+        if selected and grid.state() == QAbstractItemView.State.EditingState and grid.currentIndex() == index:
+            painter.restore()  # Das Eingabefeld belegt die Zeilen für Dateiname und Bewertung.
+            return
 
         font = QFont(option.font)
         font.setPixelSize(SMALL)
         font.setWeight(QFont.Weight.DemiBold if selected else QFont.Weight.Normal)
         painter.setFont(font)
         painter.setPen(theme["text"])
-        line = QRect(tile.x() + _INSET, area.bottom() + 1 + GAP, tile.width() - 2 * _INSET, 16)
+        line = self.name_rect(option.rect)
         painter.drawText(line, Qt.AlignmentFlag.AlignCenter, QFontMetrics(font).elidedText(
             item.name, Qt.TextElideMode.ElideMiddle, line.width()))
         self._paint_marks(painter, line.translated(0, 20), item.info)
         painter.restore()
 
     def _paint_image(self, painter: QPainter, area: QRect, item: Item) -> QRect:
-        pixmap = self._thumbs.get(item.path)
+        pixmap = self._thumbs.lookup(item.path)
         if not pixmap:
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(theme["hover"])
@@ -339,8 +393,16 @@ def _scaled(pixmap: QPixmap, size: QSize, ratio: float) -> QPixmap:
 
 class GridView(QListView):
     opened = Signal(str)
+    rename_selection = Signal()
+    rename_requested = Signal(str, str)
 
-    def __init__(self, thumbs: Thumbnails, parent=None):
+    def __init__(self, thumbs: Thumbnails, parent=None, *, selection_checks=False):
+        self._thumbs = thumbs
+        self._scroll_top = 0
+        self._direction = 1
+        self._requested_range = None
+        self.selection_checks = selection_checks
+        self._pressed_check = None
         # Zeitleiste: Monatsüberschriften und rechts die Jahresleiste statt des Scrollbalkens.
         # Vor allem anderen, Qt ruft die überschriebenen Methoden schon beim Aufbau auf.
         self._timeline = False
@@ -355,6 +417,11 @@ class GridView(QListView):
         super().__init__(parent)
         self._delegate = ThumbDelegate(thumbs, self)
         self.setItemDelegate(self._delegate)
+        self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self._delegate.rename_requested.connect(self.rename_requested)
+        self._name_click = QTimer(self, singleShot=True)
+        self._name_click.timeout.connect(self._rename_clicked)
+        self._clicked_path = None
         self.setViewMode(QListView.ViewMode.IconMode)
         self.setResizeMode(QListView.ResizeMode.Adjust)
         self.setMovement(QListView.Movement.Static)
@@ -375,11 +442,30 @@ class GridView(QListView):
         theme.changed.connect(self.viewport().update)
         self.setDragDropMode(QAbstractItemView.DragDropMode.DragOnly)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self.doubleClicked.connect(lambda index: self.opened.emit(index.data(ITEM_ROLE).path))
+        self.doubleClicked.connect(self._double_clicked)
         for key in ("Return", "Enter", "Space"):
             shortcut = QShortcut(QKeySequence(key), self)
             shortcut.setContext(Qt.ShortcutContext.WidgetShortcut)
-            shortcut.activated.connect(self._open_current)
+            shortcut.activated.connect(self._open_current if key == "Space" else self.rename_selection.emit)
+
+    def _double_clicked(self, index):
+        self._name_click.stop()
+        self._clicked_path = None
+        self.opened.emit(index.data(ITEM_ROLE).path)
+
+    def _rename_clicked(self):
+        if self.hasFocus() and self.selected_paths() == [self._clicked_path]:
+            self.start_rename()
+
+    def start_rename(self):
+        self._name_click.stop()
+        indexes = self.selectionModel().selectedIndexes()
+        if len(indexes) != 1 or self.state() == QAbstractItemView.State.EditingState:
+            return
+        index = indexes[0]
+        self.setCurrentIndex(index)
+        self.scrollTo(index)
+        self.edit(index)
 
     def _open_current(self) -> None:
         if self.currentIndex().isValid():
@@ -395,6 +481,8 @@ class GridView(QListView):
             signal.connect(self._contents_changed)
 
     def _contents_changed(self, *_) -> None:
+        self._name_click.stop()
+        self._requested_range = None
         self._months = None  # Monate beim nächsten Anordnen neu bilden
         self._fit_columns()
 
@@ -624,8 +712,36 @@ class GridView(QListView):
                 region += self.visualRect(self.model().index(row, 0))
         return region
 
+    def _selection_check_at(self, event):
+        if not self.selection_checks or event.button() != Qt.MouseButton.LeftButton:
+            return QModelIndex()
+        point = event.position().toPoint()
+        index = self.indexAt(point)
+        if index.isValid() and self._delegate.check_rect(self.visualRect(index)).contains(point):
+            return index
+        return QModelIndex()
+
+    def mouseDoubleClickEvent(self, event) -> None:
+        if self._selection_check_at(event).isValid():
+            event.accept()
+        else:
+            super().mouseDoubleClickEvent(event)
+
     def mousePressEvent(self, event) -> None:
-        self._press = event.position().toPoint() + QPoint(0, self.verticalOffset())
+        self._name_click.stop()
+        self._clicked_path = None
+        check = self._selection_check_at(event)
+        if check.isValid():
+            self._pressed_check = check.data(ITEM_ROLE).path
+            event.accept()
+            return
+        point = event.position().toPoint()
+        index = self.indexAt(point)
+        if (event.button() == Qt.MouseButton.LeftButton and not event.modifiers() and index.isValid()
+                and self.selectionModel().isSelected(index) and self._delegate.name_rect(self.visualRect(index)).contains(point)
+                and len(self.selectionModel().selectedIndexes()) == 1):
+            self._clicked_path = index.data(ITEM_ROLE).path
+        self._press = point + QPoint(0, self.verticalOffset())
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event) -> None:
@@ -635,7 +751,18 @@ class GridView(QListView):
             self.viewport().update()
 
     def mouseReleaseEvent(self, event) -> None:
+        if self._pressed_check is not None and event.button() == Qt.MouseButton.LeftButton:
+            path, self._pressed_check = self._pressed_check, None
+            check = self._selection_check_at(event)
+            if check.isValid() and check.data(ITEM_ROLE).path == path:
+                self.selectionModel().setCurrentIndex(check, QItemSelectionModel.SelectionFlag.Toggle)
+            event.accept()
+            return
         super().mouseReleaseEvent(event)
+        point = event.position().toPoint() + QPoint(0, self.verticalOffset())
+        if (self._clicked_path and event.button() == Qt.MouseButton.LeftButton
+                and (point - self._press).manhattanLength() < QApplication.startDragDistance()):
+            self._name_click.start(QApplication.doubleClickInterval())
         if not self._band.isNull():
             self._band = QRect()
             self.viewport().update()
@@ -694,7 +821,40 @@ class GridView(QListView):
             painter.setPen(theme["on_ink"])
             painter.drawText(box, Qt.AlignmentFlag.AlignCenter, title)
 
+    def _request_thumbnails(self):
+        model = self.model()
+        count = model.rowCount() if model else 0
+        top = self.verticalScrollBar().value()
+        if top != self._scroll_top:
+            self._direction = 1 if top > self._scroll_top else -1
+            self._scroll_top = top
+        height = self.viewport().height()
+
+        # Die Kacheln sind auch in der Zeitleiste nach ihrer Höhe im Raster geordnet.
+        def first_at(y):
+            return bisect_right(range(count), y - 1, key=lambda row: self.visualRect(model.index(row, 0)).bottom())
+
+        def end_at(y):
+            return bisect_right(range(count), y - 1, key=lambda row: self.visualRect(model.index(row, 0)).top())
+
+        first, end = first_at(0), end_at(height)
+        ahead = (range(end, end_at(3 * height)) if self._direction > 0 else
+                 range(first - 1, first_at(-2 * height) - 1, -1))
+        visible = [model.index(row, 0).data(ITEM_ROLE).path for row in range(first, end)]
+        upcoming = [model.index(row, 0).data(ITEM_ROLE).path for row in ahead]
+        # Nach Pfaden vergleichen: Ein neuer Ordner kann dieselben Zeilen belegen.
+        requested = visible, upcoming, self._thumbs.revision
+        if requested != self._requested_range:
+            self._requested_range = requested
+            self._thumbs.request_grid(visible, upcoming)
+
+    def hideEvent(self, event):
+        self._requested_range = None
+        self._thumbs.request_grid([], [])
+        super().hideEvent(event)
+
     def paintEvent(self, event) -> None:
+        self._request_thumbnails()
         if self._timeline and self.sections:
             self._paint_timeline(event)
             return

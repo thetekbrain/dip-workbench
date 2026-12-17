@@ -20,9 +20,7 @@ was fehlt. Ist ein ganzer Abschnitt fertig, kommt er ans Ende unter „Erledigt�
       einbauen, damit weniger andere Programme nötig sind? Zum Beispiel Belichtung und Weißabgleich für RAW,
       Rauschminderung, Objektivkorrektur, Zuschneiden und Ausrichten, KI-Freistellen. Ergebnis als Vorschlag mit
       Aufwand, Lizenzen und Reihenfolge, vor dem Umsetzen mit dem Benutzer abstimmen
-- [ ] **Vorschaubilder für große Bibliotheken (über 100.000 Fotos):** Der Zwischenspeicher ist auf 2 GB begrenzt, bei
-      rund 48 KB je Bild reicht das nur für etwa 40.000. Grenze an die Bibliothek anpassen, Vorschaubilder schon beim
-      Abgleich erzeugen (das Bild ist dafür ohnehin geladen), RAW im Betrachter erst beim Hineinzoomen entwickeln
+- [ ] RAW im Betrachter erst beim Hineinzoomen entwickeln
 - [x] Filmsimulation (Fujifilm) und Picture Control (Nikon) im Info-Bereich anzeigen und danach filtern. Die Profile
       selbst stehen nicht in der RAW-Datei, nur ihre Namen und Regler (0.12.0)
 - [ ] **Objektivkorrektur mit Lensfun** (https://lensfun.github.io/, Bibliothek LGPL 3, Datenbank CC-BY-SA,
@@ -223,18 +221,7 @@ ablehnen, weiter. So wie die Markierungen in Lightroom.
 
 ## Arbeitsablauf für Fotografen (Vorbild Photo Mechanic)
 
-Reihenfolge nach Wichtigkeit. Die Begleitdateien zuerst, weil Einlesen und Bildtexte darauf aufbauen.
-
-### 1. Angaben für andere Programme (XMP)
-
-**Ziel:** Sterne, Farben, Schlagwörter und Bildtexte hängen nicht allein am Katalog. Lightroom und andere können sie lesen.
-
-- [ ] XMP-Begleitdateien neben den Fotos schreiben, die Originale bleiben unverändert. Abschaltbar
-- [ ] Entscheiden: für JPEG nur Begleitdatei oder auf Wunsch in die Datei. Viele Programme lesen Begleitdateien nur bei RAW
-- [ ] Vorhandene Sterne, Farben und Schlagwörter beim Aufnehmen einlesen. Heute liest DIP Workbench nur Schlagwörter
-- [ ] Vorhandene Begleitdateien ergänzen, fremde Einträge darin nie löschen. Bei Widersprüchen nachfragen
-- [ ] Begleitdateien beim Kopieren, Verschieben, Umbenennen und Löschen mitnehmen
-- [ ] Mit Lightroom oder einem anderen Programm in beide Richtungen prüfen
+Der [XMP-Austausch](#angaben-für-andere-programme-xmp) ist seit 0.23.0 fertig.
 
 ### 2. Speicherkarten einlesen
 
@@ -251,12 +238,10 @@ Reihenfolge nach Wichtigkeit. Die Begleitdateien zuerst, weil Einlesen und Bildt
 ### 3. Bildtexte (IPTC)
 
 - [x] Titel, Beschreibung, Fotograf, Copyright und Anlass im Info-Bereich anzeigen und ändern (0.20.0)
-- [ ] Kontakt und Ort (IPTC-Sublocation) als Bildtexte; Kontakt ist in XMP ein verschachteltes Feld
-- [ ] Für viele Fotos auf einmal, mit gespeicherten Vorlagen. Vorher zeigen, was überschrieben würde. Mehrere auf
-      einmal und die Rückfrage gibt es seit 0.20.0, gespeicherte Vorlagen fehlen noch (Vervollständigen hilft
-      bei Fotograf, Copyright und Anlass)
+- [x] Kontakt und Ort (IPTC-Sublocation) als Bildtexte, Kontakt als verschachteltes XMP-Feld (0.22.0)
+- [x] IPTC-Vorlagen für Ersteller, Copyright, Kontaktdaten und Nutzungsrechte speichern. Änderungen vor dem Anwenden auf Fotos und Videos anzeigen (0.25.0).
 - [x] Durchsuchbar machen, im Katalog speichern, beim Export mitgeben (0.20.0)
-- [ ] Bildtexte auf Wunsch als XMP-Datei neben das Original schreiben (siehe greycard)
+- [x] Bildtexte auf Wunsch als XMP-Datei neben das Original schreiben (0.23.0)
 
 ### 4. RAW und JPG als ein Foto
 
@@ -506,4 +491,23 @@ bisher nur der Mac mit Apple-Chip.
 
 ## Erledigt
 
-Noch nichts.
+- [x] Katalogordner wie bei Lightroom: Katalog, Miniaturen und Sicherungen zusammen in `~/Pictures/DIP Workbench`, Ort wählbar (0.29.0)
+- [x] Sichtbare Miniaturen priorisieren, überholte Aufträge verwerfen und in Scrollrichtung vorausladen (0.28.0)
+- [x] Eingebettete RAW-Vorschauen verkleinert dekodieren, Miniaturen beim Abgleich erzeugen und Cache an die Bibliotheksgröße anpassen (0.28.0)
+- [x] Aufblitzen ungefilterter Linien beim Blättern verhindern (0.27.3)
+- [x] Dünne Linien auch bei manuellen Zoomstufen unter 100 % durchgehend darstellen (0.27.2)
+- [x] Treppenkanten und Flimmermuster beim Einpassen großer Fotos verringern (0.27.1)
+- [x] Einzelne Fotos und Videos im Raster und in der Workflow-Vorschau per Mausklick an- und abwählen (0.27.0)
+- [x] Workflows für Fotos und Videos aus Bausteinen mit Vorschau erstellen, speichern und ausführen (0.26.0)
+- [x] Einzelne Dateien direkt unter der Vorschau umbenennen, mehrere weiter im Stapeldialog (0.24.0)
+- [x] Bildtexte um IPTC Core und IPTC Extension erweitern, Fotograf in Ersteller umbenennen (0.22.0)
+
+
+### Angaben für andere Programme (XMP)
+
+- [x] XMP-Begleitdateien für Fotos und Videos manuell oder automatisch schreiben (0.23.0)
+- [x] Auch bei JPEG ausschließlich Begleitdateien verwenden, Originale bleiben unverändert (0.23.0)
+- [x] Vorhandene Sterne, Farben und Schlagwörter beim Aufnehmen einlesen (0.23.0)
+- [x] Begleitdateien ergänzen, fremde Einträge bewahren und bei Widersprüchen nachfragen (0.23.0)
+- [x] Begleitdateien beim Kopieren, Verschieben, Umbenennen und Löschen mitnehmen (0.20.1)
+- [x] Austausch in beide Richtungen mit ExifTool geprüft (0.23.0)

@@ -10,6 +10,25 @@ import sys
 from pathlib import Path
 
 
+def _catalog_dir(settings, data_dir: Path, cache_dir: Path, development: bool) -> tuple[Path, bool]:
+    """(Katalogordner, ob er in den Einstellungen steht). Zieht den Katalog beim ersten Start einmal um."""
+    from . import catalog_folder
+    if stored := settings.value(catalog_folder.KEY, ""):
+        return Path(stored), True
+    if development:  # mit --data-dir bleibt alles in dem Ordner
+        return data_dir, False
+    folder = catalog_folder.default_folder()
+    try:
+        catalog_folder.adopt(data_dir, folder, cache_dir / "thumbs")
+        folder.mkdir(parents=True, exist_ok=True)
+    except Exception as error:  # etwa weil die App noch läuft: beim nächsten Start wieder versuchen
+        logging.warning("Katalog nicht umgezogen: %s", error)
+        return data_dir, False
+    settings.setValue(catalog_folder.KEY, str(folder))
+    settings.sync()
+    return folder, False
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="dip-workbench", description="Bilder ansehen und sortieren")
     parser.add_argument("ordner", nargs="?", help="Ordner oder Datei, die beim Start geöffnet wird")
@@ -21,14 +40,16 @@ def main() -> int:
     from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
 
-    from . import backup, i18n
+    from . import backup, catalog_folder, i18n
     QCoreApplication.setApplicationName("DIP Workbench")
     locations = QStandardPaths.StandardLocation
     data_dir = args.data_dir or backup.adopt(Path(QStandardPaths.writableLocation(locations.AppDataLocation)))
     cache_dir = (args.data_dir / "cache" if args.data_dir
                  else backup.adopt(Path(QStandardPaths.writableLocation(locations.CacheLocation))))
+    data_dir.mkdir(parents=True, exist_ok=True)
+    settings = QSettings(str(data_dir / "settings.ini"), QSettings.Format.IniFormat)
+    catalog_dir, chosen = _catalog_dir(settings, data_dir, cache_dir, args.data_dir is not None)
     if "DIP_WORKBENCH_LANG" not in os.environ:
-        settings = QSettings(str(data_dir / "settings.ini"), QSettings.Format.IniFormat)
         i18n.language = i18n.choose(settings, data_dir, QLocale.system().uiLanguages())
 
     # Erst jetzt: Manche Texte stehen schon beim Laden der Module fest
@@ -60,7 +81,14 @@ def main() -> int:
         app.installTranslator(translator)
     signal.signal(signal.SIGINT, signal.SIG_DFL)
 
-    window = MainWindow(data_dir, cache_dir)
+    if chosen and not catalog_dir.is_dir():  # etwa ein externes Laufwerk, das nicht angeschlossen ist
+        from .ui.catalog_dialogs import ask_unreachable
+        catalog_dir = ask_unreachable(catalog_dir)
+        if catalog_dir is None:
+            return 0
+        settings.setValue(catalog_folder.KEY, str(catalog_dir))
+        settings.sync()
+    window = MainWindow(data_dir, cache_dir, catalog_dir)
     if args.ordner:
         window.open_path(os.path.abspath(args.ordner))
     window.show()

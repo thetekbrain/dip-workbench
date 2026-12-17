@@ -377,7 +377,7 @@ def render(im: Image.Image, path: str, options: Options, preview: bool = False,
                 exif[_GPS_IFD] = gps_tags(*spot)
         if len(exif):
             arguments["exif"] = exif.tobytes()
-        if xmp := metadata.xmp_packet(texts, keywords):
+        if xmp := metadata.xmp_packet(texts, keywords, keep_gps=options.keep_gps):
             if pillow_format == "PNG":
                 info = PngImagePlugin.PngInfo()
                 info.add_itxt("XML:com.adobe.xmp", xmp.decode("utf-8"))
@@ -506,6 +506,24 @@ def plan_rename(sources: list[Source], pattern: str, start: int = 1, by_date: bo
         used.update(map(_key, targets))
         plan += [(s.path, target) for s, target in zip(group, targets)]
     return plan
+
+
+def rename_one(path: str, stem: str, moved: Callable[[str, str], None]) -> str:
+    """Wörtlicher Name ohne Muster oder Nummerierung. Die Dateiendung bleibt erhalten."""
+    stem = stem.strip()
+    if not stem or stem.startswith(".") or any(c in "/:\x00" for c in stem):
+        raise ValueError(tr("Gib einen Namen ohne Schrägstrich, Doppelpunkt oder führenden Punkt ein."))
+    source = Path(path)
+    target = str(source.with_name(stem + source.suffix))
+    if target == path:
+        return path
+    if _key(target) in occupied([path]):
+        raise FileExistsError(tr("{target} existiert bereits", target=target))
+    for old, new in sidecars.plan([(path, target)]):
+        if os.path.lexists(new) and not os.path.samefile(old, new):
+            raise FileExistsError(tr("{target} existiert bereits", target=new))
+    rename([(path, target)], moved)
+    return target
 
 
 def rename(plan: list[tuple[str, str]], moved: Callable[[str, str], None]) -> int:

@@ -162,7 +162,7 @@ def raw_preview(path: str | Path) -> Image.Image | None:
         return _embedded_preview(raw)
 
 
-def _embedded_preview(raw) -> Image.Image | None:
+def _embedded_preview(raw, max_size: int | None = None) -> Image.Image | None:
     try:
         thumb = raw.extract_thumb()
     except (rawpy.LibRawNoThumbnailError, rawpy.LibRawUnsupportedThumbnailError):
@@ -171,6 +171,10 @@ def _embedded_preview(raw) -> Image.Image | None:
         im = Image.fromarray(thumb.data)
         return _apply_flip(im.convert("RGB"), raw.sizes.flip)
     im = Image.open(io.BytesIO(thumb.data))
+    if max_size:
+        # Für eine lange Kante von mindestens max_size die JPEG-Stufe vor dem Dekodieren wählen.
+        ratio = max_size / max(im.size)
+        im.draft("RGB", (max(1, round(im.width * ratio)), max(1, round(im.height * ratio))))
     # Manche Kameras schreiben die Drehung ins JPEG, andere nur in die RAW-Datei.
     if im.getexif().get(0x0112, 1) != 1:
         return to_srgb(ImageOps.exif_transpose(im))
@@ -189,7 +193,7 @@ def _apply_flip(im: Image.Image, flip: int) -> Image.Image:
 def _load_raw(path, max_size) -> Image.Image:
     with rawpy.imread(str(path)) as raw:
         if max_size:
-            preview = _embedded_preview(raw)
+            preview = _embedded_preview(raw, max_size)
             if preview and max(preview.size) >= max_size:
                 return preview
         # Ohne Größenlimit (Betrachter, Stapel) wird aus den Rohdaten entwickelt.

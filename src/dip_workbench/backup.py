@@ -22,6 +22,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .catalog import SCHEMA_VERSION, Catalog
+from .catalog_folder import BEFORE_MOVE
 from .i18n import tr
 
 SUFFIX = ".dipcat"
@@ -81,7 +82,8 @@ def adopt(folder: Path) -> Path:
     """Ordner der App unter ihrem früheren Namen übernehmen. Liefert den Ort, an dem die Daten jetzt liegen."""
     old = folder.with_name(OLD_NAME)
     catalog = old / _DB
-    if not old.is_dir() or (folder / _DB).exists():
+    # Nach dem Umzug in den Katalogordner liegt hier nur noch die Kopie von vorher.
+    if not old.is_dir() or (folder / _DB).exists() or (folder / BEFORE_MOVE).exists():
         return folder
     try:
         (folder / ".DS_Store").unlink(missing_ok=True)

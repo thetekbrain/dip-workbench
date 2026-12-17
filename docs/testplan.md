@@ -22,6 +22,7 @@ Automatische Tests arbeiten mit erzeugten Bildern und Gesichtsdaten. Echte KI-Mo
 | führt vorhandene Kataloge ohne Verlust weiter | Muss | `test_old_catalog_is_extended` | H1 |
 | behält Angaben, wenn Dateien umbenannt oder verschoben werden | Muss | `test_rename_swap_keeps_catalog`, `test_catalog_follows_external_move`, `test_moved_files_keep_their_notes` | |
 | löscht nur in den Papierkorb | Muss | `test_rename_and_trash_flow` | H2 |
+| benennt im Raster und in der Zeitleiste einzelne Fotos, RAW-Dateien und Videos direkt unter der Vorschau um. F2, Enter oder erneuter Klick auf den Namen, Esc bricht ab. Endung, Katalog und Begleitdateien bleiben erhalten. Bei mehreren Dateien öffnet sich der Stapeldialog | Muss | `test_inline_rename`, `test_inline_timeline`, `test_rename_one` | |
 | nimmt Sprachnotizen (WAV, M4A) und XMP-Dateien mit gleichem Namen beim Umbenennen, Verschieben, Kopieren und Löschen mit; eine geteilte Notiz von RAW und JPG geht erst mit, wenn keine Datei der Aufnahme zurückbleibt; überschreibt nie | Muss | `test_sidecars.py`, `test_trash_takes_voice_note` | |
 | vergisst gelöschte Dateien erst nach der Schonfrist | Muss | `test_hidden_then_purged`, `test_clean_up_missing` | |
 | lässt Einträge auf getrennten Laufwerken unangetastet | Muss | `test_disconnected_drive`, `test_unreachable_folders_stay_untouched`, `test_present_files_are_never_forgotten` | H4 |
@@ -31,6 +32,15 @@ Automatische Tests arbeiten mit erzeugten Bildern und Gesichtsdaten. Echte KI-Mo
 
 | Die App … | Stufe | Automatisch | Von Hand |
 |---|---|---|---|
+| zieht den Katalog beim ersten Start mit Sicherungen und Miniaturen nach `~/Pictures/DIP Workbench` um und lässt eine Kopie von vorher liegen; mit `--data-dir` bleibt alles im Datenordner | Muss | `test_adopt_moves_catalog_backups_and_thumbnails`, `test_start_chooses_folder` | |
+| verschiebt Katalog, Sicherungen und Miniaturen über Datei → Katalog verschieben, auch während die App läuft, und lehnt Ordner mit einem Katalog ab | Muss | `test_move_running_catalog`, `test_move_from_menu`, `test_target_for` | |
+| übernimmt beim Zurückspielen den Ort des Katalogordners nicht, er gehört zum Mac | Muss | `test_restore_keeps_catalog_folder` | |
+| fragt beim Start nach, wenn der Katalogordner fehlt: nochmal versuchen, anderen Ordner wählen oder beenden | Muss | `test_unreachable_folder` | |
+| lädt sichtbare Miniaturen zuerst, verwirft überholte Aufträge und lädt in Scrollrichtung voraus | Muss | `test_visible_first_and_stale_requests_dropped`, `test_prefetch_leaves_room_for_visible` | |
+| legt Miniaturen beim Abgleich an, auch für schon erfasste Dateien, dekodiert eingebettete RAW-Vorschauen verkleinert und passt den Zwischenspeicher an die Bibliothek an | Muss | `test_prepare_during_index`, `test_embedded_preview_decoded_small`, `test_disk_limit_grows_with_library` | |
+| zeigt beim Blättern große Fotos schon beim ersten Zeichnen gefiltert | Muss | `test_viewer_filters_before_first_paint` | |
+| passt große Fotos ohne starke Treppen- und Flimmermuster ein und zeigt sie bei 100 % in voller Auflösung | Muss | `test_viewer_suppresses_aliasing_when_fitted` | |
+| erhält dünne Linien auch bei manueller Verkleinerung und beim Verschieben des Ausschnitts | Muss | `test_viewer_resamples_visible_area_at_manual_zoom` | |
 | zeigt alle unterstützten Formate | Muss | `test_formats_load`, `test_sixteen_bit_and_transparency`, `test_multipage`, `test_video_thumbnail` | H3 |
 | bewertet, filtert und sortiert | Muss | `test_browse_rate_filter` | |
 | zeigt Bilder einzeln mit Zoom, Seiten und Vollbild | Muss | `test_viewer` | H5 |
@@ -71,8 +81,12 @@ Automatische Tests arbeiten mit erzeugten Bildern und Gesichtsdaten. Echte KI-Mo
 | führt mit **Zurück** oder Cmd+[ zur Übersicht der Schlagwörter, Vorschläge oder Personen, aus der etwas geöffnet wurde; über die Seitenleiste Geöffnetes hat kein Zurück | Muss | `test_back_to_overview` | |
 | bricht eine laufende Suche ab, wenn du das Feld leerst oder etwas anderes öffnest | Soll | `test_running_search_gives_way` | |
 | versteht Felder in der Suche wie sterne:>3, datum:2026-04, kamera:, schlagwort:, person:, typ:video, ohne:sammlung, ist:unscharf, auf Deutsch und Englisch, auch verneint; Felder allein brauchen kein KI-Modell, mit freien Wörtern sucht es nur unter den Treffern nach Bildinhalten; Unverständliches wird mit Hilfe gemeldet | Muss | `test_parse_fields_and_words`, `test_find_in_the_library`, `test_search_with_fields` | |
-| findet Bildtexte mit titel:, beschreibung:, fotograf:, copyright:, anlass:, text: und ohne:copyright | Muss | `test_texts_in_the_catalog` | |
-| liest Titel, Beschreibung, Fotograf, Copyright und Anlass aus EXIF, IPTC, XMP, einer XMP-Datei daneben und Videos; ändert sie im Info-Bereich, für mehrere mit Rückfrage, wenn vorher Verschiedenes dastand; die Originale bleiben unverändert | Muss | `test_read_texts`, `test_edit_captions`, `test_texts_in_the_catalog` | |
+| findet Bildtexte mit titel:, beschreibung:, ersteller:, überschrift:, fotograf:, copyright:, anlass:, text: und ohne:copyright | Muss | `test_texts_in_the_catalog` | |
+| liest Titel, Beschreibung, Ersteller, Copyright und Anlass aus EXIF, IPTC, XMP, einer XMP-Datei daneben und Videos; ändert sie im Info-Bereich, für mehrere mit Rückfrage, wenn vorher Verschiedenes dastand; die Originale bleiben unverändert | Muss | `test_read_texts`, `test_edit_captions`, `test_texts_in_the_catalog` | |
+| liest beim ersten Abgleich Sterne, Farbe und Schlagwörter ein und respektiert eigene Änderungen | Muss | `test_index_marks_once` | |
+| liest und schreibt für RAW, JPEG und Video XMP auf Wunsch und automatisch, fragt bei Konflikten, trennt gemeinsame Dateien und bewahrt fremde Angaben, Sprachfassungen und zwischenzeitliche Änderungen | Muss | `test_xmp.py`, `test_xmp_actions` | |
+| speichert IPTC-Vorlagen für Ersteller, Copyright, Kontakte und Nutzungsbedingungen und zeigt alte und neue Werte für Fotos und Videos. Anwenden, Abbrechen und Löschen prüfen. Leere Felder lassen vorhandene Angaben stehen | Muss | `test_apply_template_to_photo_and_video`, `test_iptc_template_dialog` | |
+| IPTC Core und Extension mit getrenntem Titel und Überschrift, mehreren Erstellern, Kontakten und Orten bearbeiten und als XMP lesen und schreiben, GPS auf Wunsch auslassen | Muss | `test_iptc_core_extension`, `test_iptc_contacts_and_places`, `test_iptc_records` | |
 | zeigt in den Auswahlfeldern der Filterleiste jeden Eintrag vollständig, auch bei 1280 Breite | Soll | `test_filter_boxes_show_whole_text` | |
 | filtert nach Name, Ort und Schlagwort ab dem Wortanfang, ohne die Dateiendung | Soll | `test_text_filter_matches_word_starts` | |
 | schlägt Schlagwörter für Fotos und Videos vor, jede Datei wird nur einmal ausgewertet | Muss | `test_index_suggests_once_for_photos_and_videos` | |
@@ -112,11 +126,13 @@ Automatische Tests arbeiten mit erzeugten Bildern und Gesichtsdaten. Echte KI-Mo
 
 | Die App … | Stufe | Automatisch | Von Hand |
 |---|---|---|---|
+| baut und speichert Workflows für Fotos und Videos, prüft die Vorschau vor dem Ausführen und sichert Abläufe mit dem Katalog | Muss | `test_workflow_from_navigation`, `test_workflow_preview_and_execution`, `test_saved_steps_survive_backup_and_missing_album` | |
+| wählt einzelne Fotos und Videos per Häkchen im Raster und in der Workflow-Vorschau an und ab und führt den Ablauf nur für angehakte Dateien aus | Muss | `test_workflow_from_navigation` | |
 | benennt nach Vorlagen um, ohne etwas zu überschreiben | Muss | `test_rename_templates`, `test_dates_and_templates`, `test_rename_swap_keeps_catalog` | |
 | exportiert in andere Formate und Größen, vergrößert nie | Muss | `test_convert`, `test_export_sizes`, `test_export_pdf`, `test_batch_dialog` | |
 | exportiert ganze Sammlungen in eigene Unterordner und nennt fehlende Dateien vorher | Muss | `test_export_albums`, `test_export_albums_window` | H15 |
 | kopiert Originale und Videos beim Export unverändert | Muss | `test_export_originals_and_videos`, `test_export_videos_only_copies` | |
-| gibt beim Export Bildtexte und Schlagwörter als XMP mit, Beschreibung, Fotograf und Copyright auch als EXIF; hier gelöschte fehlen auch in der Kopie | Muss | `test_export_writes_texts` | |
+| gibt beim Export Bildtexte und Schlagwörter als XMP mit, Beschreibung, Ersteller und Copyright auch als EXIF; hier gelöschte fehlen auch in der Kopie | Muss | `test_export_writes_texts` | |
 | lässt nach Abbruch oder Fehler keine halben Dateien liegen | Muss | `test_export_cancel_and_failure_leave_nothing_behind` | |
 | schneidet beim Export ein einzelnes Foto zu, das Original bleibt ganz | Soll | `test_export_crop`, `test_crop_by_dragging`, `test_export_one_picture` | H15 |
 | hält eine gewünschte Dateigröße ein und zeigt die voraussichtliche | Soll | `test_export_to_a_file_size`, `test_export_one_picture` | |

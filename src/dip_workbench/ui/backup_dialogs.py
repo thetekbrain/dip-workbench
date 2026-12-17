@@ -12,7 +12,7 @@ from PySide6.QtCore import QSettings, Qt, Signal
 from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFileDialog, QHBoxLayout, QLabel, QListWidget,
                                QListWidgetItem, QPushButton, QVBoxLayout)
 
-from .. import backup, i18n
+from .. import backup, catalog_folder, i18n
 from ..catalog import Catalog
 from ..cleanup import GRACE_DAYS
 from ..i18n import tr
@@ -255,13 +255,13 @@ class RestoreDialog(QDialog):
         self.accept()
 
     def _take_settings(self) -> None:
-        """Einstellungen übernehmen, außer Fenstergröße und Sprache: Die gehören zu diesem Mac."""
+        """Einstellungen übernehmen, außer Fenstergröße, Sprache und Ort des Katalogs: Die gehören zu diesem Mac."""
         if not self.backup.settings:
             return
         old = QSettings(str(self.backup.settings), QSettings.Format.IniFormat)
         for key in old.allKeys():
             value = old.value(key)
-            if key in ("geometry", "language"):
+            if key in ("geometry", "language", catalog_folder.KEY):
                 continue
             if key in ("folder", "backup_folder", "transfer_folder", "batch/folder"):
                 value = backup.new_path(str(value), self.backup.places)

@@ -129,6 +129,98 @@ def test_viewer(window, folder):
     assert window.pages.currentWidget() is window._browser
 
 
+def test_viewer_filters_before_first_paint(window, tmp_path, monkeypatch):
+    from dip_workbench.ui.viewer import ViewerPixmap
+
+    paths = []
+    for width in (3600, 4000):
+        path = tmp_path / f"Linien-{width}.png"
+        sample = Image.new("L", (width, 1600), 255)
+        ImageDraw.Draw(sample).line((0, 400, width - 1, 1200), fill=0)
+        sample.save(path)
+        paths.append(str(path))
+
+    viewer = window.viewer
+    frames = []
+    paint = ViewerPixmap.paint
+
+    def record(item, painter, option, widget=None):
+        if item is viewer.image._item and item.pixmap().width() >= 3600:
+            frames.append((item.pixmap().width(), item.preview.cacheKey()))
+        paint(item, painter, option, widget)
+
+    monkeypatch.setattr(ViewerPixmap, "paint", record)
+    window.pages.setCurrentWidget(viewer)
+    viewer.open(paths, paths[0])
+    wait_for(lambda: any(width == 3600 for width, _ in frames))
+    first = frames[-1]
+    viewer.step(1)
+    wait_for(lambda: any(width == 4000 for width, _ in frames))
+    viewer.step(-1)
+    viewer.image.grab()
+    assert frames[-1] == first
+    assert all(key for _, key in frames)
+
+
+def test_viewer_suppresses_aliasing_when_fitted(window, folder):
+    path = folder / "Feine Linien.png"
+    stripe = Image.frombytes("L", (3200, 1), bytes((0, 255)) * 1600)
+    sample = Image.new("L", (3200, 1600), 255)
+    sample.paste(stripe.resize((3200, 800)), (0, 0))
+    ImageDraw.Draw(sample).line((100, 900, 3100, 1430), fill=0)
+    sample.save(path)
+    window.open_viewer(str(path))
+    view = window.viewer.image
+    wait_for(lambda: view._scene.sceneRect().width() == 3200 and not view._item.preview.isNull())
+    preview = view._item.preview.toImage()
+    row = [preview.pixelColor(x, preview.height() // 4).red() for x in range(1, preview.width() - 1)]
+    assert max(row) - min(row) < 60
+    assert 115 < sum(row) / len(row) < 140
+    assert preview.width() == round(3200 * view.transform().m11() * view.devicePixelRatioF())
+    sx, sy = preview.width() / sample.width, preview.height() / sample.height
+    for x in range(round(110 * sx), round(3090 * sx)):
+        y = round((900 + (x / sx - 100) * 530 / 3000) * sy)
+        assert any(preview.pixelColor(x, p).red() < 250 for p in range(y - 2, y + 3))
+
+    view.actual_size()
+    assert view.percent() == 100
+    assert view._item.preview.isNull() and view._item.pixmap().width() == 3200
+
+
+def test_viewer_resamples_visible_area_at_manual_zoom(window, folder):
+    path = folder / "Diagonale.png"
+    sample = Image.new("L", (4800, 1600), 255)
+    ImageDraw.Draw(sample).line((0, 400, 4799, 1199), fill=0)
+    sample.save(path)
+    window.open_viewer(str(path))
+    view = window.viewer.image
+    wait_for(lambda: view._scene.sceneRect().width() == 4800)
+
+    def verify_line():
+        wait_for(lambda: view._preview_key is not None and view._preview_key == view._preview_target())
+        preview, source = view._item.preview.toImage(), view._item.preview_area
+        assert preview.width() <= view.viewport().width() * view.devicePixelRatioF() + 2
+        sx, sy = source.width() / preview.width(), preview.height() / source.height()
+        for x in range(3, preview.width() - 3):
+            y = round((400 + (source.left() + x * sx) * 799 / 4799 - source.top()) * sy)
+            if 2 <= y < preview.height() - 2:
+                assert any(preview.pixelColor(x, p).red() < 250 for p in range(y - 2, y + 3))
+        return view._preview_key
+
+    for percent in (65, 83):
+        view.zoom(percent / view.percent())
+        assert not view.fitted and abs(view.percent() - percent) <= 1
+        view.horizontalScrollBar().setValue(view.horizontalScrollBar().minimum())
+        left = verify_line()
+        view.horizontalScrollBar().setValue(view.horizontalScrollBar().maximum())
+        right = verify_line()
+        assert left.raster == right.raster
+        assert right.area.left() > left.area.left()
+
+    view.actual_size()
+    assert view.percent() == 100 and view._item.preview.isNull()
+
+
 def test_compare_syncs_zoom(window):
     select(window, "Bild 5.jpg", "Bild 10.jpg")
     window.open_compare()
@@ -1999,7 +2091,7 @@ def test_place_photos_on_the_map(window, folder, monkeypatch):
     assert "1 ausgewählt" in page._hint.text()
     # Der Info-Bereich zeigt das im Streifen gewählte Foto, Änderungen dort wirken darauf
     page.strip.clearSelection()
-    page.strip.item(1).setSelected(True)
+    page.strip._items[scan].setSelected(True)  # Reihenfolge hängt von den Aufnahmezeiten ab
     assert window.info_panel._paths == [scan] and window.targets() == [scan]
     window.set_rating(4)
     assert window.catalog.info([scan])[scan].rating == 4
@@ -2048,3 +2140,201 @@ def test_place_photos_on_the_map(window, folder, monkeypatch):
     QTest.keyClick(page, Qt.Key.Key_Escape)
     window.remove_place([scan])
     assert window.catalog.location(scan) is None
+
+
+def test_iptc_records(window, folder, monkeypatch):
+    import json
+    from dip_workbench.ui.iptc_editor import RecordDialog
+
+    path = str(folder / "Bild 5.jpg")
+    wait_for(lambda: len(names(window)) >= 2)
+    select(window, "Bild 5.jpg")
+    wait_for(lambda: window.info_panel._paths == [path])
+
+    def edit(dialog):
+        next(iter(dialog.entries.values()))["city"].setText("Bonn")
+        dialog.add_record({"city": "Köln"})
+        return 1
+
+    monkeypatch.setattr(RecordDialog, "exec", edit)
+    button = window.info_panel.text_fields["locationsShown"]
+    button.click()
+    saved = window.catalog.texts([path])[path]["locationsShown"]
+    assert json.loads(saved) == [{"city": "Bonn"}, {"city": "Köln"}]
+    monkeypatch.setattr(RecordDialog, "exec", lambda self: 0)
+    button.click()
+    assert window.catalog.texts([path])[path]["locationsShown"] == saved
+
+
+def test_xmp_actions(window, folder, monkeypatch):
+    from dip_workbench import metadata
+
+    errors = []
+    monkeypatch.setattr(QMessageBox, "warning", lambda *args: errors.append(args[2]))
+    monkeypatch.setattr(QMessageBox, "question", lambda *args: QMessageBox.StandardButton.No)
+    path = str(folder / "Bild 5.jpg")
+    target = folder / "Bild 5.jpg.xmp"
+    select(window, "Bild 5.jpg")
+    wait_for(lambda: window.targets() == [path])
+    window.set_label(2)
+    assert not target.exists() and not window._auto_xmp.isChecked()
+    window.xmp_sync.start(window.targets())
+    wait_for(lambda: not window.xmp_sync.busy)
+    assert metadata.read(path).label == "Yellow"
+    window._auto_xmp.trigger()
+    window.set_rating(3)
+    window._add_tags(["Stadt"])
+    wait_for(lambda: not window.xmp_sync.busy)
+    assert metadata.read(path).texts["imageRating"] == "3" and metadata.read(path).keywords == ["Stadt"]
+    window.set_rating(5)
+    wait_for(lambda: not window.xmp_sync.busy)
+    assert metadata.read(path).texts["imageRating"] == "3"
+    monkeypatch.setattr(QMessageBox, "question", lambda *args: QMessageBox.StandardButton.Yes)
+    window.xmp_sync.start(window.targets(), reading=True)
+    wait_for(lambda: not window.xmp_sync.busy)
+    assert window.catalog.info([path])[path].rating == 3
+    assert not errors
+
+
+def test_inline_rename(window, folder, monkeypatch):
+    from PySide6.QtWidgets import QLineEdit
+
+    grid = window.grid
+    dialogs = []
+    monkeypatch.setattr(RenameDialog, "exec", lambda self: dialogs.append(self) or 0)
+    errors = []
+    monkeypatch.setattr(QMessageBox, "warning", lambda *args: errors.append(args[2]))
+    window.activateWindow()
+    select(window, "Bild 5.jpg")
+    grid.setFocus()
+    QApplication.processEvents()
+    QTest.keyClick(grid, Qt.Key.Key_F2)
+    edit = grid.findChild(QLineEdit)
+    assert edit.isVisible() and edit.selectedText() == "Bild 5"
+    QTest.keyClicks(edit, "Test 45")
+    window.model._thumb_ready(str(folder / "Bild 5.jpg"))
+    assert edit.text() == "Test 45"
+    QTest.keyClick(edit, Qt.Key.Key_Escape)
+    QApplication.processEvents()
+    assert (folder / "Bild 5.jpg").exists()
+    select(window, "Bild 5.jpg", "Bild 10.jpg")
+    window.rename()
+    assert len(dialogs) == 1
+    select(window, "film.mp4")
+    grid.setFocus()
+    QTest.keyClick(grid, Qt.Key.Key_Return)
+    QApplication.processEvents()
+    edit = QApplication.focusWidget()
+    assert isinstance(edit, QLineEdit) and edit.selectedText() == "film"
+    QTest.keyClicks(edit, "Neuer Film")
+    QTest.keyClick(edit, Qt.Key.Key_Return)
+    wait_for(lambda: "Neuer Film.mp4" in names(window))
+    assert grid.selected_paths() == [str(folder / "Neuer Film.mp4")]
+    assert not errors
+
+
+def test_inline_timeline(window, folder):
+    from PySide6.QtWidgets import QLineEdit
+
+    (folder / "Bild 10.jpg.xmp").write_bytes(b"XMP")
+    window.catalog.add_root(str(folder))
+    window.start_index()
+    wait_for(lambda: not window._indexing)
+    window.show_library(("all",))
+    wait_for(lambda: window.grid.timeline() and "tief.jpg" in names(window))
+    grid = window.grid
+    window.activateWindow()
+    grid.setFocus()
+    select(window, "Bild 10.jpg")
+    old = str(folder / "Bild 10.jpg")
+    window.catalog.set_rating([old], 4)
+    idx = grid.selectionModel().selectedIndexes()[0]
+    grid.scrollTo(idx)
+    QApplication.processEvents()
+    line = grid._delegate.name_rect(grid.visualRect(idx))
+    QTest.mouseClick(grid.viewport(), Qt.MouseButton.LeftButton, pos=line.center())
+    wait_for(lambda: isinstance(QApplication.focusWidget(), QLineEdit) and grid.isAncestorOf(QApplication.focusWidget()))
+    edit = QApplication.focusWidget()
+    assert edit.geometry().contains(line.center()) and edit.selectedText() == "Bild 10"
+    QTest.keyClicks(edit, "Ausflug")
+    QTest.keyClick(edit, Qt.Key.Key_Return)
+    new = str(folder / "Ausflug.jpg")
+    wait_for(lambda: grid.selected_paths() == [new])
+    assert (folder / "Ausflug.jpg.xmp").read_bytes() == b"XMP"
+    assert window.catalog.info([new])[new].rating == 4 and not os.path.exists(old)
+
+
+def test_inline_click_away(window, folder, monkeypatch):
+    from PySide6.QtWidgets import QLineEdit
+
+    grid = window.grid
+    window.activateWindow()
+    select(window, "Bild 5.jpg")
+    grid.setFocus()
+    QApplication.processEvents()
+    window.rename()
+    edit = grid.findChild(QLineEdit)
+    QTest.keyClicks(edit, "Sommer")
+    other = window.proxy.mapFromSource(window.model.index(window.model.row_of(str(folder / "Bild 10.jpg"))))
+    QTest.mouseClick(grid.viewport(), Qt.MouseButton.LeftButton, pos=grid.visualRect(other).center())
+    wait_for(lambda: "Sommer.jpg" in names(window))
+    assert grid.selected_paths() == [str(folder / "Bild 10.jpg")]
+    opened = []
+    grid.opened.disconnect()
+    grid.opened.connect(opened.append)
+    index = grid.selectionModel().selectedIndexes()[0]
+    point = grid._delegate.name_rect(grid.visualRect(index)).center()
+    QTest.mouseClick(grid.viewport(), Qt.MouseButton.LeftButton, pos=point)
+    QTest.mouseDClick(grid.viewport(), Qt.MouseButton.LeftButton, pos=point)
+    assert opened == [str(folder / "Bild 10.jpg")] and not grid._name_click.isActive()
+
+
+def test_inline_rename_folder_notification(window, folder):
+    select(window, "Bild 5.jpg")
+    old, new = str(folder / "Bild 5.jpg"), str(folder / "Hafen.jpg")
+    window._rename_one(old, "Hafen")
+    window._folder_changed()  # Meldung des Zwischennamens vor dem Ergebnis des Hintergrundauftrags
+    wait_for(lambda: window.grid.selected_paths() == [new])
+    window._folder_changed()
+    wait_for(lambda: not window._select_after)
+    assert window.grid.selected_paths() == [new]
+
+
+def test_iptc_template_dialog(window, folder, monkeypatch):
+    from dip_workbench.ui.iptc_templates import PreviewDialog, TemplateDialog
+
+    photo, film = (str(folder / name) for name in ("Bild 5.jpg", "film.mp4"))
+    select(window, "Bild 5.jpg", "film.mp4")
+    window.catalog.set_text([photo], "creator", "Alter Name")
+    window.catalog.set_text([film], "copyright", "© Alt")
+    editor = TemplateDialog(window.settings, True, window)
+    editor.name.setText("Redaktion")
+    editor.edits["creator"].setText("Neuer Name")
+    editor.edits["usageTerms"].setPlainText("Intern\nMit Namensnennung")
+    editor.save.click()
+    other = TemplateDialog(window.settings, True, window)
+    other.choice.setCurrentIndex(1)
+    assert other.name.text() == "Redaktion"
+    assert other.edits["usageTerms"].toPlainText() == "Intern\nMit Namensnennung"
+
+    monkeypatch.setattr(TemplateDialog, "exec", lambda self: (self.choice.setCurrentIndex(1), 1)[1])
+    previewed = []
+    accept = False
+
+    def preview(dialog):
+        from PySide6.QtWidgets import QPlainTextEdit
+        previewed.append(dialog.findChild(QPlainTextEdit).toPlainText())
+        return int(accept)
+
+    monkeypatch.setattr(PreviewDialog, "exec", preview)
+    window.edit_iptc_templates()
+    wait_for(lambda: len(previewed) == 1)
+    assert "Alter Name" in previewed[0] and "Neuer Name" in previewed[0]
+    assert window.catalog.texts([photo])[photo]["creator"] == "Alter Name"
+    accept = True
+    window.edit_iptc_templates()
+    wait_for(lambda: window.catalog.texts([film])[film].get("creator") == "Neuer Name")
+    assert window.catalog.texts([film])[film]["copyright"] == "© Alt"
+    monkeypatch.setattr(QMessageBox, "question", lambda *args, **kwargs: QMessageBox.StandardButton.Yes)
+    other.delete.click()
+    assert TemplateDialog(window.settings, False).choice.count() == 1

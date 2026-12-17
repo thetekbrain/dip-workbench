@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.21.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.29.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -15,6 +15,7 @@ Dieses Handbuch beschreibt die Bedienung auf dem Mac und nennt die deutschen Nam
 - [Die Bibliothek benutzen](#die-bibliothek-benutzen)
 - [Suchen, filtern und sortieren](#suchen-filtern-und-sortieren)
 - [Bewerten, markieren und Sammlungen anlegen](#bewerten-markieren-und-sammlungen-anlegen)
+- [Workflows erstellen](#workflows-erstellen)
 - [Schlagwörter vorschlagen lassen](#schlagwörter-vorschlagen-lassen)
 - [Personen](#personen)
 - [Ein Bild groß ansehen](#ein-bild-groß-ansehen)
@@ -101,7 +102,7 @@ Die Gesichtserkennung und das Erkennen geschlossener Augen verwenden Modelle von
 
 ![Ordneransicht mit Laufwerken links, Miniaturen in der Mitte und Info-Bereich rechts](bilder/ordneransicht.png)
 
-- **Links** steht die Navigation. Oben wechselst du zwischen **Ordner** und **Bibliothek**. Die Bilder in der Mitte wechseln mit.
+- **Links** steht die Navigation. Oben wechselst du zwischen **Ordner**, **Bibliothek** und **Workflows**.
 - **In der Mitte** siehst du die Bilder. Darüber liegen Suche, Filter und Sortierung.
 - **Rechts** zeigt der Info-Bereich Angaben zum ausgewählten Bild, bei Fotos auch, wie groß du sie drucken kannst (siehe [Reicht die Auflösung?](#reicht-die-auflösung)).
 - **Unten** stehen die Zahl der Dateien und ein Regler für die Größe der Miniaturen.
@@ -127,7 +128,9 @@ Neu installiert richtet sich DIP Workbench nach dem System. Ist dort weder Deuts
 
 ### Dateien auswählen
 
-- Ein Klick wählt ein Bild aus.
+- Klicke auf das Häkchen einer Kachel, um das Foto oder Video zur Auswahl hinzuzufügen oder daraus zu entfernen.
+  Die übrige Auswahl bleibt bestehen.
+- Ein Klick auf die Kachel neben dem Häkchen wählt die Datei einzeln aus.
 - Mit gedrückter Cmd-Taste wählst du weitere Bilder dazu oder wieder ab.
 - Mit gedrückter Umschalttaste wählst du alles bis zum angeklickten Bild.
 - Ein Rechtsklick auf die Auswahl zeigt, was du damit tun kannst.
@@ -170,7 +173,7 @@ Ist die Bibliothek noch leer, klicke links oben auf **Bibliothek** und dann auf 
 
 Alle Unterordner gehören automatisch dazu. Lag ein Unterordner schon in der Bibliothek, geht er im neuen Ordner auf. Nimmst du ein ganzes Laufwerk oder deinen Benutzerordner auf, fragt DIP Workbench vorher nach.
 
-Danach erfasst DIP Workbench die Bilder im Hintergrund. Unten rechts steht zuerst kurz „Prüfe Bibliothek …“. Dabei sieht DIP Workbench nach, welche Dateien neu oder verändert sind oder noch ausgewertet werden müssen. Danach zählt die Anzeige nur diese, zum Beispiel „Einlesen: 312 von 1.250“. Bereits erfasste Dateien werden nicht neu eingelesen. Ist nichts zu tun, verschwindet die Anzeige nach der Prüfung. Mit **Anhalten** unterbrichst du. Beim nächsten Start geht es dort weiter, wo noch etwas fehlt.
+Danach erfasst DIP Workbench die Bilder im Hintergrund. Unten rechts steht zuerst kurz „Prüfe Bibliothek …“. Dabei sieht DIP Workbench nach, welche Dateien neu oder verändert sind oder noch ausgewertet werden müssen. Danach zählt die Anzeige nur diese, zum Beispiel „Einlesen: 312 von 1.250“. Bereits erfasste Dateien werden nicht neu eingelesen. Anschließend legt DIP Workbench noch fehlende Miniaturen an, die Anzeige zeigt dann zum Beispiel „Miniaturen: 4.800 von 12.000“. Beim ersten Abgleich nach dem Update auf 0.28.0 dauert das eine Weile, danach geht es schnell. Ist nichts zu tun, verschwindet die Anzeige. Mit **Anhalten** unterbrichst du. Beim nächsten Start geht es dort weiter, wo noch etwas fehlt.
 
 Unter **Alle Medien** erscheinen neue Bilder schon nach der Prüfung. Hast du dort etwas ausgewählt oder nach unten gescrollt, wartet DIP Workbench damit bis zum Ende, damit sich nichts verschiebt.
 
@@ -260,10 +263,10 @@ Wörter ohne Feld suchen nach Bildinhalten wie oben, aber nur unter den Treffern
 | `sammlung:` | `sammlung:thailand` | Dateien in einer Sammlung, deren Name den Text enthält, auch in den Sammlungen darin. `album:` geht weiter |
 | `typ:` | `typ:video` | `foto`, `raw`, `video` oder `dokument` (PSD, TIFF und PDF) |
 | `name:` | `name:dscf` | Dateinamen, die den Text enthalten |
-| `titel:` | `titel:hochzeit` | Dateien, deren [Titel](#bildtexte) den Text enthält. Ebenso `beschreibung:`, `fotograf:`, `copyright:` und `anlass:` |
+| `titel:` | `titel:hochzeit` | Dateien, deren [Titel](#bildtexte) den Text enthält. Ebenso `überschrift:`, `beschreibung:`, `ersteller:`, `copyright:` und `anlass:` |
 | `text:` | `text:hochzeit` | Dateien, bei denen irgendein Bildtext den Text enthält |
 | `ordner:` | `ordner:urlaub` | Dateien in einem Ordner mit genau diesem Namen, auch in seinen Unterordnern. Es zählen nur Ordner innerhalb eines Bibliotheksordners, nicht der Bibliotheksordner selbst und nichts darüber |
-| `ohne:` | `ohne:sammlung` | Dateien ohne `sammlung`, `ort`, `schlagwort`, `person`, `sterne`, `farbe` oder einen Bildtext wie `titel` oder `fotograf`. `ohne:text` findet Dateien ganz ohne Bildtexte |
+| `ohne:` | `ohne:sammlung` | Dateien ohne `sammlung`, `ort`, `schlagwort`, `person`, `sterne`, `farbe` oder einen Bildtext wie `titel` oder `ersteller`. `ohne:text` findet Dateien ganz ohne Bildtexte |
 | `ist:` | `ist:unscharf` | `unscharf`, `augen-zu` oder `favorit` (ab 4 Sternen), wie unter [Aussortieren](#aussortieren) und **Favoriten** |
 
 Dazu gilt:
@@ -271,7 +274,7 @@ Dazu gilt:
 - Groß- und Kleinschreibung spielt keine Rolle, auch nicht bei Umlauten. Bei `schlagwort:` und `ordner:` schreibst du das Wort vollständig, bei den anderen Feldern genügt ein Teil.
 - Ein Minus vor dem Feld schließt aus: `-typ:video` zeigt alles außer Videos, `-kamera:iphone` alles, was nicht mit einem iPhone aufgenommen ist, `-ordner:archiv` alles außerhalb von Ordnern namens „Archiv“.
 - Anführungszeichen halten Wörter zusammen: `person:"Anna Muster"` oder `ort:„New York“`.
-- Feldnamen und Werte gibt es auch auf Englisch, etwa `stars:>3`, `color:red`, `date:2026`, `camera:`, `keyword:`, `place:`, `type:video`, `title:`, `description:`, `photographer:`, `event:`, `collection:`, `without:collection` oder `is:blurry`. Beide Sprachen gehen immer, egal welche Sprache die Oberfläche hat.
+- Feldnamen und Werte gibt es auch auf Englisch, etwa `stars:>3`, `color:red`, `date:2026`, `camera:`, `keyword:`, `place:`, `type:video`, `title:`, `headline:`, `description:`, `creator:`, `event:`, `collection:`, `without:collection` oder `is:blurry`. Beide Sprachen gehen immer, egal welche Sprache die Oberfläche hat.
 - Fährst du mit der Maus über das Suchfeld, zeigt ein Tooltip alle Felder mit Beispielen.
 
 Kennt DIP Workbench ein Feld nicht, etwa `iso:800`, oder passt der Wert nicht, etwa `sterne:9`, sucht es nicht und zeigt dir einen Hinweis mit allen Feldern. Nach ISO, Blende, Brennweite, Dauer und Auflösung kannst du noch nicht suchen.
@@ -325,7 +328,7 @@ DIP Workbench nimmt das Aufnahmedatum aus der Datei. Fehlt es, nimmt es das Datu
 
 Wähle ein oder mehrere Bilder aus. Alle Angaben gelten für die ganze Auswahl. Du kannst das auch mit Bildern tun, die nicht in der Bibliothek liegen.
 
-DIP Workbench speichert diese Angaben im Katalog und nicht in den Bilddateien. Andere Programme sehen sie deshalb nicht. Nur Schlagwörter und [Bildtexte](#bildtexte) gibt der [Export](#aufnahmeort-und-andere-angaben) in die neuen Dateien mit.
+DIP Workbench speichert diese Angaben im Katalog und nicht in den Bilddateien. Über [XMP-Begleitdateien](#xmp-begleitdateien-abgleichen) kannst du Sterne, Farben, Schlagwörter und [Bildtexte](#bildtexte) mit anderen Programmen austauschen.
 
 ### Sterne und Farben
 
@@ -339,7 +342,7 @@ Die Farben sind **Rot**, **Gelb**, **Grün**, **Blau** und **Violett**. Was sie 
 1. Tippe rechts unter **Schlagwörter** in das Feld, zum Beispiel „Urlaub, Meer“. Das Komma trennt mehrere Schlagwörter.
 2. Drücke Enter.
 
-Das kleine Kreuz entfernt ein Schlagwort von allen ausgewählten Bildern. Enthält die Datei schon Schlagwörter aus einem anderen Programm, auch in einer XMP-Datei daneben, bietet DIP Workbench einen Knopf wie „3 Schlagwörter aus der Datei übernehmen“ an.
+Das kleine Kreuz entfernt ein Schlagwort von allen ausgewählten Bildern. Enthält die Datei noch nicht übernommene Schlagwörter aus einem anderen Programm, auch in einer XMP-Datei daneben, bietet DIP Workbench einen Knopf wie „3 Schlagwörter aus der Datei übernehmen“ an.
 
 Unter **Bibliothek → Schlagwörter** öffnet ein Klick auf eine Kachel alle zugehörigen Bilder. **Zurück** oben oder Cmd + [ führt wieder zur Übersicht.
 
@@ -347,20 +350,61 @@ DIP Workbench kann dir auch passende Schlagwörter [vorschlagen](#schlagwörter-
 
 ### Bildtexte
 
-Unter den Schlagwörtern steht rechts der Abschnitt **Bildtexte** mit den Feldern **Titel**, **Beschreibung**, **Fotograf**, **Copyright** und **Anlass**. Andere Programme nennen sie IPTC-Angaben.
+Unter den Schlagwörtern steht rechts der Abschnitt **Bildtexte** mit den Feldern **Titel**, **Überschrift**, **Beschreibung**, **Ersteller**, **Copyright** und **Anlass**. Titel und Überschrift kannst du getrennt vergeben, zum Beispiel „Hafen 03“ als Titel und „Die erste Fähre legt ab“ als Überschrift.
 
 1. Klicke in ein Feld und tippe den Text.
 2. Drücke Enter oder klicke woanders hin. Der Text gilt dann für alle ausgewählten Bilder.
 
-Bei **Fotograf**, **Copyright** und **Anlass** schlägt DIP Workbench beim Tippen vor, was du schon einmal vergeben hast. Leerst du ein Feld, ist der Text gelöscht, auch wenn er in der Datei steht.
+Klicke auf **IPTC Core** oder **IPTC Extension**, um weitere Felder aufzuklappen.
+
+- Unter **IPTC Core** findest du etwa Alternativtext, Bildnachweis, Kontaktdaten und Nutzungsbedingungen.
+- Unter **IPTC Extension** kannst du zum Beispiel den Aufnahmeort und die abgebildeten Orte getrennt beschreiben. Trägst du bei **IPTC-Bewertung** einen Wert von 0 bis 5 ein, setzt du damit auch die Sterne. Eine 0 entfernt die Sterne.
+- Steht im Feld „Mit Semikolon trennen“, kannst du mehrere Werte eingeben, etwa zwei Namen unter **Ersteller**. Prüfe Codes und Formate selbst. DIP Workbench prüft die Angaben nicht auf Einhaltung des IPTC-Standards.
+- Für zusammengehörende Angaben öffnest du mit **Hinzufügen …** oder **Bearbeiten** ein eigenes Fenster. Unter **Abgebildete Orte** kannst du etwa Stadt und Land eintragen und mit **Weiterer Eintrag** einen zweiten Ort ergänzen. **Eintrag entfernen** löscht die Angaben zu einem Ort. Bestätige mit **Übernehmen**.
+
+Bei **Ersteller**, **Copyright** und **Anlass** schlägt DIP Workbench beim Tippen vor, was du schon einmal vergeben hast. Leerst du ein Feld, ist der Text gelöscht, auch wenn er in der Datei steht.
 
 Hast du mehrere Bilder ausgewählt, steht im Feld nur ein Text, den alle gemeinsam haben. Sonst steht dort grau „Verschieden“. Tippst du dann etwas, fragt DIP Workbench zuerst, ob es den Text bei allen ersetzen soll, und nennt ein Beispiel für das, was bisher dasteht. Mit **Nein** bleibt alles, wie es war.
 
-Texte, die schon in der Datei stehen, liest DIP Workbench beim Abgleich: aus den EXIF-, IPTC- und XMP-Angaben und aus einer XMP-Datei daneben, etwa `foto.xmp` oder `foto.jpg.xmp` von Lightroom. Die XMP-Datei geht vor, denn dort stehen meist die zuletzt bearbeiteten Angaben. Bei Videos liest DIP Workbench Titel, Beschreibung, Fotograf und Copyright aus dem Video und eine XMP-Datei daneben.
+Nach dem Update auf 0.22.0 liest DIP Workbench die zusätzlichen Felder beim nächsten Abgleich ein. Eigene Einträge bleiben erhalten.
 
-Was du hier änderst, steht wie Sterne und Schlagwörter nur im Katalog. Die Originale bleiben unverändert, auch eine XMP-Datei daneben legt DIP Workbench nicht an. Andere Programme sehen deine Bildtexte erst in [exportierten Kopien](#aufnahmeort-und-andere-angaben). Suchen kannst du sie mit [Feldern](#mit-feldern-suchen) wie `fotograf:` oder `text:`.
+Texte, die schon in der Datei stehen, liest DIP Workbench beim Abgleich: aus den EXIF-, IPTC- und XMP-Angaben und aus einer XMP-Datei daneben, etwa `foto.xmp` oder `foto.jpg.xmp` von Lightroom. Die XMP-Datei geht vor, denn dort stehen meist die zuletzt bearbeiteten Angaben. Bei mehrsprachigen XMP-Texten übernimmt DIP Workbench die Standardfassung (`x-default`) oder, wenn sie fehlt, die erste Fassung. Nur diese eine Fassung gelangt als `x-default` in exportierte Bilder. Bei Videos liest DIP Workbench Titel, Beschreibung, Ersteller und Copyright aus dem Video und eine XMP-Datei daneben.
+
+Deine Änderungen stehen im Katalog. Die Originale bleiben unverändert. Andere Programme sehen deine Bildtexte in [XMP-Begleitdateien](#xmp-begleitdateien-abgleichen) oder in [exportierten Kopien](#aufnahmeort-und-andere-angaben). Suchen kannst du sie mit [Feldern](#mit-feldern-suchen) wie `ersteller:` oder `text:`. Frühere Suchen mit `fotograf:` und `photographer:` funktionieren weiterhin.
 
 Nach dem Update auf 0.20.0 liest der erste Abgleich die Angaben aller Dateien einmal neu. Bei großen Bibliotheken dauert das eine Weile.
+
+### IPTC-Vorlagen
+
+Wiederkehrende Angaben wie das Copyright für einen Auftrag kannst du für mehrere Fotos und Videos auf einmal eintragen.
+
+1. Wähle die Dateien aus und öffne **Bearbeiten → IPTC-Vorlagen …**. Im Raster findest du den Befehl auch mit einem Rechtsklick auf die Auswahl.
+2. Wähle unter **Vorlage** eine gespeicherte Vorlage oder **Neue Vorlage**. Fülle nach Bedarf **Ersteller**, **Copyright**, **Kontaktdaten** und **Nutzungsbedingungen** aus. Was du leer lässt, bleibt in der Auswahl unverändert.
+3. Klicke auf **Vorschau**. Die **IPTC-Vorschau** zeigt die Zahl der betroffenen Dateien und wie viele vorhandene Angaben ersetzt werden. Unter jedem Dateipfad siehst du die geänderten Felder mit **Vorher** und **Nachher**.
+4. Prüfe besonders die **Kontaktdaten**. Sie gelten zusammen als ein Feld. Steht in der Vorlage nur die E-Mail-Adresse, ersetzt sie den gesamten bisherigen Kontakt einschließlich der Telefonnummer. Mit **Abbrechen** bleibt alles beim Alten.
+5. Klicke auf **Vorlage anwenden**. DIP Workbench speichert die Änderungen im Katalog. Hast du **XMP bei Änderungen automatisch schreiben** eingeschaltet, überträgt die App die geänderten Felder auch in die [XMP-Begleitdateien](#xmp-begleitdateien-abgleichen). Die Originale bleiben unverändert.
+
+**Vorlagen verwalten.** Du kannst die Vorlage auch ohne Dateiauswahl speichern. Gib einen **Vorlagennamen** ein und klicke auf **Vorlage speichern**. Bei einem bereits vergebenen Namen fragt DIP Workbench vor dem Ersetzen nach. Zum Entfernen wählst du die Vorlage aus, klickst auf **Löschen** und bestätigst die Rückfrage. Bereits angewendete Bildtexte bleiben erhalten.
+
+Die Vorlagen stehen in den Einstellungen und gehören zur [Katalogsicherung](#datensicherung). Für eine einmalige Änderung kannst du direkt zur **Vorschau** gehen, ohne die Vorlage zu speichern.
+
+### XMP-Begleitdateien abgleichen
+
+Eine XMP-Begleitdatei liegt im selben Ordner wie das Foto oder Video. So können Programme Angaben austauschen, ohne das Original zu verändern. Beim ersten Abgleich nach dem Update auf 0.23.0 und beim Aufnehmen neuer Dateien liest DIP Workbench auch Sterne, Farben und Schlagwörter ein. Vorhandene Sterne und Farben bleiben erhalten. Für spätere Änderungen aus anderen Programmen kannst du die Begleitdatei gezielt einlesen.
+
+Wähle ein oder mehrere Fotos oder Videos aus und öffne **Bearbeiten**.
+
+- **XMP-Begleitdateien schreiben …** überträgt Sterne, Farbe, Schlagwörter und Bildtexte aus dem Katalog. DIP Workbench legt bei Bedarf eine Begleitdatei an. Andere Angaben darin, etwa Entwicklungseinstellungen, bleiben erhalten.
+- **XMP-Begleitdateien einlesen …** übernimmt die Angaben aus der Begleitdatei in den Katalog. Schlagwörter kommen zu den vorhandenen hinzu. Felder, die in der Begleitdatei fehlen, bleiben im Katalog erhalten. Bei Farben erkennt DIP Workbench die deutschen und englischen Namen seiner fünf Farben.
+- **XMP bei Änderungen automatisch schreiben** ist anfangs aus. Schaltest du es ein, schreibt DIP Workbench bei einer Änderung jeweils das betroffene Feld. Änderst du zum Beispiel den Titel, bleiben die Schlagwörter in der Begleitdatei unverändert. Für bereits vorhandene Angaben nutze **XMP-Begleitdateien schreiben …**.
+
+Bevor abweichende Werte ersetzt werden, fragt DIP Workbench nach. **Ja** übernimmt die Änderungen für diese Datei, **Nein** überspringt sie und **Abbrechen** überspringt auch den Rest der Auswahl. Bereits übernommene Änderungen bleiben bestehen. Die Statusleiste zeigt das Ergebnis. Warte vor dem Beenden, bis der Abgleich fertig ist.
+
+**Welche Datei gehört wozu?** Bei einem einzelnen RAW wie `Hafen.NEF` entsteht `Hafen.xmp`, bei anderen Formaten etwa `Hafen.jpg.xmp` oder `Hafen.mov.xmp`. Eine vorhandene Begleitdatei mit vollständigem Dateinamen hat Vorrang. Liegen `Hafen.NEF` und `Hafen.jpg` im selben Ordner, kann DIP Workbench eine gemeinsame `Hafen.xmp` einlesen. Schreibst du zum ersten Mal eine Änderung für das RAW, übernimmt DIP Workbench den Inhalt der gemeinsamen Datei samt Entwicklungseinstellungen in `Hafen.NEF.xmp`. Nur die geänderten Felder werden angepasst. Bevor DIP Workbench abweichende Werte ersetzt, fragt es nach. Für das JPEG funktioniert das genauso mit `Hafen.jpg.xmp`. Die gemeinsame `Hafen.xmp` bleibt unverändert. Mehr dazu unter [Sprachnotizen und XMP-Dateien](#sprachnotizen-und-xmp-dateien).
+
+Manche Programme lesen XMP-Begleitdateien nur bei RAW-Dateien. Prüfe bei JPEGs und Videos, ob das andere Programm die Angaben übernimmt.
+
+Unlesbare Begleitdateien, symbolische Links und XMP-Dateien über 4 MB meldet DIP Workbench beim manuellen Abgleich als Fehler. Auch wenn beim Schreiben mehrere Begleitdateien gleich gut passen oder ein Feld unbekannte Zusatzangaben enthält, kann DIP Workbench die Änderung ablehnen.
 
 ### Sammlungen
 
@@ -389,6 +433,32 @@ Sammlungen lassen sich verschachteln, so tief du möchtest. Zum Beispiel „Thai
 - In Menüs und beim Export steht der ganze Name, etwa „Thailand › Bangkok“.
 
 Bis 0.20 hießen Sammlungen „Alben“. Vorhandene Alben sind nach dem Update als Sammlungen auf der obersten Ebene da.
+
+## Workflows erstellen
+
+Mit einem Workflow kannst du zum Beispiel auf jedem Shooting die Fotos und Videos mit mindestens vier Sternen zur
+Sammlung „Portfolio“ hinzufügen und ihnen das Schlagwort „Ausgewählt“ geben.
+
+1. Wähle im Ordner oder in der Bibliothek die Fotos und Videos aus. Öffne links **Workflows** und klicke auf
+   **Neuer Workflow**. Die Karte **Aktuelle Auswahl** zeigt die Quelle des Ablaufs.
+2. Stell in **Bewertung filtern** die Mindestzahl der Sterne ein. Wähle in **Zu Sammlung hinzufügen** eine vorhandene
+   Sammlung und trage in **Schlagwort setzen** dein Schlagwort ein.
+3. Über das Plus zwischen den Karten fügst du an dieser Stelle einen Baustein ein. Im Menü **⋯** einer Karte
+   kannst du sie verschieben oder entfernen. Die Bausteine laufen von oben nach unten. Ein Filter wirkt auf
+   die Schritte unter ihm.
+4. Rechts zeigt die **Vorschau**, wie viele Dateien nach dem Filter übrig sind und wie viele jede Aktion ändert.
+   Bereits enthaltene oder verschlagwortete Dateien sind in den Zahlen separat aufgeführt. Unter den Miniaturen
+   zeigt **Alle … anzeigen** bei Bedarf alle Dateien mit geplanten Änderungen.
+5. Klicke auf eine Kachel in der Vorschau, um ihr Häkchen zu entfernen oder wieder zu setzen. Abgewählte Dateien
+   bleiben in der Vorschau sichtbar. Wenn du **Workflows** erneut öffnest, gelten wieder die Häkchen aus dem
+   Raster, aus dem du wechselst.
+6. Klicke auf **Workflow ausführen**, um die angezeigten Änderungen für die angehakten Dateien zu übernehmen. Mit einem Namen und **Speichern**
+   taucht der Ablauf unter **Gespeicherte Workflows** auf. Um ihn erneut zu verwenden, markiere andere Dateien und
+   öffne den gespeicherten Ablauf.
+
+Der Katalog speichert den Ablauf und seine Einstellungen. Die Auswahl der Dateien kommt beim Öffnen von **Workflows**
+aus der Ansicht, aus der du wechselst. Die Aktionen schreiben in den Katalog. Auch bei eingeschalteter XMP-Automatik
+bleiben die Begleitdateien unverändert.
 
 ## Schlagwörter vorschlagen lassen
 
@@ -517,7 +587,7 @@ Gibst du einem Gesicht den Namen einer ausgeblendeten Person, gehört es zu ihr,
 
 ## Ein Bild groß ansehen
 
-Öffne ein Bild mit einem Doppelklick, mit Enter oder mit der Leertaste.
+Öffne ein Bild mit einem Doppelklick oder mit der Leertaste. Mit Return oder Enter kannst du es im Raster [umbenennen](#dateien-umbenennen).
 
 ![Einzelansicht mit Rahmen um drei Gesichter](bilder/einzelansicht.png)
 
@@ -526,6 +596,14 @@ Gibst du einem Gesicht den Namen einer ausgeblendeten Person, gehört es zu ihr,
 - Ein vergrößertes Bild verschiebst du mit gedrückter Maustaste.
 - In PDF- und TIFF-Dateien mit mehreren Seiten blätterst du mit Bild ↑ und Bild ↓ oder mit den Pfeilen neben der Seitenzahl.
 - Esc oder Enter führt zurück zur Übersicht.
+
+Bei Zoomstufen unter 100 % berechnet DIP Workbench im Hintergrund eine verkleinerte Fassung des sichtbaren
+Fotoausschnitts. Das passiert beim Einpassen, beim manuellen Zoomen und beim Verschieben. Feine Linien flimmern dadurch
+weniger. Das gilt auch beim Vergleich und bei der Duplikatprüfung. Bei 100 % siehst du das Foto in seiner
+Originalauflösung.
+
+Beim Blättern bereitet DIP Workbench die gefilterte Ansicht vor, bevor es das eingepasste Foto anzeigt. Die App hält
+zuletzt verwendete Ansichten im Speicher und kann sie beim Zurückblättern wiederverwenden.
 
 ### Gesichtsrahmen
 
@@ -701,9 +779,19 @@ Gut zu wissen:
 
 ## Dateien umbenennen
 
+### Eine Datei im Raster
+
+1. Wähle ein Foto oder Video aus. Drücke **Return**, **Enter** oder **F2**, klicke nach einer kurzen Pause auf den Namen oder wähle **Bearbeiten → Umbenennen …**.
+2. Tippe den neuen Namen direkt unter der Miniatur ein. Lass die Dateiendung weg. Gibst du für `DSC_1234.JPG` den Namen `Hafen` ein, heißt die Datei danach `Hafen.JPG`.
+3. Drücke **Enter** oder klicke woanders hin, um den Namen zu übernehmen. **Esc** verwirft die Eingabe.
+
+Der Name darf weder einen Schrägstrich noch einen Doppelpunkt enthalten und nicht mit einem Punkt beginnen. Ist der neue Name schon vergeben, bleibt die Datei unverändert.
+
+### Mehrere Dateien auf einmal
+
 ![Fenster zum Umbenennen mit Vorlage, Bausteinen und Vorschau](bilder/umbenennen.png)
 
-1. Wähle die Dateien aus und drücke **F2** oder wähle **Bearbeiten → Umbenennen …**.
+1. Wähle mehrere Dateien im Raster aus und drücke **Return**, **Enter** oder **F2** oder wähle **Bearbeiten → Umbenennen …**.
 2. Wähle eine **Vorlage**, zum Beispiel **Datum und Uhrzeit**, oder stelle den Namen selbst zusammen. Ein Klick auf einen Baustein fügt ihn im Feld **Neuer Name** ein. Eigenen Text kannst du dazuschreiben.
 3. Prüfe die Vorschau.
 4. Klicke auf **Umbenennen**.
@@ -722,7 +810,7 @@ Umbenennen lässt sich nicht rückgängig machen. Deine Angaben wie Sterne und S
 ### Gut zu wissen
 
 - Ist die Uhrzeit unbekannt, steht statt ihr eine Nummer, die jeden Tag bei 001 beginnt.
-- Wäre ein Name doppelt, hängt DIP Workbench „-2“, „-3“ und so weiter an.
+- Wäre beim Umbenennen mehrerer Dateien ein Name doppelt, hängt DIP Workbench „-2“, „-3“ und so weiter an.
 - Wähle RAW-Datei und JPG einer Aufnahme zusammen aus. Dann bekommen beide denselben neuen Namen.
 - Bei mehreren Dateien bestimmst du unter **Nummerieren nach** die Reihenfolge und die erste Nummer.
 - **Speichern …** sichert dein Muster als eigene Vorlage. **Löschen** entfernt eine eigene Vorlage.
@@ -766,7 +854,7 @@ Von PDF- und TIFF-Dateien exportiert DIP Workbench die erste Seite. Mit **Alle S
 
 Videos wandelt DIP Workbench nicht um. Es kopiert sie unverändert, egal welches Format du wählst.
 
-Sterne, Farben, Schlagwörter und Personen aus dem Katalog landen nicht in den exportierten Dateien.
+[XMP-Begleitdateien](#xmp-begleitdateien-abgleichen) selbst werden nicht mitexportiert. Welche Bildtexte und Schlagwörter in die Kopien gelangen, bestimmst du unter [Übernehmen](#aufnahmeort-und-andere-angaben).
 
 ### Vorlagen für Instagram und Facebook
 
@@ -913,9 +1001,9 @@ Die Zugangsdaten speichert rclone in seinen eigenen Einstellungen, DIP Workbench
 
 ### Aufnahmeort und andere Angaben
 
-Möchtest du Bilder weitergeben, ohne den Aufnahmeort zu verraten, entferne neben **Übernehmen** das Häkchen bei **GPS-Koordinaten**. Ohne **EXIF-Angaben** fallen auch Datum, Kameradaten, [Bildtexte](#bildtexte) und Schlagwörter weg. PDF-Dateien enthalten diese Angaben nie. Die [Vorlagen für Instagram und Facebook](#vorlagen-für-instagram-und-facebook) entfernen beide Häkchen von selbst.
+Entferne neben **Übernehmen** das Häkchen bei **GPS-Koordinaten**, um die Koordinaten auch aus den IPTC-Ortsangaben wegzulassen. Ortsnamen und Adressen bleiben in den Bildtexten stehen. Möchtest du sie ebenfalls weglassen, entferne auch das Häkchen bei **EXIF-Angaben**. Ohne **EXIF-Angaben** fallen auch Datum, Kameradaten, [Bildtexte](#bildtexte) und Schlagwörter weg. PDF-Dateien enthalten diese Angaben nie. Die [Vorlagen für Instagram und Facebook](#vorlagen-für-instagram-und-facebook) entfernen beide Häkchen von selbst.
 
-Mit **EXIF-Angaben** schreibt DIP Workbench deine Schlagwörter und die Bildtexte in die neuen Dateien, als XMP in JPEG, PNG, TIFF, WebP, AVIF und HEIC, Beschreibung, Fotograf und Copyright zusätzlich als EXIF. So sehen auch andere Programme, was du in DIP Workbench eingetragen hast. Was du in DIP Workbench geändert hast, gilt vor dem, was in der Datei steht. Kennt der Katalog eine Datei noch nicht, etwa in der Ordneransicht oder vor dem ersten Abgleich, nimmt DIP Workbench die Bildtexte aus der Datei. Einen Bildtext, den du gelöscht hast, bekommt auch die Kopie nicht. Videos und mit **Original unverändert** kopierte Dateien bleiben, wie sie sind.
+Mit **EXIF-Angaben** schreibt DIP Workbench deine Schlagwörter und die Bildtexte in die neuen Dateien, als XMP in JPEG, PNG, TIFF, WebP, AVIF und HEIC, Beschreibung, Ersteller und Copyright zusätzlich als EXIF. So sehen auch andere Programme, was du in DIP Workbench eingetragen hast. Was du in DIP Workbench geändert hast, gilt vor dem, was in der Datei steht. Kennt der Katalog eine Datei noch nicht, etwa in der Ordneransicht oder vor dem ersten Abgleich, nimmt DIP Workbench die Bildtexte aus der Datei. Einen Bildtext, den du gelöscht hast, bekommt auch die Kopie nicht. Videos und mit **Original unverändert** kopierte Dateien bleiben, wie sie sind.
 
 **Achtung:** Videos und mit **Original unverändert** kopierte Dateien behalten alle Angaben samt Aufnahmeort, auch wenn **GPS-Koordinaten** nicht angehakt ist. Das Fenster weist unten darauf hin. Wähle für Fotos ein anderes Format, wenn der Ort nicht mitgehen soll. Aus Videos kann DIP Workbench ihn nicht entfernen.
 
@@ -1089,7 +1177,9 @@ Für F2 und andere F-Tasten musst du auf manchen Mac-Tastaturen zusätzlich fn d
 
 | Taste | Wirkung |
 |---|---|
-| Enter oder Leertaste | Bild öffnen |
+| Leertaste | Foto oder Video öffnen |
+| Return, Enter oder F2 | Eine Datei direkt umbenennen, bei mehreren das Fenster zum Umbenennen öffnen |
+| Enter oder Esc beim Umbenennen unter der Miniatur | Namen übernehmen oder Eingabe verwerfen |
 | C | Auswahl vergleichen |
 
 ### In der Einzelansicht
@@ -1125,7 +1215,7 @@ Für F2 und andere F-Tasten musst du auf manchen Mac-Tastaturen zusätzlich fn d
 
 ## Datensicherung
 
-Sichere zwei Dinge: **deine Fotos** und **den Katalog**. Sterne, Farben, Schlagwörter, Sammlungen und Personen stehen nur im Katalog.
+Sichere zwei Dinge: **deine Fotos** und **den Katalog**. Sichere die XMP-Begleitdateien zusammen mit den Fotos und Videos. Sie ersetzen keine Katalogsicherung, denn etwa Sammlungen und die Zuordnung erkannter Gesichter stehen nur im Katalog.
 
 ### Katalog sichern
 
@@ -1139,7 +1229,7 @@ Es entsteht eine einzelne Datei mit der Endung `.dipcat`. Du musst DIP Workbench
 |---|---|
 | Personen mit Namen, Gesichter und Ignorierte | Fotos und Videos |
 | Sterne, Farben, Schlagwörter und Sammlungen, auch offene und verworfene Vorschläge | Miniaturen, DIP Workbench erzeugt sie neu |
-| Bibliotheksordner und Einstellungen | KI-Modelle und Ortsdaten, du kannst sie neu laden |
+| Bibliotheksordner, Workflows und Einstellungen | KI-Modelle und Ortsdaten, du kannst sie neu laden |
 
 Die Datei ist nicht verschlüsselt und enthält Namen und Gesichtsmerkmale. Gib sie deshalb nicht weiter.
 
@@ -1147,7 +1237,7 @@ DIP Workbench sichert nicht regelmäßig von selbst. Sichere den Katalog deshalb
 
 ### Katalog zurückspielen
 
-Das Zurückspielen ersetzt den ganzen jetzigen Katalog und die Einstellungen. Nur die Sprache und die Fenstergröße dieses Mac bleiben. Deine Fotos und Videos bleiben unverändert.
+Das Zurückspielen ersetzt den ganzen jetzigen Katalog und die Einstellungen. Nur die Sprache, die Fenstergröße und der Ort des Katalogordners dieses Mac bleiben. Deine Fotos und Videos bleiben unverändert.
 
 1. Auf einem neuen Mac: Kopiere möglichst zuerst deine Fotos und verbinde externe Laufwerke.
 2. Wähle **Datei → Katalog zurückspielen …** und öffne die Sicherung. Sie endet auf `.dipcat` oder, wenn sie noch aus Bildwerk stammt, auf `.bildwerk`.
@@ -1166,12 +1256,26 @@ Stammt die Sicherung aus einer neueren Version von DIP Workbench, wird sie abgel
 Vor jedem Zurückspielen sichert DIP Workbench den jetzigen Katalog von selbst. Die letzten 5 Stände bleiben erhalten.
 
 1. Wähle **Datei → Katalog zurückspielen …**.
-2. Drücke im Auswahlfenster **Cmd + Umschalt + G** und gib `~/Library/Application Support/DIP Workbench/backups` ein.
+2. Öffne im Auswahlfenster im Katalogordner den Ordner `backups`, also `~/Pictures/DIP Workbench/backups`, wenn du den Katalog nicht verschoben hast.
 3. Öffne die Datei **Vor dem Zurückspielen** mit dem passenden Datum und spiele sie wie oben zurück.
 
 ### Wo der Katalog liegt
 
-Der Katalog und die Einstellungen liegen im Ordner `~/Library/Application Support/DIP Workbench`. Du kannst diesen Ordner auch von Hand kopieren, aber nur, wenn DIP Workbench beendet ist. Eine solche Kopie lässt sich nicht über das Menü zurückspielen.
+Wie bei Lightroom liegen Katalog, Miniaturen und die Sicherungen vor dem Zurückspielen zusammen in einem Ordner, dem Katalogordner. Er liegt anfangs in deinem Ordner „Bilder“ unter `~/Pictures/DIP Workbench`. Einstellungen, KI-Modelle und Ortsdaten gehören zu diesem Mac und bleiben in `~/Library/Application Support/DIP Workbench`, die Kartenbilder in `~/Library/Caches/DIP Workbench`.
+
+Bis Version 0.28 lag der Katalog ebenfalls in `~/Library/Application Support/DIP Workbench`. Beim ersten Start von 0.29.0 kopiert DIP Workbench ihn einmal in den Katalogordner, prüft die Kopie und nimmt Sicherungen und Miniaturen mit. Miniaturen, die nicht mitkommen, legt es neu an. Die alte Datei bleibt dort als `catalog vor dem Umzug.db` liegen. Läuft alles, kannst du sie löschen. Hat noch eine andere App den Katalog offen, bleibt er für diesen Start am alten Ort, und DIP Workbench versucht den Umzug beim nächsten Start wieder.
+
+So verschiebst du den Katalogordner, etwa auf ein externes Laufwerk:
+
+1. Wähle **Datei → Katalog verschieben …**. Oben steht, wo der Katalog jetzt liegt.
+2. Klicke auf **Verschieben …** und wähle den neuen Ort. Ist der gewählte Ordner leer, kommt der Katalog direkt hinein, sonst in einen neuen Ordner `DIP Workbench` darin. Liegt dort schon ein Katalog, bricht DIP Workbench ab.
+3. Warte, bis **Fertig** erscheint. Die Miniaturen ziehen danach im Hintergrund nach.
+
+Du musst DIP Workbench dafür nicht beenden. Läuft gerade ein Workflow oder ein XMP-Abgleich, warte, bis er fertig ist. Am alten Ort bleibt kein Katalog zurück.
+
+Ist der Katalogordner beim Start nicht erreichbar, etwa weil das Laufwerk fehlt, fragt DIP Workbench nach. Schließ das Laufwerk an und klicke auf **Nochmal versuchen**. Mit **Anderen Ordner wählen …** öffnest du einen anderen Katalogordner. Liegt darin noch kein Katalog, beginnt dort ein neuer, leerer.
+
+Du kannst den Katalogordner auch von Hand kopieren, aber nur, wenn DIP Workbench beendet ist. Eine solche Kopie lässt sich nicht über das Menü zurückspielen. Ein zurückgespielter Katalog landet immer im jetzigen Katalogordner.
 
 ## Datenschutz
 
@@ -1179,7 +1283,7 @@ Der Katalog und die Einstellungen liegen im Ordner `~/Library/Application Suppor
 
 Deine Fotos und Videos, alle Angaben im Katalog, die Gesichtserkennung, die Vorschläge für Schlagwörter, die Suche nach Bildinhalten, das Vergrößern mit KI und die Prüfung auf Unschärfe und geschlossene Augen. DIP Workbench hat kein Benutzerkonto. Fotos und Videos lädt es nur hoch, wenn du beim Export ausdrücklich ein Ziel aus rclone wählst, siehe [Hochladen mit rclone](#hochladen-mit-rclone). Beim [Export nach Apple Fotos](#nach-apple-fotos-exportieren) gibt DIP Workbench die Dateien nur an die App Fotos auf deinem Mac. Ist dort die iCloud-Fotomediathek eingeschaltet, lädt Fotos sie zu iCloud hoch.
 
-Der Katalog enthält Namen und Merkmale der erkannten Gesichter. Er ist nicht verschlüsselt. Wer deinen Benutzerordner lesen kann, kann auch den Katalog lesen. Dasselbe gilt für jede [Sicherung des Katalogs](#katalog-sichern): Wer die Datei hat, kann Namen und Gesichtsmerkmale lesen.
+Der Katalog enthält Namen und Merkmale der erkannten Gesichter. Er ist nicht verschlüsselt. Wer deinen Benutzerordner oder das Laufwerk mit dem [Katalogordner](#wo-der-katalog-liegt) lesen kann, kann auch den Katalog lesen. Dasselbe gilt für jede [Sicherung des Katalogs](#katalog-sichern): Wer die Datei hat, kann Namen und Gesichtsmerkmale lesen.
 
 ### Was ins Netz geht
 
@@ -1256,4 +1360,4 @@ Einige mitgelieferte Teile stehen unter der GPL oder LGPL. Wo es ihren Quelltext
 
 ### Wie viel Platz braucht DIP Workbench?
 
-Alle Zusatzdaten zusammen belegen etwa 1,6 GB, mehr als die Hälfte davon das Paket „Schlagwörter vorschlagen“. Dazu kommen der Katalog, bis zu 5 Sicherungen aus der Zeit vor einem Zurückspielen und der Zwischenspeicher für Miniaturen. Wird der Zwischenspeicher größer als 2 GB, löscht DIP Workbench beim Start die ältesten Miniaturen.
+Alle Zusatzdaten zusammen belegen etwa 1,6 GB, mehr als die Hälfte davon das Paket „Schlagwörter vorschlagen“. Dazu kommt der [Katalogordner](#wo-der-katalog-liegt) mit dem Katalog, bis zu 5 Sicherungen aus der Zeit vor einem Zurückspielen und den Miniaturen. Beim Abgleich der Bibliothek legt DIP Workbench die Miniaturen gleich mit an, damit das Raster später sofort Bilder zeigt. Ist auf der Platte weniger als 1 GB frei, lässt es das aus. Der Zwischenspeicher darf 2 GB oder 64 KB je Datei der Bibliothek belegen, je nachdem, was größer ist. Wird er größer, löscht DIP Workbench beim Start und nach dem Abgleich die Miniaturen, die am längsten nicht gebraucht wurden.

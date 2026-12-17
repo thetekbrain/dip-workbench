@@ -5,7 +5,7 @@ import struct
 
 from PIL import Image
 
-from dip_workbench import batch, indexer, metadata, query
+from dip_workbench import batch, indexer, iptc, metadata, query
 from dip_workbench.catalog import Catalog
 
 
@@ -47,7 +47,7 @@ def test_read_texts(tmp_path):
         '<rdf:Description xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/" photoshop:Headline="Am See"/>'
         '</rdf:RDF></x:xmpmeta>')
     (tmp_path / "b.mov").write_bytes(b"")
-    assert metadata.read(tmp_path / "b.mov").texts == {"title": "Am See"}
+    assert metadata.read(tmp_path / "b.mov").texts == {"headline": "Am See"}
 
 
 def test_texts_in_the_catalog(tmp_path):
@@ -72,6 +72,10 @@ def test_texts_in_the_catalog(tmp_path):
         def find(text):
             return sorted(p.rsplit("/", 1)[1] for p in catalog.find(query.parse(text)))
         assert find("fotograf:bea") == ["a.jpg"] and find("photographer:muster") == ["b.jpg"]
+        catalog.set_text([path], "headline", "Wetter")
+        catalog.set_text([path], "locationsShown", '[{"city":"Bonn"}]')
+        assert find("text:bonn") == ["a.jpg"] and not find("text:city")
+        assert find("ersteller:bea überschrift:wetter") == ["a.jpg"] and not find("titel:wetter")
         assert find("titel:neu") == ["a.jpg"] and find("text:BILDUNTERSCHRIFT") == ["b.jpg"]
         assert find("ohne:copyright") == ["a.jpg"] and find("-anlass:sommer") == ["a.jpg"]
         # Löschen der Kopie: Texte wandern mit, ohne vorhandene zu ersetzen
@@ -128,3 +132,42 @@ def test_older_catalog_reads_texts_again(tmp_path):
         assert catalog.texts([path])[path]["creator"] == "Anna Muster"
     finally:
         catalog.close()
+
+
+def test_iptc_core_extension(tmp_path):
+    import json
+
+    def sample(schema):
+        return {key: [sample(iptc.STRUCTURES[spec.kind])] if spec.kind in iptc.STRUCTURES
+                else "A & B; C" if spec.array else "Stadt <Ort>" for key, spec in schema.items()}
+
+    texts = {key: json.dumps(v, ensure_ascii=False) if isinstance(v, list) else v
+             for key, v in sample(iptc.FIELDS).items()}
+    assert len(texts) == 65  # Schlagwörter stehen im eigenen Abschnitt
+    packet = metadata.xmp_packet(texts)
+    assert metadata.xmp_texts(packet) == texts
+    assert b"<dc:creator><rdf:Seq><rdf:li>A &amp; B</rdf:li><rdf:li>C" in packet
+    assert b"<photoshop:Headline>" in packet and b"<dc:title>" in packet
+    assert b"<exif:GPSLatitude>" in packet
+    clean = metadata.xmp_packet(texts, keep_gps=False)
+    assert b"exif:GPS" not in clean and b"Iptc4xmpExt:City" in clean
+    movie = tmp_path / "test.mov"
+    movie.touch()
+    movie.with_suffix(".xmp").write_bytes(packet)
+    assert metadata.read(movie).texts == texts
+
+
+def test_iptc_contacts_and_places():
+    import json
+    packet = """<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns:c="http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/"
+        xmlns:e="http://iptc.org/std/Iptc4xmpExt/2008-02-29/">
+        <rdf:Description><c:CreatorContactInfo rdf:parseType="Resource">
+        <c:CiAdrCity>Hamburg</c:CiAdrCity></c:CreatorContactInfo>
+        <e:LocationShown><rdf:Bag><rdf:li e:City="Berlin"/>
+        <rdf:li rdf:parseType="Resource"><e:City>Köln</e:City></rdf:li>
+        </rdf:Bag></e:LocationShown></rdf:Description></rdf:RDF>"""
+    fields = metadata.xmp_texts(packet)
+    assert json.loads(fields["creatorContactInfo"]) == [{"city": "Hamburg"}]
+    assert iptc.text_example("locationsShown", fields["locationsShown"]) == "Berlin, Köln"
+    assert metadata.xmp_texts(metadata.xmp_packet(fields)) == fields

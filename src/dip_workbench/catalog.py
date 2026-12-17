@@ -19,7 +19,9 @@ from pathlib import Path
 
 import numpy as np
 
-from . import i18n, keywords, quality
+from . import i18n, iptc, keywords, quality
+from .i18n import tr
+from .workflows import Effect, Preview, Step
 
 LABELS = {1: "Rot", 2: "Gelb", 3: "Grün", 4: "Blau", 5: "Violett"}
 # Cosinus-Ähnlichkeit, ab der zwei Gesichter als dieselbe Person gelten (wie Immich).
@@ -40,6 +42,7 @@ CREATE TABLE IF NOT EXISTS files(
   dhash BLOB, clip BLOB, probe BLOB, digest BLOB, missing_since REAL,
   camera TEXT, lens TEXT,  -- NULL: noch nicht gelesen, leer: keine Angabe
   video_keys BLOB, video_frames BLOB, tags_done INTEGER NOT NULL DEFAULT 0,
+  xmp_flags INTEGER NOT NULL DEFAULT 0,
   sharpness REAL);  -- NULL: noch nicht gemessen, -1: nichts Messbares im Bild
 CREATE INDEX IF NOT EXISTS files_identity ON files(name, size, mtime_ns);
 CREATE INDEX IF NOT EXISTS files_taken ON files(taken);
@@ -60,6 +63,13 @@ CREATE TABLE IF NOT EXISTS album_files(
   file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
   PRIMARY KEY(album_id, file_id)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS album_files_file ON album_files(file_id);
+CREATE TABLE IF NOT EXISTS workflows(
+  id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS workflow_steps(
+  workflow_id INTEGER NOT NULL REFERENCES workflows(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL, kind TEXT NOT NULL, value,
+  album_id INTEGER REFERENCES albums(id) ON DELETE SET NULL,
+  PRIMARY KEY(workflow_id, position)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS persons(
   id INTEGER PRIMARY KEY, name TEXT NOT NULL DEFAULT '', hidden INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS faces(
@@ -163,6 +173,7 @@ class Catalog:
 
     def _prepare(self) -> None:
         # Für die Suche: Groß- und Kleinschreibung auch bei Umlauten gleich, „Ä“ wie „ä“
+        self._db.create_function("caption_text", 2, iptc.contents_text, deterministic=True)
         self._db.create_function("fold", 1, _fold, deterministic=True)
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.execute("PRAGMA foreign_keys=ON")
@@ -173,7 +184,8 @@ class Catalog:
         for name, kind in (("probe", "BLOB"), ("digest", "BLOB"), ("missing_since", "REAL"),
                            ("camera", "TEXT"), ("lens", "TEXT"), ("video_keys", "BLOB"),
                            ("video_frames", "BLOB"), ("tags_done", "INTEGER NOT NULL DEFAULT 0"),
-                           ("profile", "TEXT NOT NULL DEFAULT ''"), ("sharpness", "REAL")):
+                           ("profile", "TEXT NOT NULL DEFAULT ''"), ("sharpness", "REAL"),
+                           ("xmp_flags", "INTEGER NOT NULL DEFAULT 0")):
             if name not in columns:
                 self._db.execute(f"ALTER TABLE files ADD COLUMN {name} {kind}")
         if "eyes" not in {row[1] for row in self._db.execute("PRAGMA table_info(faces)")}:
@@ -195,6 +207,15 @@ class Catalog:
             # Seit Version 2 zählen bei der Schärfe nur noch große Gesichter: Fotos mit Gesichtern neu messen
             self._db.execute("UPDATE files SET sharpness=NULL WHERE id IN (SELECT file_id FROM faces WHERE score>0)")
             self._db.execute("PRAGMA user_version=2")
+
+        if self._db.execute("PRAGMA user_version").fetchone()[0] < 3:
+            # Neue IPTC-Felder beim nächsten Abgleich lesen. Eigene Bildtexte haben weiter Vorrang.
+            self._db.execute("UPDATE files SET camera=NULL")
+            self._db.execute("PRAGMA user_version=3")
+
+        if "xmp_flags" not in columns:
+            # Auch frühere Bibliotheken einmal einlesen, vorhandene Bewertungen behalten.
+            self._db.execute("UPDATE files SET camera=NULL")
 
     def _nest_albums(self) -> None:
         """Sammlungen verschachteln sich seit 0.21.0: Tabelle neu anlegen, weil der Name nur noch je Ebene eindeutig ist."""
@@ -223,6 +244,28 @@ class Catalog:
         with self._lock, closing(sqlite3.connect(source)) as db:
             db.backup(self._db)
             self._prepare()
+
+    def move_to(self, target: Path) -> None:
+        """Katalog an einen anderen Ort verschieben, ganz oder, bei einem Fehler, gar nicht."""
+        target = Path(target)
+        partial = target.with_name(target.name + ".teil")
+        with self._lock:
+            partial.unlink(missing_ok=True)
+            try:
+                with closing(sqlite3.connect(partial)) as copy:
+                    self._db.backup(copy)
+                    if copy.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                        raise sqlite3.DatabaseError("integrity_check")
+                os.replace(partial, target)
+            finally:
+                partial.unlink(missing_ok=True)
+            old = self.path
+            self._db.close()
+            self._db = sqlite3.connect(str(target), check_same_thread=False, isolation_level=None)
+            self.path = target
+            self._prepare()
+        for suffix in ("", "-wal", "-shm"):
+            Path(f"{old}{suffix}").unlink(missing_ok=True)
 
     def close(self) -> None:
         with self._lock:
@@ -350,15 +393,55 @@ class Catalog:
                                     ", ".join(dict.fromkeys(p for p in place if p)), file_id in in_album)
         return result
 
+    def import_marks(self, file_id: int, rating: int, label: int, tags: list[str]) -> None:
+        """Einmal beim Aufnehmen. Bits 1, 2 und 4 schützen auch bewusst geleerte Angaben, 8 merkt den Import."""
+        with self._write() as db:
+            stars, color, flags = db.execute(
+                "SELECT rating,label,xmp_flags FROM files WHERE id=?", (file_id,)).fetchone()
+            if flags & 8:
+                return
+            db.execute("UPDATE files SET rating=?,label=?,xmp_flags=xmp_flags|8 WHERE id=?",
+                       (stars if stars or flags & 1 else rating, color if color or flags & 2 else label, file_id))
+            if tags and not flags & 4:
+                db.executemany("INSERT OR IGNORE INTO tags VALUES(?,?)", [(file_id, tag) for tag in tags])
+                self._decide(file_id, tags)
+
+    def xmp_flags(self, path: str) -> int:
+        rows = self._all("SELECT xmp_flags FROM files WHERE path=?", (path,))
+        return rows[0][0] if rows else 0
+
+    def apply_xmp(self, path: str, values: dict) -> None:
+        """Bestätigte Änderungen einer Begleitdatei in einer Transaktion übernehmen."""
+        from . import xmp
+
+        file_id = self.ensure(path)
+        with self._write() as db:
+            for key, value in values.items():
+                if key == "keywords":
+                    db.executemany("INSERT OR IGNORE INTO tags VALUES(?,?)", [(file_id, t) for t in value])
+                    self._decide(file_id, value)
+                elif key == "label":
+                    db.execute("UPDATE files SET label=?,xmp_flags=xmp_flags|2 WHERE id=?",
+                               (xmp.color(value), file_id))
+                else:
+                    if key == "imageRating":
+                        db.execute("UPDATE files SET rating=?,xmp_flags=xmp_flags|1 WHERE id=?",
+                                   (xmp.stars(value), file_id))
+                    db.execute("INSERT OR REPLACE INTO texts(file_id,field,value,edited) VALUES(?,?,?,1)",
+                               (file_id, key, value))
+
     def set_rating(self, paths: list[str], rating: int) -> None:
         with self._write() as db:
             for path in paths:
-                db.execute("UPDATE files SET rating=? WHERE id=?", (rating, self.ensure(path)))
+                file_id = self.ensure(path)
+                db.execute("UPDATE files SET rating=?,xmp_flags=xmp_flags|1 WHERE id=?", (rating, file_id))
+                db.execute("UPDATE texts SET value=?,edited=1 WHERE file_id=? AND field='imageRating'",
+                           (str(rating), file_id))
 
     def set_label(self, paths: list[str], label: int) -> None:
         with self._write() as db:
             for path in paths:
-                db.execute("UPDATE files SET label=? WHERE id=?", (label, self.ensure(path)))
+                db.execute("UPDATE files SET label=?,xmp_flags=xmp_flags|2 WHERE id=?", (label, self.ensure(path)))
 
     def add_tags(self, paths: list[str], tags: Iterable[str]) -> None:
         clean = [t.strip() for t in tags if t.strip()]
@@ -378,6 +461,7 @@ class Catalog:
     def remove_tag(self, paths: list[str], tag: str) -> None:
         with self._write() as db:
             for path in paths:
+                db.execute("UPDATE files SET xmp_flags=xmp_flags|4 WHERE path=?", (path,))
                 db.execute("DELETE FROM tags WHERE tag=? AND file_id="
                            "(SELECT id FROM files WHERE path=?)", (tag, path))
 
@@ -659,8 +743,21 @@ class Catalog:
         """Einen Bildtext setzen; leer löscht ihn, auch wenn er in der Datei steht."""
         value = value.strip()
         with self._write() as db:
+            if key == "imageRating" and value in ("", "0", "1", "2", "3", "4", "5"):
+                self.set_rating(paths, int(value or 0))
             db.executemany("INSERT INTO texts VALUES(?,?,?,1) ON CONFLICT DO UPDATE SET value=excluded.value,edited=1",
                            [(self.ensure(path), key, value) for path in paths])
+
+    def apply_iptc_template(self, changes) -> None:
+        """Die bestätigten Felder zusammen speichern. Bei Änderungen seit der Vorschau alles abbrechen."""
+        with self._write() as db:
+            paths = list(dict.fromkeys(change.path for change in changes))
+            known = self.texts(paths)
+            if any(known.get(change.path, {}).get(change.field) != change.catalog_value for change in changes):
+                raise ValueError(tr("Die Bildtexte haben sich geändert. Öffne die Vorschau erneut."))
+            ids = {path: self.ensure(path) for path in paths}
+            db.executemany("INSERT INTO texts VALUES(?,?,?,1) ON CONFLICT DO UPDATE SET value=excluded.value,edited=1",
+                           [(ids[change.path], change.field, change.after) for change in changes])
 
     def text_values(self, key: str) -> list[str]:
         """Alle bisher vergebenen Werte eines Bildtexts, zum Vervollständigen."""
@@ -981,6 +1078,83 @@ class Catalog:
         return [r[0] for r in self._all(
             "WITH RECURSIVE sub(id) AS (SELECT ? UNION SELECT albums.id FROM albums JOIN sub ON albums.parent=sub.id) "
             "SELECT id FROM sub", (album_id,))]
+
+    # --- Workflows ---------------------------------------------------------
+
+    def workflows(self) -> list[tuple[int, str]]:
+        return self._all("SELECT id,name FROM workflows ORDER BY name COLLATE NOCASE,id")
+
+    def workflow_steps(self, workflow_id: int) -> tuple[Step, ...]:
+        return tuple(Step(kind, album if kind == "album" else value)
+                     for kind, value, album in self._all(
+                         "SELECT kind,value,album_id FROM workflow_steps WHERE workflow_id=? ORDER BY position",
+                         (workflow_id,)))
+
+    def save_workflow(self, workflow_id: int | None, name: str, steps: tuple[Step, ...]) -> int:
+        with self._write() as db:
+            if workflow_id is None:
+                workflow_id = db.execute("INSERT INTO workflows(name) VALUES(?)", (name,)).lastrowid
+            elif not db.execute("UPDATE workflows SET name=? WHERE id=?", (name, workflow_id)).rowcount:
+                raise ValueError(tr("Der gespeicherte Workflow fehlt."))
+            db.execute("DELETE FROM workflow_steps WHERE workflow_id=?", (workflow_id,))
+            db.executemany("INSERT INTO workflow_steps VALUES(?,?,?,?,?)",
+                           [(workflow_id, i, step.kind, None if step.kind == "album" else step.value,
+                             step.value if step.kind == "album" else None) for i, step in enumerate(steps)])
+            return workflow_id
+
+    def delete_workflow(self, workflow_id: int) -> None:
+        with self._write() as db:
+            db.execute("DELETE FROM workflows WHERE id=?", (workflow_id,))
+
+    def preview_workflow(self, selected: tuple[str, ...], steps: tuple[Step, ...]) -> Preview:
+        available = [path for path in dict.fromkeys(selected) if os.path.isfile(path)]
+        with self._lock:
+            return self._workflow_preview(selected, available, steps)
+
+    def execute_workflow(self, selected: tuple[str, ...], steps: tuple[Step, ...], preview: Preview) -> bool:
+        available = [path for path in dict.fromkeys(selected) if os.path.isfile(path)]
+        with self._write():
+            if self._workflow_preview(selected, available, steps) != preview:
+                return False
+            for effect in preview.effects:
+                if effect.step.kind == "album" and effect.paths:
+                    self.add_to_album(effect.step.value, list(effect.paths))
+                elif effect.step.kind == "tag" and effect.paths:
+                    self.add_tags(list(effect.paths), [effect.step.value])
+        return True
+
+    def _workflow_preview(self, selected: tuple[str, ...], available: list[str], steps: tuple[Step, ...]) -> Preview:
+        if not all(step.valid() for step in steps):
+            raise ValueError(tr("Vervollständige zuerst alle Bausteine."))
+        info = self.info(available)
+        ratings = {path: item.rating for path, item in info.items()}
+        effects = []
+        paths = available
+        additions: dict[Step, set[str]] = {}
+        # SQLite vergleicht Schlagwörter mit NOCASE nur bei ASCII ohne Groß- und Kleinschreibung.
+        ascii_lower = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+        for step in steps:
+            if step.kind == "rating":
+                paths = [path for path in paths if ratings.get(path, 0) >= step.value]
+                effects.append(Effect(step, tuple(paths)))
+                continue
+            key = step
+            if step.kind == "album":
+                if not self._all("SELECT 1 FROM albums WHERE id=?", (step.value,)):
+                    raise ValueError(tr("Die gewählte Sammlung fehlt."))
+                existing = {row[0] for part in _chunks(paths) for row in self._all(
+                    "SELECT path FROM album_files JOIN files ON files.id=file_id "
+                    f"WHERE album_id=? AND path IN ({_marks(part)})", (step.value, *part))}
+            else:
+                tag = step.value.strip().translate(ascii_lower)
+                key = Step("tag", tag)
+                existing = {path for path in paths if path in info and
+                            any(value.translate(ascii_lower) == tag for value in info[path].tags)}
+            earlier = additions.setdefault(key, set())
+            added = tuple(path for path in paths if path not in existing and path not in earlier)
+            earlier.update(added)
+            effects.append(Effect(step, added, len(paths) - len(added)))
+        return Preview(len(selected), len(set(selected)) - len(available), tuple(effects))
 
     # --- Personen ----------------------------------------------------------
 
