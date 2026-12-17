@@ -7,9 +7,49 @@ from collections.abc import Callable
 
 from PIL import Image
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, Signal
-from PySide6.QtGui import QImage
+from PySide6.QtGui import QColorSpace, QImage, QSurfaceFormat, QTransform
+
+from .. import formats
 
 log = logging.getLogger(__name__)
+
+
+_SCREEN = QColorSpace(QColorSpace.NamedColorSpace.DisplayP3)
+_wide = False  # erst nach use_wide_colors(), Tests bleiben bei sRGB
+
+
+def use_wide_colors() -> None:
+    """Fenster als Display P3 kennzeichnen, vor dem Anlegen der QApplication aufrufen.
+
+    Ohne Kennzeichnung zeigt macOS die Werte ungeprüft im Farbraum des Bildschirms: sRGB wirkt auf P3-Bildschirmen
+    zu kräftig, und Farben jenseits von sRGB gehen verloren. Mit ihr rechnet macOS auf jeden Bildschirm richtig um.
+    Die Grautöne der Oberfläche sehen in beiden Farbräumen gleich aus.
+    """
+    global _wide
+    surface = QSurfaceFormat.defaultFormat()
+    surface.setColorSpace(_SCREEN)
+    QSurfaceFormat.setDefaultFormat(surface)
+    formats.set_wide_profile(bytes(_SCREEN.iccProfile()))
+    _wide = True
+
+
+def for_screen(image: QImage) -> QImage:
+    """Bild mit sRGB-Werten in den Farbraum der Fenster umrechnen."""
+    if not _wide or image.isNull():
+        return image
+    image.setColorSpace(QColorSpace(QColorSpace.NamedColorSpace.SRgb))
+    return image.convertedToColorSpace(_SCREEN)
+
+
+def turn_qimage(image: QImage, turn: int) -> QImage:
+    """Drehung aus dem Katalog anwenden, wie formats.turn_image."""
+    if image.isNull() or not turn:
+        return image
+    if turn & formats.MIRRORED:
+        image = image.flipped(Qt.Orientation.Horizontal)
+    if turn & 3:
+        image = image.transformed(QTransform().rotate(90 * (turn & 3)))
+    return image
 
 
 def to_qimage(im: Image.Image) -> QImage:

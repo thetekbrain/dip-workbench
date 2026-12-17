@@ -24,6 +24,25 @@ def test_collects_texts_and_names_gaps(tmp_path, monkeypatch):
         licenses.collect(tmp_path, set())
 
 
+def test_modules_from_wrapped_toc(tmp_path):
+    # So schreibt PyInstaller die Liste, wenn der Pfad ein Leerzeichen enthält
+    (tmp_path / "PYZ-00.toc").write_text("""('/a/PYZ-00.pyz',
+ [('PIL.Image',
+   '/Users/x/DIP '
+   'Workbench/.venv/lib/python3.13/site-packages/PIL/Image.py',
+   'PYMODULE'),
+  ('pillow_jxl', '/x/site-packages/pillow_jxl/__init__.py', 'PYMODULE'),
+  ('json', '/x/lib/python3.13/json/__init__.py', 'PYMODULE'),
+  ('zipimport', None, 'PYMODULE')])""")
+    assert licenses.modules(tmp_path / "PYZ-00.toc") == {"PIL", "pillow_jxl"}
+
+
+def test_jxl_brings_libjxl_notice():
+    text, missing = licenses.collect(Path("/nonexistent"), {"pillow_jxl"})
+    assert "- pillow-jxl-plugin: GPL-3.0-or-later" in text and "- libjxl mit skcms und Brotli: BSD und MIT" in text
+    assert "JPEG XL Project Authors" in text and "Brotli Authors" in text and missing == []
+
+
 def test_license_window(app):
     from dip_workbench.ui.dialogs import LicenseDialog, QPlainTextEdit
     dialog = LicenseDialog()

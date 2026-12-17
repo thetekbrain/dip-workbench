@@ -35,6 +35,11 @@ LABEL_COLORS = {1: "#e5484d", 2: "#f5b800", 3: "#30a46c", 4: "#3b82f6", 5: "#8e4
 # Auf Kartenbildern, die in beiden Darstellungen hell sind
 MAP = dict(ink="#1b1b1b", line="#8a8a8a", empty="#d8d8d8", text="#333333")
 VIEWER = "#171717"  # Bildhintergrund im Betrachter, in beiden Darstellungen dunkel
+# Wählbare Hintergründe im Betrachter. Das Schachbrett liegt nur unter dem Bild und zeigt Transparenz.
+VIEWER_BACKGROUNDS = dict(dark=VIEWER, black="#000000", gray="#3a3a3a", checker=VIEWER)
+CHECKER = ("#3a3a3a", "#5a5a5a")
+SPLIT = ("#ffffff", "#0000006e")  # Trennlinie beim Vergleich mit Schieberegler und ihr dunkler Rand
+PIXEL_GRID = "#80808080"  # Linien zwischen den Pixeln bei starker Vergrößerung, halb durchsichtig
 
 _STAR = "M12 3.4l2.65 5.5 6 .8-4.4 4.15 1.1 5.95L12 16.9l-5.35 2.9 1.1-5.95L3.35 9.7l6-.8z"
 # 24er-Raster; „!“ am Anfang heißt gefüllt statt als Linie

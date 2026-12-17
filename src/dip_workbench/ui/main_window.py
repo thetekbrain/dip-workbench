@@ -39,7 +39,7 @@ from .review import ReviewPage
 from .thumbs import Thumbnails
 from .tags_page import TagsPage
 from .theme import CONTROL, GAP, PAD, ROW, TIGHT, draw_app_icon, theme
-from .viewer import CompareView, ImageLoader, Viewer
+from .viewer import CompareView, ImageLoader, ImageView, Viewer
 from .welcome import WelcomePage
 from .workflow_page import WorkflowPage
 from .xmp_sync import XmpSync
@@ -134,6 +134,9 @@ class MainWindow(QMainWindow):
         self._clip: ml.ClipModel | None = None
         self.thumbs = Thumbnails(catalog_dir / catalog_folder.THUMBS, self, library_size=self.catalog.count_files)
         self.loader = ImageLoader(self)
+        # Drehung aus dem Katalog; Miniaturen und Betrachter lesen in demselben Verzeichnis
+        self.turns: dict[str, int] = self.catalog.turns()
+        self.thumbs.turns = self.loader.turns = self.turns
         self._folder: str | None = None
         self._view: tuple = ()  # aktuelle Bibliotheksansicht, leer im Ordnermodus
         self._request = 0
@@ -602,6 +605,10 @@ class MainWindow(QMainWindow):
         self._auto_xmp.toggled.connect(lambda enabled: self.settings.setValue("auto_xmp", enabled))
         self._action(edit, tr("Sammlungen exportieren …"), self.export_albums)
         edit.addSeparator()
+        self._action(edit, tr("Nach rechts drehen"), lambda: self.turn("right"), "Ctrl+R")
+        self._action(edit, tr("Nach links drehen"), lambda: self.turn("left"), "Ctrl+Alt+R")
+        self._action(edit, tr("Spiegeln"), lambda: self.turn("mirror"))
+        edit.addSeparator()
         rating = edit.addMenu(tr("Bewertung"))
         for value in range(6):
             self._action(rating, "★" * value or tr("Keine"), lambda v=value: self.set_rating(v), str(value))
@@ -611,6 +618,7 @@ class MainWindow(QMainWindow):
 
         view = self.menuBar().addMenu(tr("&Ansicht"))
         self._action(view, tr("Vergleichen (2 bis 4 Bilder)"), self.open_compare, "C")
+        self._action(view, tr("Mit Schieberegler vergleichen (2 Bilder)"), lambda: self.open_compare(True), "Shift+C")
         self._action(view, tr("Ähnliche Bilder finden"), self.find_similar, "Ctrl+Shift+F")
         self._action(view, _REVEAL, self.reveal, "Ctrl+Shift+R")
         view.addSeparator()
@@ -619,6 +627,19 @@ class MainWindow(QMainWindow):
         self._action(view, tr("Aktualisieren"), self.reload, "F5")
         self._back_action = self._action(view, tr("Zurück"), self._go_back, "Ctrl+[")  # wie im Finder
         self._back_action.setEnabled(False)
+        view.addSeparator()
+        backgrounds = view.addMenu(tr("Hintergrund im Betrachter"))
+        self._backgrounds = QActionGroup(self)
+        for key, name in (("dark", tr("Dunkel")), ("black", tr("Schwarz")), ("gray", tr("Dunkelgrau")),
+                          ("checker", tr("Schachbrett unter dem Bild"))):
+            action = self._action(backgrounds, name, lambda k=key: self._set_view_style("viewer_background", k))
+            action.setCheckable(True)
+            action.setData(key)
+            self._backgrounds.addAction(action)
+        self._pixel_grid = self._action(view, tr("Pixel beim Vergrößern scharf zeigen"),
+                                        lambda: self._set_view_style("pixel_grid", self._pixel_grid.isChecked()))
+        self._pixel_grid.setCheckable(True)
+        self._apply_view_style()
         view.addSeparator()
         for dock in self._docks:
             action = dock.toggleViewAction()
@@ -641,6 +662,18 @@ class MainWindow(QMainWindow):
             action.setData(mode)
             modes.addAction(action)
         self._modes = modes
+
+    def _set_view_style(self, key: str, value) -> None:
+        self.settings.setValue(key, value)
+        self._apply_view_style()
+
+    def _apply_view_style(self) -> None:
+        background = self.settings.value("viewer_background", "dark")
+        pixels = self.settings.value("pixel_grid", True, type=bool)
+        ImageView.set_style(background, pixels)
+        for action in self._backgrounds.actions():
+            action.setChecked(action.data() == background)
+        self._pixel_grid.setChecked(pixels)
 
     def _about(self) -> None:
         box = QMessageBox(self)
@@ -1898,6 +1931,9 @@ class MainWindow(QMainWindow):
         self.viewer.set_volume(int(self.settings.value("volume", 100)),
                                self.settings.value("muted", False, type=bool))
         self.viewer.show_faces(self.settings.value("faces", True, type=bool))
+        self._apply_view_style()
+        self.turns.clear()
+        self.turns.update(self.catalog.turns())
         self._identical = []
         self.workflows.reset()
         self._leave_viewer()
@@ -2127,15 +2163,18 @@ class MainWindow(QMainWindow):
         self.viewer.open(paths if path in paths else [path], path)
         self.viewer.setFocus()
 
-    def open_compare(self) -> None:
+    def open_compare(self, slider: bool = False) -> None:
         paths = [p for p in self.grid.selected_paths() if self._is_image(p)]
         if self.pages.currentWidget() is not self._browser:
+            return
+        if slider and len(paths) != 2:
+            self.statusBar().showMessage(tr("Für den Schieberegler genau 2 Bilder auswählen"), 5000)
             return
         if not 2 <= len(paths) <= 4:
             self.statusBar().showMessage(tr("Zum Vergleichen 2 bis 4 Bilder auswählen"), 5000)
             return
         self.pages.setCurrentWidget(self.compare)
-        self.compare.open(paths)
+        self.compare.open(paths, slider)
         self.compare.setFocus()
 
     @staticmethod
@@ -2258,6 +2297,28 @@ class MainWindow(QMainWindow):
                 self._write_xmp(paths, "imageRating")
             self._changed(paths)
 
+    def turn(self, step: str) -> None:
+        """Drehen oder spiegeln, nur im Katalog. Export und Druck übernehmen es, das Original bleibt."""
+        paths = [p for p in self.targets() if formats.kind(p) != "video"]
+        if not paths:
+            return
+        result: dict[str, int] = {}
+        if not self._guarded(lambda: result.update(self.catalog.turn(paths, step)), tr("Drehen")):
+            return
+        for path, value in result.items():
+            if value:
+                self.turns[path] = value
+            else:
+                self.turns.pop(path, None)
+            self.thumbs.invalidate(path)
+        self.grid.viewport().update()
+        if self.pages.currentWidget() is self.viewer and self.viewer.path in result:
+            self.viewer.refresh()
+        self._changed(paths)
+
+    def _turn_of(self, path: str) -> int:
+        return self.turns.get(path, 0)
+
     def set_label(self, label: int) -> None:
         if paths := self.targets():
             if self._guarded(lambda: self.catalog.set_label(paths, label), tr("Farbe")):
@@ -2333,7 +2394,7 @@ class MainWindow(QMainWindow):
         """Für die Auswahl, in einer Sammlung ohne Auswahl für die ganze Sammlung."""
         if paths := self.targets():
             ExportDialog(self.tasks, self.settings, self, paths, model_dir=self.model_dir,
-                         notes=self._export_notes, location=self._export_location).exec()
+                         notes=self._export_notes, location=self._export_location, turn=self._turn_of).exec()
         elif self._view[:1] == ("album",) and self.pages.currentWidget() is self._browser:
             self.export_albums(self._view[1])
 
@@ -2346,7 +2407,7 @@ class MainWindow(QMainWindow):
             album_id = self._view[1]
         ExportDialog(self.tasks, self.settings, self, catalog=self.catalog,
                      chosen=(album_id,) if album_id else (), model_dir=self.model_dir,
-                     notes=self._export_notes, location=self._export_location).exec()
+                     notes=self._export_notes, location=self._export_location, turn=self._turn_of).exec()
 
     def _export_notes(self, path: str) -> tuple[dict[str, str], list[str]]:
         """Bildtexte und Schlagwörter für eine exportierte Datei; läuft im Hintergrund.
@@ -2382,7 +2443,7 @@ class MainWindow(QMainWindow):
             if self._printing is not None:  # druckt gerade noch
                 return
         page = self.pages.currentWidget()
-        view = PrintView(paths, self.tasks, self.settings, self, name)
+        view = PrintView(paths, self.tasks, self.settings, self, name, dict(self.turns))
         self._printing = view
         self.pages.addWidget(view)
         view.closed.connect(lambda report: self._close_print(view, page, report))

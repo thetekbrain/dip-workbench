@@ -165,6 +165,14 @@ Wichtige Regeln:
 3. `done` prüft, ob die Anfrage noch aktuell ist, und setzt das Modell.
 4. Beim Zeichnen meldet das Raster mit `Thumbnails.request_grid` die sichtbaren Dateien und die der nächsten zwei Bildschirmseiten in Scrollrichtung. Im Pool liegen nur so viele Aufträge, wie Threads frei sind, Vorausladen belegt höchstens die Hälfte. Ein neuer Ausschnitt ersetzt alle noch nicht gestarteten Wünsche. Der Delegate liest nur mit `lookup`, fertige Miniaturen meldet `ready`. Karte und Betrachter fordern einzeln mit `get` an.
 
+### Farben
+
+Ohne Angabe zeichnet macOS die Werte eines Qt-Fensters ungeprüft im Farbraum des Bildschirms, auf einem P3-Bildschirm
+wirkt sRGB dann zu bunt. `common.use_wide_colors()` kennzeichnet deshalb vor der `QApplication` alle Fenster als
+Display P3. Der Betrachter lädt mit `formats.load(…, wide=True)` gleich in P3, alles andere bleibt sRGB und geht vor der
+Anzeige durch `common.for_screen`. Export, Druck und die Miniaturen auf der Platte sind sRGB. Die Farben der Oberfläche
+sind sRGB-Werte, die als P3 gezeichnet werden; das sieht aus wie vorher. In Tests bleibt alles sRGB.
+
 ### Aufnahmedatum
 
 `metadata.capture` prüft in dieser Reihenfolge: Datum in der Datei, Datum im Dateinamen, Änderungsdatum. Zurück kommt ein Paar aus Datum und der Angabe, ob die Uhrzeit bekannt ist.
@@ -195,6 +203,7 @@ Eine Zeile je Datei, auch für Dateien außerhalb der Bibliothek.
 | `digest` | SHA-256 der ganzen Datei |
 | `missing_since` | Unix-Zeit, seit wann die Datei als fehlend gilt. `NULL`: vorhanden |
 | `camera`, `lens` | `NULL`: noch nicht gelesen. Leer: keine Angabe |
+| `turn` | Drehung nur im Katalog: Bits 0 und 1 Vierteldrehungen im Uhrzeigersinn, Bit 2 vorher gespiegelt. Rechnen mit `formats.turn_after`, `turn_image`, `turn_box`. Das Hauptfenster hält alle Werte ungleich 0 in `turns` und teilt das Verzeichnis mit Miniaturen und Betrachter; Export bekommt `Options.turn`, Druck `probe(…, turns)` |
 
 ### persons und faces
 

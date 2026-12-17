@@ -8,6 +8,7 @@ from pathlib import Path
 
 import av
 import pillow_heif
+import pillow_jxl  # noqa: F401  meldet JPEG XL bei Pillow an
 import pypdfium2 as pdfium
 import rawpy
 from PIL import Image, ImageCms, ImageOps
@@ -18,7 +19,7 @@ Image.MAX_IMAGE_PIXELS = 400_000_000
 
 IMAGE_EXT = {
     ".jpg", ".jpeg", ".jpe", ".png", ".heic", ".heif", ".hif", ".avif",
-    ".webp", ".gif", ".bmp", ".ico", ".tga", ".ppm", ".pgm", ".jp2",
+    ".webp", ".gif", ".bmp", ".ico", ".tga", ".ppm", ".pgm", ".jp2", ".jxl",
 }
 DOC_EXT = {".tif", ".tiff", ".psd", ".pdf"}
 RAW_EXT = {
@@ -35,6 +36,50 @@ PDF_DPI = 200
 # PDFium ist nicht threadsicher.
 _pdf_lock = threading.Lock()
 _SRGB = ImageCms.createProfile("sRGB")
+_wide: ImageCms.ImageCmsProfile | None = None  # Farbraum des Bildschirms für load(wide=True), meist Display P3
+
+
+def set_wide_profile(icc: bytes) -> None:
+    """Farbraum festlegen, in dem load(wide=True) liefert. Ohne ihn bleibt alles sRGB."""
+    global _wide
+    _wide = ImageCms.ImageCmsProfile(io.BytesIO(icc))
+
+
+# Drehung aus dem Katalog: Bits 0 und 1 Vierteldrehungen im Uhrzeigersinn, Bit 2 vorher gespiegelt.
+# Sie gilt zusätzlich zur Ausrichtung in der Datei, die Datei selbst bleibt unverändert.
+MIRRORED = 4
+
+
+def turn_after(turn: int, step: str) -> int:
+    """Neue Drehung, wenn das gezeigte Bild nach rechts (``right``), links (``left``) gedreht oder gespiegelt wird."""
+    quarters, mirrored = turn & 3, turn & MIRRORED
+    if step == "right":
+        return mirrored | (quarters + 1) % 4
+    if step == "left":
+        return mirrored | (quarters + 3) % 4
+    # Spiegeln nach dem Drehen entspricht der Gegendrehung nach dem Spiegeln
+    return (mirrored ^ MIRRORED) | (-quarters) % 4
+
+
+def turn_image(im: Image.Image, turn: int) -> Image.Image:
+    if turn & MIRRORED:
+        im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    step = {1: Image.Transpose.ROTATE_270, 2: Image.Transpose.ROTATE_180, 3: Image.Transpose.ROTATE_90}.get(turn & 3)
+    return im.transpose(step) if step is not None else im
+
+
+def turn_size(size: tuple[int, int], turn: int) -> tuple[int, int]:
+    return (size[1], size[0]) if turn & 1 else size
+
+
+def turn_box(box: tuple[float, float, float, float], turn: int) -> tuple[float, float, float, float]:
+    """Rahmen (x, y, Breite, Höhe als Anteile) im ungedrehten Bild an dieselbe Stelle im gedrehten legen."""
+    x, y, w, h = box
+    if turn & MIRRORED:
+        x = 1 - x - w
+    for _ in range(turn & 3):
+        x, y, w, h = 1 - y - h, x, h, w
+    return x, y, w, h
 
 
 def kind(path: str | Path) -> str | None:
@@ -96,39 +141,46 @@ def page_sizes(path: str | Path) -> list[tuple[int, int]]:
 
 
 def load(path: str | Path, max_size: int | None = None, page: int = 0,
-         camera_image: bool = False) -> Image.Image:
+         camera_image: bool = False, wide: bool = False) -> Image.Image:
     """Datei als aufrecht gedrehtes sRGB-Bild (RGB oder RGBA) laden.
+
+    ``wide`` liefert für den Bildschirm im Farbraum aus ``set_wide_profile``, damit Farben jenseits von sRGB
+    erhalten bleiben. Für Export, Druck und Miniaturen bleibt es bei sRGB.
 
     Mit ``max_size`` wird auf diese Kantenlänge verkleinert und, wo möglich,
     eine schnellere Vorschau benutzt (z. B. das JPEG in RAW-Dateien).
     ``camera_image`` nimmt bei RAW immer dieses Kamerabild, statt zu entwickeln.
     """
     file_kind = kind(path)
+    target = _wide if wide else None
     if file_kind == "raw":
-        im = (raw_preview(path) if camera_image else None) or _load_raw(path, max_size)
+        im = (raw_preview(path, target) if camera_image else None) or _load_raw(path, max_size, target)
     elif file_kind == "video":
-        im = _load_video_frame(path)
+        im = to_srgb(_load_video_frame(path), target)
     elif Path(path).suffix.lower() == ".pdf":
-        im = _load_pdf(path, max_size, page)
+        im = to_srgb(_load_pdf(path, max_size, page), target)
     else:
-        im = _load_pillow(path, max_size, page)
+        im = _load_pillow(path, max_size, page, target)
     if max_size:
         im.thumbnail((max_size, max_size), Image.Resampling.LANCZOS)
     return im
 
 
-def _load_pillow(path, max_size, page) -> Image.Image:
+def _load_pillow(path, max_size, page, target=None) -> Image.Image:
     with Image.open(path) as im:
         if page:
             im.seek(page)
         if max_size and im.format == "JPEG":
             im.draft("RGB", (max_size, max_size))
         im.load()
-        return to_srgb(ImageOps.exif_transpose(im))
+        return to_srgb(ImageOps.exif_transpose(im), target)
 
 
-def to_srgb(im: Image.Image) -> Image.Image:
-    """Farbprofil anwenden und nach RGB bzw. RGBA wandeln."""
+def to_srgb(im: Image.Image, target: ImageCms.ImageCmsProfile | None = None) -> Image.Image:
+    """Farbprofil anwenden und nach RGB bzw. RGBA wandeln, mit ``target`` in dessen Farbraum statt sRGB.
+
+    Bilder ohne Profil gelten als sRGB.
+    """
     icc = im.info.get("icc_profile")
     if im.mode in ("I;16", "I;16B", "I;16L", "I"):
         im = im.convert("I").point(lambda v: v * (1 / 257)).convert("L")
@@ -140,12 +192,12 @@ def to_srgb(im: Image.Image) -> Image.Image:
     has_alpha = im.mode in ("RGBA", "LA", "PA", "La", "RGBa") or "transparency" in im.info
     if im.mode in ("P", "PA", "LA", "La", "RGBa", "1") or (has_alpha and im.mode != "RGBA"):
         im = im.convert("RGBA" if has_alpha else "RGB")
-    if icc and im.mode in ("RGB", "RGBA", "CMYK", "L", "LAB"):
+    if (icc or target) and im.mode in ("RGB", "RGBA", "CMYK", "L", "LAB"):
         alpha = im.getchannel("A") if im.mode == "RGBA" else None
-        source = im.convert("RGB") if alpha else im
+        source = im.convert("RGB") if alpha or (not icc and im.mode != "RGB") else im
         try:
-            profile = ImageCms.ImageCmsProfile(io.BytesIO(icc))
-            im = ImageCms.profileToProfile(source, profile, _SRGB, outputMode="RGB")
+            profile = ImageCms.ImageCmsProfile(io.BytesIO(icc)) if icc else _SRGB
+            im = ImageCms.profileToProfile(source, profile, target or _SRGB, outputMode="RGB")
             if alpha:
                 im.putalpha(alpha)
         except (ImageCms.PyCMSError, OSError, ValueError):
@@ -156,20 +208,20 @@ def to_srgb(im: Image.Image) -> Image.Image:
     return im
 
 
-def raw_preview(path: str | Path) -> Image.Image | None:
+def raw_preview(path: str | Path, target=None) -> Image.Image | None:
     """Eingebettete Vorschau einer RAW-Datei, aufrecht gedreht."""
     with rawpy.imread(str(path)) as raw:
-        return _embedded_preview(raw)
+        return _embedded_preview(raw, target=target)
 
 
-def _embedded_preview(raw, max_size: int | None = None) -> Image.Image | None:
+def _embedded_preview(raw, max_size: int | None = None, target=None) -> Image.Image | None:
     try:
         thumb = raw.extract_thumb()
     except (rawpy.LibRawNoThumbnailError, rawpy.LibRawUnsupportedThumbnailError):
         return None
     if thumb.format != rawpy.ThumbFormat.JPEG:
         im = Image.fromarray(thumb.data)
-        return _apply_flip(im.convert("RGB"), raw.sizes.flip)
+        return _apply_flip(to_srgb(im.convert("RGB"), target), raw.sizes.flip)
     im = Image.open(io.BytesIO(thumb.data))
     if max_size:
         # Für eine lange Kante von mindestens max_size die JPEG-Stufe vor dem Dekodieren wählen.
@@ -177,8 +229,8 @@ def _embedded_preview(raw, max_size: int | None = None) -> Image.Image | None:
         im.draft("RGB", (max(1, round(im.width * ratio)), max(1, round(im.height * ratio))))
     # Manche Kameras schreiben die Drehung ins JPEG, andere nur in die RAW-Datei.
     if im.getexif().get(0x0112, 1) != 1:
-        return to_srgb(ImageOps.exif_transpose(im))
-    return _apply_flip(to_srgb(im), raw.sizes.flip)
+        return to_srgb(ImageOps.exif_transpose(im), target)
+    return _apply_flip(to_srgb(im, target), raw.sizes.flip)
 
 
 def _apply_flip(im: Image.Image, flip: int) -> Image.Image:
@@ -190,15 +242,19 @@ def _apply_flip(im: Image.Image, flip: int) -> Image.Image:
     return im.transpose(turn) if turn is not None else im
 
 
-def _load_raw(path, max_size) -> Image.Image:
+def _load_raw(path, max_size, target=None) -> Image.Image:
     with rawpy.imread(str(path)) as raw:
         if max_size:
-            preview = _embedded_preview(raw, max_size)
+            preview = _embedded_preview(raw, max_size, target)
             if preview and max(preview.size) >= max_size:
                 return preview
-        # Ohne Größenlimit (Betrachter, Stapel) wird aus den Rohdaten entwickelt.
-        rgb = raw.postprocess(use_camera_wb=True, half_size=bool(max_size))
-    return Image.fromarray(rgb)
+        # Ohne Größenlimit (Betrachter, Stapel) wird aus den Rohdaten entwickelt. Für den Bildschirm gleich in P3,
+        # sonst gingen kräftige Farben schon hier verloren.
+        wide = target is not None and ImageCms.getProfileDescription(target).strip() == "Display P3"
+        rgb = raw.postprocess(use_camera_wb=True, half_size=bool(max_size),
+                              output_color=rawpy.ColorSpace.P3D65 if wide else rawpy.ColorSpace.sRGB)
+    im = Image.fromarray(rgb)
+    return im if wide or target is None else to_srgb(im, target)
 
 
 def _load_pdf(path, max_size, page) -> Image.Image:

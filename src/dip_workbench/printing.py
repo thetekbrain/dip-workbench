@@ -28,8 +28,9 @@ class Item:
     """Ein zu druckendes Bild: eine Datei oder eine Seite eines PDF oder TIFF."""
     path: str
     page: int = 0
-    size: tuple[int, int] = (1, 1)  # aufrecht
+    size: tuple[int, int] = (1, 1)  # aufrecht, mit der Drehung aus dem Katalog
     sharp: bool = False  # PDF wird in jeder Größe scharf
+    turn: int = 0  # Drehung aus dem Katalog, siehe formats.turn_after
 
 
 @dataclass(frozen=True)
@@ -153,7 +154,8 @@ def pixels(placement: Placement, resolution: int = RESOLUTION) -> int:
     return max(1, math.ceil(max(full_size(placement)) / INCH * resolution))
 
 
-def probe(paths: list[str], cancelled=lambda: False) -> tuple[list[list[Item]], list[str]]:
+def probe(paths: list[str], cancelled=lambda: False,
+          turns: dict[str, int] | None = None) -> tuple[list[list[Item]], list[str]]:
     """Alle Seiten jeder Datei mit ihrer Größe und die Dateien, die sich nicht lesen lassen."""
     files, unreadable = [], []
     for path in paths:
@@ -162,7 +164,9 @@ def probe(paths: list[str], cancelled=lambda: False) -> tuple[list[list[Item]], 
         try:
             sharp = path.lower().endswith(".pdf")
             sizes = [_raw_size(path)] if formats.kind(path) == "raw" else formats.page_sizes(path)
-            files.append([Item(path, page, size, sharp) for page, size in enumerate(sizes)])
+            turn = (turns or {}).get(path, 0)
+            files.append([Item(path, page, formats.turn_size(size, turn), sharp, turn)
+                          for page, size in enumerate(sizes)])
         except Exception:  # die Lesebibliotheken werfen je nach Format Verschiedenes
             unreadable.append(path)
     return files, unreadable
@@ -228,12 +232,13 @@ def load(item: Item, edge: int) -> Image.Image:
     """
     if formats.kind(item.path) == "raw":
         im = formats.raw_preview(item.path)
+        im = formats.turn_image(im, item.turn) if im is not None else None
         # Ein Bild in anderem Seitenverhältnis würde im Feld verzerrt
         if im is None or max(im.size) < min(edge, max(item.size)) or not _same_shape(im.size, item.size):
-            im = formats.load(item.path)
+            im = formats.turn_image(formats.load(item.path), item.turn)
         im.thumbnail((edge, edge), Image.Resampling.LANCZOS)
     else:
-        im = formats.load(item.path, edge, item.page)
+        im = formats.turn_image(formats.load(item.path, edge, item.page), item.turn)
     if im.mode == "RGBA":
         background = Image.new("RGB", im.size, "white")
         background.paste(im, mask=im.getchannel("A"))

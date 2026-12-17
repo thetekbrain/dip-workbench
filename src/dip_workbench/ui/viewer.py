@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import os
+import weakref
 from collections import OrderedDict
 from dataclasses import dataclass
 from math import ceil
 
 from PIL import Image
 
-from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QColor, QFontMetricsF, QImage, QPainter, QPen, QPixmap
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, QSizeF, Qt, QTimer, QUrl, Signal
+from PySide6.QtGui import QBrush, QColor, QFontMetricsF, QImage, QPainter, QPen, QPixmap
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer, QtAudio
 from PySide6.QtMultimediaWidgets import QVideoWidget
 from shiboken6 import isValid
@@ -22,11 +23,34 @@ from PySide6.QtWidgets import (QGraphicsPixmapItem, QGraphicsScene, QGraphicsVie
 from .. import formats
 from ..i18n import tr
 from .common import Tasks, to_qimage
-from .theme import GAP, PAD, ROW, TIGHT, VIEWER
+from .theme import CHECKER, GAP, PAD, PIXEL_GRID, ROW, SPLIT, TIGHT, VIEWER, VIEWER_BACKGROUNDS
 from .thumbs import Thumbnails
 from .widgets import ElidedLabel, IconButton, role
 
 _CACHED_IMAGES = 4
+_GRID_FROM = 8  # Bildschirmpixel je Bildpixel, ab denen das Raster erscheint
+
+
+@dataclass
+class ViewStyle:
+    """Gilt für alle Bildansichten gemeinsam, wird im Menü Ansicht gewählt."""
+
+    background: str = "dark"  # Schlüssel aus VIEWER_BACKGROUNDS
+    pixels: bool = True  # über 100 % scharfe Pixel und ab _GRID_FROM ein Raster statt weich gerechnet
+
+
+STYLE = ViewStyle()
+
+
+def _checker() -> QBrush:
+    size = GAP
+    tile = QPixmap(2 * size, 2 * size)
+    tile.fill(QColor(CHECKER[0]))
+    painter = QPainter(tile)
+    painter.fillRect(0, 0, size, size, QColor(CHECKER[1]))
+    painter.fillRect(size, size, size, size, QColor(CHECKER[1]))
+    painter.end()
+    return QBrush(tile)
 
 
 def _clock(milliseconds: int) -> str:
@@ -55,10 +79,32 @@ class ViewerPixmap(QGraphicsPixmapItem):
         self.preview_area = QRectF()
 
     def paint(self, painter, option, widget=None):
-        if self.preview.isNull():
-            super().paint(painter, option, widget)
-        else:
+        if not self.preview.isNull():
             painter.drawPixmap(self.preview_area, self.preview, QRectF(self.preview.rect()))
+            return
+        ratio = widget.devicePixelRatioF() if widget else 1
+        scale = painter.worldTransform().m11() * ratio
+        sharp = STYLE.pixels and scale > 1.001
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, not sharp)
+        painter.drawPixmap(self.offset(), self.pixmap())
+        if sharp and scale >= _GRID_FROM and widget:
+            self._paint_grid(painter, widget)
+
+    def _paint_grid(self, painter, widget) -> None:
+        visible = painter.worldTransform().inverted()[0].mapRect(QRectF(widget.rect()))
+        area = visible.intersected(QRectF(self.offset(), QSizeF(self.pixmap().size())))
+        if area.isEmpty():
+            return
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
+        painter.setPen(QPen(QColor(PIXEL_GRID), 0))  # 0: immer eine Bildschirmlinie breit
+        left, right = int(area.left()), ceil(area.right())
+        top, bottom = int(area.top()), ceil(area.bottom())
+        for x in range(left, right + 1):
+            painter.drawLine(QPointF(x, top), QPointF(x, bottom))
+        for y in range(top, bottom + 1):
+            painter.drawLine(QPointF(left, y), QPointF(right, y))
+        painter.restore()
 
 
 class ImageView(QGraphicsView):
@@ -66,9 +112,15 @@ class ImageView(QGraphicsView):
 
     changed = Signal()
     face_clicked = Signal(object, QPoint)  # Person, Stelle auf dem Bildschirm
+    _all: weakref.WeakSet = weakref.WeakSet()
 
     def __init__(self, loader, parent=None):
         super().__init__(parent)
+        ImageView._all.add(self)
+        self.face_turn = 0  # Drehung des Bilds aus dem Katalog, für die Lage der Gesichter
+        self._split_pixmap = QPixmap()  # zweites Bild beim Vergleich mit Schieberegler, links der Linie
+        self.split = 0.5  # Lage der Linie, Anteil der Breite der Ansicht
+        self._dragging_split = False
         self._loader = loader
         self._preview_key = None
         self._preview_timer = QTimer(self, singleShot=True, interval=100)
@@ -81,7 +133,6 @@ class ImageView(QGraphicsView):
         self._item.setTransformationMode(Qt.TransformationMode.SmoothTransformation)
         self._scene.addItem(self._item)
         self.setScene(self._scene)
-        self.setBackgroundBrush(QColor(VIEWER))
         self.setFrameShape(QGraphicsView.Shape.NoFrame)
         self.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
         self.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
@@ -93,6 +144,27 @@ class ImageView(QGraphicsView):
         self.horizontalScrollBar().valueChanged.connect(self.changed)
         self.verticalScrollBar().valueChanged.connect(self.changed)
         self.changed.connect(self._schedule_preview)
+
+    @classmethod
+    def set_style(cls, background: str | None = None, pixels: bool | None = None) -> None:
+        """Hintergrund und Pixeldarstellung für alle Bildansichten ändern."""
+        if background in VIEWER_BACKGROUNDS:
+            STYLE.background = background
+        if pixels is not None:
+            STYLE.pixels = pixels
+        for view in list(cls._all):
+            if isValid(view):
+                view.viewport().update()
+
+    def drawBackground(self, painter, rect) -> None:
+        painter.fillRect(rect, QColor(VIEWER_BACKGROUNDS.get(STYLE.background, VIEWER)))
+        if STYLE.background == "checker" and not self._item.pixmap().isNull():
+            # Im Bildschirmraster zeichnen, damit die Felder beim Zoomen gleich groß bleiben
+            area = self.mapFromScene(self._scene.sceneRect()).boundingRect()
+            painter.save()
+            painter.resetTransform()
+            painter.fillRect(area, _checker())
+            painter.restore()
 
     def fit_scale(self, size: QSize, viewport: QSize) -> float:
         return min(viewport.width() / size.width(), viewport.height() / size.height(),
@@ -225,7 +297,7 @@ class ImageView(QGraphicsView):
     def face_frame(self, number: int) -> QRectF:
         """Rahmen in Punkten der Ansicht."""
         rect = self._scene.sceneRect()
-        x, y, w, h = self._faces[number].face_box
+        x, y, w, h = formats.turn_box(self._faces[number].face_box, self.face_turn)
         corners = (self.mapFromScene(QPointF(x * rect.width(), y * rect.height())),
                    self.mapFromScene(QPointF((x + w) * rect.width(), (y + h) * rect.height())))
         return QRectF(QPointF(corners[0]), QPointF(corners[1])).adjusted(-4, -4, 4, 4)
@@ -248,7 +320,46 @@ class ImageView(QGraphicsView):
                 if (frame := self.face_frame(n)).contains(point) or self._face_label(n)[0].contains(point)]
         return min(hits)[1] if hits else -1
 
+    def set_split(self, pixmap: QPixmap | None) -> None:
+        """Zweites Bild über das erste legen, links der Linie sichtbar. None schaltet ab."""
+        self._split_pixmap = pixmap or QPixmap()
+        self.viewport().setMouseTracking(True)  # für den Zeiger über der Linie
+        self.viewport().setCursor(Qt.CursorShape.OpenHandCursor)
+        self.viewport().update()
+
+    def split_x(self) -> float:
+        return self.viewport().width() * self.split
+
+    def _near_split(self, position) -> bool:
+        return not self._split_pixmap.isNull() and abs(position.x() - self.split_x()) <= GAP
+
+    def _paint_split(self, painter) -> None:
+        base = self._scene.sceneRect()
+        if base.isEmpty():
+            return
+        # Das zweite Bild füllt dieselbe Fläche, bei anderem Seitenverhältnis mittig eingepasst
+        size = QSizeF(self._split_pixmap.size()).scaled(base.size(), Qt.AspectRatioMode.KeepAspectRatio)
+        target = QRectF(QPointF(), size)
+        target.moveCenter(base.center())
+        line = self.split_x()
+        left = self.mapToScene(QRect(0, 0, round(line), self.viewport().height())).boundingRect()
+        painter.save()
+        painter.setClipRect(left)
+        scale = self.transform().m11() * self.devicePixelRatioF()
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, not (STYLE.pixels and scale > 1.001))
+        painter.fillRect(left.intersected(base), QColor(VIEWER_BACKGROUNDS.get(STYLE.background, VIEWER)))
+        painter.drawPixmap(target, self._split_pixmap, QRectF(self._split_pixmap.rect()))
+        painter.restore()
+        painter.save()
+        painter.resetTransform()
+        for color, width in ((QColor(SPLIT[1]), 4), (QColor(SPLIT[0]), 2)):
+            painter.setPen(QPen(color, width))
+            painter.drawLine(QPointF(line, 0), QPointF(line, self.viewport().height()))
+        painter.restore()
+
     def drawForeground(self, painter, rect) -> None:
+        if not self._split_pixmap.isNull():
+            self._paint_split(painter)
         if not self._faces:
             return
         painter.save()
@@ -276,6 +387,14 @@ class ImageView(QGraphicsView):
         painter.restore()
 
     def mouseMoveEvent(self, event) -> None:
+        if self._dragging_split:
+            width = max(self.viewport().width(), 1)
+            self.split = min(max(event.position().x() / width, 0.0), 1.0)
+            self.viewport().update()
+            return
+        if not self._split_pixmap.isNull() and not event.buttons():
+            self.viewport().setCursor(Qt.CursorShape.SplitHCursor if self._near_split(event.position())
+                                      else Qt.CursorShape.OpenHandCursor)
         if self._pressed_face >= 0:
             return
         if not event.buttons() and self._faces:
@@ -294,6 +413,9 @@ class ImageView(QGraphicsView):
         super().leaveEvent(event)
 
     def mousePressEvent(self, event) -> None:
+        if event.button() == Qt.MouseButton.LeftButton and self._near_split(event.position()):
+            self._dragging_split = True
+            return
         # Große Gesichter füllen vergrößert die Ansicht. Dann zieht die Maus wie gewohnt das
         # Bild, und nur das Schild öffnet das Menü.
         self._pressed_face = self._button_at(event) if event.button() == Qt.MouseButton.LeftButton else -1
@@ -301,6 +423,9 @@ class ImageView(QGraphicsView):
             super().mousePressEvent(event)
 
     def mouseReleaseEvent(self, event) -> None:
+        if self._dragging_split:
+            self._dragging_split = False
+            return
         pressed, self._pressed_face = self._pressed_face, -1
         if pressed < 0:
             super().mouseReleaseEvent(event)
@@ -316,6 +441,11 @@ class ImageView(QGraphicsView):
         return number
 
     def wheelEvent(self, event) -> None:
+        # Trackpad wie in Vorschau: zwei Finger schieben, Zoomen geht mit Spreizen. Das Mausrad zoomt.
+        if _from_trackpad(event):
+            if not self.fitted:
+                super().wheelEvent(event)
+            return
         delta = event.angleDelta().y() or event.pixelDelta().y()
         if delta:
             self.zoom(1.0015 ** delta)
@@ -323,10 +453,13 @@ class ImageView(QGraphicsView):
     def viewportEvent(self, event) -> bool:
         if event.type() == QEvent.Type.DevicePixelRatioChange:
             self.fit() if self.fitted else self._schedule_preview()
-        if (event.type() == QEvent.Type.NativeGesture
-                and event.gestureType() == Qt.NativeGestureType.ZoomNativeGesture):
-            self.zoom(1 + event.value())
-            return True
+        if event.type() == QEvent.Type.NativeGesture:
+            if event.gestureType() == Qt.NativeGestureType.ZoomNativeGesture:
+                self.zoom(1 + event.value())
+                return True
+            if event.gestureType() == Qt.NativeGestureType.SmartZoomNativeGesture:  # Doppeltippen mit zwei Fingern
+                self.actual_size() if self.fitted else self.fit()
+                return True
         return super().viewportEvent(event)
 
     def mouseDoubleClickEvent(self, event) -> None:
@@ -338,6 +471,11 @@ class ImageView(QGraphicsView):
             self.fit()
         else:
             self._schedule_preview()
+
+
+def _from_trackpad(event) -> bool:
+    """Trackpad und Magic Mouse melden Phasen und genaue Pixel, ein Mausrad nur Rasten."""
+    return event.phase() != Qt.ScrollPhase.NoScrollPhase or not event.pixelDelta().isNull()
 
 
 def _resample(image: QImage, sample: DisplaySample) -> QImage:
@@ -365,10 +503,12 @@ class ImageLoader:
         self._tasks = Tasks(parent, 3)
         self._cache: OrderedDict[tuple, QImage] = OrderedDict()
         self._waiting: dict[tuple, list] = {}
+        self.turns: dict[str, int] = {}  # Drehung aus dem Katalog je Datei, vom Hauptfenster geteilt
 
     def load(self, path: str, page: int = 0, done=None, failed=None, develop: bool = False) -> None:
         try:
-            key = (path, page, develop, os.stat(path).st_mtime_ns)
+            turn = self.turns.get(path, 0)
+            key = (path, page, develop, os.stat(path).st_mtime_ns, turn)
         except OSError as error:
             if failed:
                 failed(error)
@@ -396,7 +536,8 @@ class ImageLoader:
                 if callback:
                     callback(error)
 
-        self._tasks.run(lambda: to_qimage(formats.load(path, page=page, camera_image=not develop)), finished, broken,
+        self._tasks.run(lambda: to_qimage(formats.turn_image(
+            formats.load(path, page=page, camera_image=not develop, wide=True), turn)), finished, broken,
                         priority=1 if done else 0)
 
     def resample(self, image: QImage, sample: DisplaySample, done) -> None:
@@ -569,6 +710,7 @@ class Viewer(QWidget):
     def _update_faces(self) -> None:
         # Die Lage gilt für das Kamerabild, nicht für ein selbst entwickeltes RAW
         show = self._faces_on and not self._developed and not self._page and not self._slideshow.isActive()
+        self.image.face_turn = self._loader.turns.get(self.path, 0) if self.path else 0
         self.image.set_faces(self._faces if show else [])
 
     def replace_path(self, old: str, new: str) -> None:
@@ -595,6 +737,12 @@ class Viewer(QWidget):
         if 0 <= target < len(self._paths) and target != self._index:
             self._index = target
             self._show()
+
+    def refresh(self) -> None:
+        """Gezeigtes Bild neu laden, etwa nach dem Drehen."""
+        if self.path and formats.kind(self.path) != "video":
+            self._load_page(show_thumbnail=True)
+            self._update_faces()
 
     def step_page(self, delta: int) -> None:
         if 0 <= self._page + delta < self._pages:
@@ -817,7 +965,10 @@ class Viewer(QWidget):
 
 
 class CompareView(QWidget):
-    """Zwei bis vier Bilder nebeneinander; Zoom und Ausschnitt laufen gemeinsam."""
+    """Zwei bis vier Bilder nebeneinander; Zoom und Ausschnitt laufen gemeinsam.
+
+    Zwei Bilder lassen sich auch übereinanderlegen: Links der verschiebbaren Linie liegt das erste, rechts das zweite.
+    """
 
     closed = Signal()
 
@@ -831,13 +982,21 @@ class CompareView(QWidget):
         self._grid = QGridLayout(self)
         self._grid.setContentsMargins(0, 0, 0, 0)
         self._grid.setSpacing(2)
+        self._paths: list[str] = []
+        self.slider = False
 
-    def open(self, paths: list[str]) -> None:
+    def open(self, paths: list[str], slider: bool | None = None) -> None:
         self._token += 1
         token = self._token
         while self._grid.count():
             self._grid.takeAt(0).widget().deleteLater()
         self._views = []
+        self._paths = list(paths)
+        if slider is not None:
+            self.slider = slider
+        if self.slider and len(paths) == 2:
+            self._open_slider(paths, token)
+            return
         columns = len(paths) if len(paths) < 4 else 2
         for number, path in enumerate(paths):
             view = ImageView(self._loader)
@@ -862,6 +1021,46 @@ class CompareView(QWidget):
 
             self._loader.load(path, 0, done, failed)
 
+    def _open_slider(self, paths: list[str], token: int) -> None:
+        view = ImageView(self._loader)
+        names = QWidget(objectName="caption")
+        row = QHBoxLayout(names)
+        row.setContentsMargins(0, 0, 0, 0)
+        captions = []
+        for path, alignment in zip(paths, (Qt.AlignmentFlag.AlignLeft, Qt.AlignmentFlag.AlignRight)):
+            caption = ElidedLabel(os.path.basename(path))
+            caption.setObjectName("caption")
+            caption.setAlignment(alignment | Qt.AlignmentFlag.AlignVCenter)
+            row.addWidget(caption, 1)
+            captions.append(caption)
+        box = QWidget()
+        layout = QVBoxLayout(box)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(view, 1)
+        layout.addWidget(names)
+        self._grid.addWidget(box, 0, 0)
+        self._views.append(view)
+
+        def base(image):
+            if token == self._token:
+                view.set_pixmap(QPixmap.fromImage(image))
+
+        def overlay(image):
+            if token == self._token:
+                view.set_split(QPixmap.fromImage(image))
+
+        for path, done, caption in zip(reversed(paths), (base, overlay), reversed(captions)):
+            def failed(error, c=caption, name=os.path.basename(path)):
+                if token == self._token:
+                    c.setText(tr("{name}: nicht lesbar ({error})", name=name, error=error))
+            self._loader.load(path, 0, done, failed)
+
+    def toggle_slider(self) -> None:
+        """Zwischen nebeneinander und übereinander mit Schieberegler wechseln, nur bei zwei Bildern."""
+        if len(self._paths) == 2:
+            self.open(self._paths, not self.slider)
+
     def _sync(self, source: ImageView) -> None:
         if self._syncing:
             return
@@ -884,5 +1083,7 @@ class CompareView(QWidget):
                 first.zoom(0.8)
             case Qt.Key.Key_Z if first:
                 first.actual_size() if first.fitted else first.fit()
+            case Qt.Key.Key_S:
+                self.toggle_slider()
             case _:
                 super().keyPressEvent(event)

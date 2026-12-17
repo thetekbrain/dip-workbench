@@ -19,7 +19,7 @@ from .. import apple_photos, batch, cloud, formats, ml
 from ..catalog import Catalog
 from ..i18n import tr
 from .cloud_dialogs import RemotesDialog
-from .common import Tasks, to_qimage
+from .common import Tasks, for_screen, to_qimage
 from .dialogs import _PATTERN_HELP, _button_box, _form, _layout
 from .theme import CONTROL, GAP, GROUP, PAD, ROW, theme
 from .widgets import ElidedLabel, natural_scrolling, role
@@ -196,8 +196,9 @@ class ExportDialog(QDialog):
 
     def __init__(self, tasks: Tasks, settings, parent=None, paths: list[str] = (),
                  catalog: Catalog | None = None, chosen: tuple[int, ...] = (), model_dir: Path | None = None,
-                 notes=None, location=None):
+                 notes=None, location=None, turn=None):
         super().__init__(parent)
+        self._turn_of = turn  # Drehung aus dem Katalog je Datei, siehe batch.Options.turn
         self._notes = notes  # Bildtexte und Schlagwörter je Datei, siehe batch.Options.notes
         self._location = location  # von Hand gesetzter Ort je Datei, siehe batch.Options.location
         model = model_dir / ml.UPSCALE_MODEL if model_dir else None
@@ -530,7 +531,7 @@ class ExportDialog(QDialog):
             im = batch.load(self._paths[0], options)
             small = im.copy()
             small.thumbnail((_PREVIEW, _PREVIEW))
-            return im, to_qimage(small)
+            return im, for_screen(to_qimage(small))
 
         def done(result):
             if number != self._load or not self._open:
@@ -792,7 +793,7 @@ class ExportDialog(QDialog):
             watermark=self._mark_text.text() if self._mark.isChecked() else "",
             watermark_position=self._mark_position.currentData(),
             watermark_opacity=self._mark_opacity.value(), watermark_size=self._mark_size.value(),
-            notes=self._notes, location=self._location)
+            notes=self._notes, location=self._location, turn=self._turn_of)
 
     def _run(self) -> None:
         lost = set(self._unreachable)  # schon gemeldet, am Ende nicht noch einmal als Fehler

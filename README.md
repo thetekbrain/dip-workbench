@@ -44,15 +44,16 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 
    ```bash
    cd ~/Downloads
-   shasum -a 256 -c DIP-Workbench-0.29.0.dmg.sha256
+   shasum -a 256 -c DIP-Workbench-0.30.0.dmg.sha256
    ```
 
 3. Steht hinter dem Dateinamen **OK**, stimmt die Datei. Steht dort **FAILED**, öffne sie nicht und lade sie neu.
 
 ## Funktionen
 
-- **[Ansehen](docs/benutzerhandbuch.md#ein-bild-groß-ansehen):** Ordner und Laufwerke durchblättern, Vollbild, Zoom,
-  Diashow und Vergleich von 2 bis 4 Bildern. Eingepasste Fotos werden schon beim Blättern für die Bildschirmgröße vorbereitet.
+- **[Ansehen](docs/benutzerhandbuch.md#ein-bild-groß-ansehen):** Ordner und Laufwerke durchblättern, Vollbild, Zoom bis
+  auf einzelne Pixel, Diashow und Vergleich von 2 bis 4 Bildern, auch übereinander mit Schieberegler. Farben in Display
+  P3, Drehen und Spiegeln ohne Änderung an der Datei.
 - **[Ordnen](docs/benutzerhandbuch.md#bewerten-markieren-und-sammlungen-anlegen):** Sterne, Farben, Schlagwörter und
   Sammlungen, auch ineinander verschachtelt, auf Wunsch mit [vorgeschlagenen Schlagwörtern](docs/benutzerhandbuch.md#schlagwörter-vorschlagen-lassen), dazu
   [Bildtexte](docs/benutzerhandbuch.md#bildtexte) nach IPTC Core und IPTC Extension, mit eigenen
@@ -162,6 +163,7 @@ uv run pytest
 | Qt und Qt für Python (PySide6) | Oberfläche | LGPL 3.0 |
 | Pillow | Bilder | MIT-CMU |
 | pillow-heif mit libheif, libde265 und x265 | HEIC | BSD, LGPL 3.0, GPL 2.0 oder neuer |
+| pillow-jxl-plugin mit libjxl | JPEG XL | GPL 3.0 oder neuer, BSD und MIT |
 | rawpy mit LibRaw | RAW | MIT, LGPL 2.1 oder CDDL 1.0 |
 | pypdfium2 mit PDFium | PDF | BSD und Apache 2.0 |
 | PyAV mit FFmpeg und x264 | Videos | BSD, LGPL 2.1 oder neuer mit GPL-Teilen, GPL 2.0 oder neuer |

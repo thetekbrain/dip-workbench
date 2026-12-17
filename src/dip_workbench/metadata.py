@@ -86,8 +86,52 @@ def read(path: str | Path) -> Metadata:
             pass
     if formats.kind(path) != "raw" and Path(path).suffix.lower() != ".pdf":
         _read_embedded_keywords(path, meta)
+    if Path(path).suffix.lower() == ".png":
+        try:
+            with Image.open(path) as im:
+                meta.fields.update(generation(im.info))
+        except Exception:  # Pillow wirft bei defekten Blöcken je nach Art Verschiedenes
+            pass
     _read_sidecar(path, meta)
     return meta
+
+
+_PROMPT_LIMIT = 4000  # Zeichen; ganze Arbeitsabläufe würden den Info-Bereich sprengen
+
+
+def generation(info: dict) -> dict[str, str]:
+    """Angaben von KI-Bildgeneratoren aus den Textblöcken einer PNG-Datei, Anzeigename -> Text.
+
+    Kennt Stable Diffusion WebUI und Forge („parameters“), ComfyUI („prompt“) und NovelAI („Description“, „Comment“).
+    """
+    out: dict[str, str] = {}
+    if isinstance(text := info.get("parameters"), str) and text.strip():
+        lines = text.strip().splitlines()
+        settings = lines.pop() if len(lines) > 1 and lines[-1].startswith("Steps:") else ""
+        prompt, _, negative = "\n".join(lines).partition("Negative prompt:")
+        out["KI-Prompt"] = prompt.strip()
+        out["Negativer Prompt"] = negative.strip()
+        out["KI-Einstellungen"] = settings.strip()
+    elif isinstance(text := info.get("prompt"), str) and text.lstrip().startswith("{"):
+        try:
+            nodes = json.loads(text)
+        except ValueError:
+            nodes = {}
+        texts = [node["inputs"]["text"] for node in nodes.values() if isinstance(node, dict)
+                 and "CLIPTextEncode" in str(node.get("class_type", ""))
+                 and isinstance(node.get("inputs", {}).get("text"), str)]
+        out["KI-Prompt"] = "\n\n".join(t.strip() for t in texts if t.strip())
+    elif info.get("Software") == "NovelAI" and isinstance(text := info.get("Description"), str):
+        out["KI-Prompt"] = text.strip()
+        try:
+            comment = json.loads(info.get("Comment", ""))
+            out["Negativer Prompt"] = str(comment.get("uc", "")).strip()
+            out["KI-Einstellungen"] = ", ".join(f"{key}: {comment[key]}" for key in
+                                                  ("steps", "sampler", "scale", "seed") if key in comment)
+        except (ValueError, AttributeError):
+            pass
+    return {name: value if len(value) <= _PROMPT_LIMIT else value[:_PROMPT_LIMIT] + " …"
+            for name, value in out.items() if value}
 
 
 def date_from_name(path: str | Path) -> tuple[datetime, bool] | None:

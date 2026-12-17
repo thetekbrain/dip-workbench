@@ -16,7 +16,7 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QImage, QPixmap
 
 from .. import formats
-from .common import Tasks, to_qimage
+from .common import Tasks, for_screen, to_qimage, turn_qimage
 
 log = logging.getLogger(__name__)
 SIZE = 512
@@ -67,6 +67,7 @@ class Thumbnails(QObject):
         self._ahead = deque()
         self._generation = 0
         self.revision = 0  # steigt, wenn das Raster seine Wünsche neu stellen muss
+        self.turns: dict[str, int] = {}  # Drehung aus dem Katalog je Datei, vom Hauptfenster geteilt
         self._library_size = library_size
         self.prune()
 
@@ -104,7 +105,8 @@ class Thumbnails(QObject):
             if generation != self._generation:
                 return
             self._pending.discard(path)
-            self._memory[path] = QPixmap.fromImage(image) if image is not None else None
+            self._memory[path] = (QPixmap.fromImage(turn_qimage(image, self.turns.get(path, 0)))
+                                  if image is not None else None)
             while len(self._memory) > _MEMORY_ITEMS:
                 self._memory.popitem(last=False)
             self.ready.emit(path)
@@ -153,13 +155,13 @@ class Thumbnails(QObject):
             image = QImage(str(cached))
             if not image.isNull():
                 _touch(cached)
-                return image
+                return for_screen(image)
         im = formats.load(path, SIZE)
         try:
             self._save(cached, im)
         except OSError as error:
             log.debug("Miniatur nicht gespeichert: %s", error)
-        return to_qimage(im)
+        return for_screen(to_qimage(im))
 
     def prepare(self, path: str, image: Image.Image | None) -> None:
         """Im Abgleich auf der Platte ergänzen, ohne den Arbeitsspeicher des Rasters zu füllen."""

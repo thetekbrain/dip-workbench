@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.29.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.30.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -104,7 +104,7 @@ Die Gesichtserkennung und das Erkennen geschlossener Augen verwenden Modelle von
 
 - **Links** steht die Navigation. Oben wechselst du zwischen **Ordner**, **Bibliothek** und **Workflows**.
 - **In der Mitte** siehst du die Bilder. Darüber liegen Suche, Filter und Sortierung.
-- **Rechts** zeigt der Info-Bereich Angaben zum ausgewählten Bild, bei Fotos auch, wie groß du sie drucken kannst (siehe [Reicht die Auflösung?](#reicht-die-auflösung)).
+- **Rechts** zeigt der Info-Bereich Angaben zum ausgewählten Bild, bei Fotos auch, wie groß du sie drucken kannst (siehe [Reicht die Auflösung?](#reicht-die-auflösung)). Bei PNG-Dateien aus KI-Bildgeneratoren wie Stable Diffusion, ComfyUI oder NovelAI stehen dort auch **KI-Prompt**, **Negativer Prompt** und **KI-Einstellungen**.
 - **Unten** stehen die Zahl der Dateien und ein Regler für die Größe der Miniaturen.
 
 Auf dem Mac liegen die Menüs **Datei**, **Bearbeiten** und **Ansicht** in der Menüleiste am oberen Bildschirmrand. Die Bildschirmfotos in diesem Handbuch zeigen sie im Fenster.
@@ -157,7 +157,7 @@ Versteckte Dateien und Dateien, die DIP Workbench nicht kennt, werden nicht ange
 
 ### Welche Dateien DIP Workbench kennt
 
-- **Bilder:** unter anderem JPEG, PNG, HEIC, AVIF, WebP, GIF und BMP
+- **Bilder:** unter anderem JPEG, PNG, HEIC, AVIF, JPEG XL, WebP, GIF und BMP
 - **Dokumente:** PSD, TIFF und PDF
 - **RAW:** die Formate vieler Kameras, siehe [RAW-Dateien](#raw-dateien)
 - **Videos:** unter anderem MP4 und MOV, siehe [Videos](#videos)
@@ -593,7 +593,8 @@ Gibst du einem Gesicht den Namen einer ausgeblendeten Person, gehört es zu ihr,
 
 - Mit den Pfeiltasten blätterst du.
 - Mit dem Mausrad, der Zoomgeste oder den Tasten + und − zoomst du. Z oder ein Doppelklick wechselt zwischen eingepasst und 100 %.
-- Ein vergrößertes Bild verschiebst du mit gedrückter Maustaste.
+- Ein vergrößertes Bild verschiebst du mit gedrückter Maustaste oder auf dem Trackpad mit zwei Fingern. Zweimal mit zwei
+  Fingern tippen wechselt wie der Doppelklick zwischen eingepasst und 100 %.
 - In PDF- und TIFF-Dateien mit mehreren Seiten blätterst du mit Bild ↑ und Bild ↓ oder mit den Pfeilen neben der Seitenzahl.
 - Esc oder Enter führt zurück zur Übersicht.
 
@@ -601,6 +602,16 @@ Bei Zoomstufen unter 100 % berechnet DIP Workbench im Hintergrund eine verkleine
 Fotoausschnitts. Das passiert beim Einpassen, beim manuellen Zoomen und beim Verschieben. Feine Linien flimmern dadurch
 weniger. Das gilt auch beim Vergleich und bei der Duplikatprüfung. Bei 100 % siehst du das Foto in seiner
 Originalauflösung.
+
+Über 100 % zeigt DIP Workbench die Pixel scharf, ab etwa 800 % mit feinen Linien dazwischen. So erkennst du jedes
+einzelne Pixel. Möchtest du lieber weich vergrößert sehen, schalte **Ansicht → Pixel beim Vergrößern scharf zeigen** aus.
+
+Unter **Ansicht → Hintergrund im Betrachter** wählst du **Dunkel**, **Schwarz** oder **Dunkelgrau**. **Schachbrett
+unter dem Bild** zeigt durchsichtige Stellen etwa in PNG-Dateien als Karomuster. Die Wahl gilt auch für den Vergleich.
+
+Auf Bildschirmen mit großem Farbraum wie dem eines MacBook zeigt DIP Workbench Fotos in Display P3. Kräftige Farben,
+etwa aus dem iPhone, bleiben so erhalten, und sRGB-Bilder wirken nicht zu bunt. Miniaturen, Export und Druck bleiben
+bei sRGB.
 
 Beim Blättern bereitet DIP Workbench die gefilterte Ansicht vor, bevor es das eingepasste Foto anzeigt. Die App hält
 zuletzt verwendete Ansichten im Speicher und kann sie beim Zurückblättern wiederverwenden.
@@ -616,6 +627,13 @@ Ein Klick auf den Rahmen öffnet ein Menü:
 
 Hast du stark hineingezoomt, klicke auf das Namensschild statt in den Rahmen. Ignorierte und ausgeblendete Personen bekommen keinen Rahmen. Während der Diashow und bei einem selbst entwickelten RAW-Bild sind die Rahmen ebenfalls aus.
 
+### Drehen und spiegeln
+
+**Bearbeiten → Nach rechts drehen** (Cmd + R), **Nach links drehen** (Cmd + Wahl + R) und **Spiegeln** wirken auf die
+ausgewählten Fotos oder das gerade gezeigte. DIP Workbench merkt sich das nur im Katalog, die Datei bleibt unverändert und
+verliert keine Qualität. Raster, Betrachter, Gesichtsrahmen, Export und Druck zeigen das Foto gedreht. Wählst du beim
+Export **Original unverändert**, kopiert DIP Workbench die Datei unverändert und damit ungedreht. Videos lassen sich nicht drehen.
+
 ### Vollbild und Diashow
 
 - **F** schaltet das Vollbild ein und aus. Im Raster musst du vorher ein Bild auswählen.
@@ -627,6 +645,13 @@ Hast du stark hineingezoomt, klicke auf das Namensschild statt in den Rahmen. Ig
 2. Drücke **C** oder wähle **Ansicht → Vergleichen (2 bis 4 Bilder)**.
 
 Zoomst oder verschiebst du ein Bild, machen die anderen mit. So siehst du überall dieselbe Stelle. Esc führt zurück.
+
+### Mit Schieberegler vergleichen
+
+Für Schärfe oder vorher und nachher legst du zwei Bilder übereinander: Wähle genau 2 Bilder aus und drücke
+**Umschalt + C** oder wähle **Ansicht → Mit Schieberegler vergleichen (2 Bilder)**. Links der weißen Linie siehst du das
+erste Bild, rechts das zweite. Ziehe die Linie mit der Maus hin und her. **S** wechselt zwischen übereinander und
+nebeneinander.
 
 ## Duplikate und fast gleiche Bilder
 
@@ -1168,6 +1193,8 @@ Für F2 und andere F-Tasten musst du auf manchen Mac-Tastaturen zusätzlich fn d
 | Cmd + Umschalt + F | Ähnliche Bilder finden |
 | Cmd + Umschalt + R | Datei im Finder zeigen |
 | Cmd + Umschalt + D | Diashow |
+| Cmd + R | Nach rechts drehen |
+| Cmd + Wahl + R | Nach links drehen |
 | F oder F11 | Vollbild |
 | F5 | Aktualisieren |
 | Cmd + [ | Zurück zur Übersicht oder zur Ansicht vor einer Suche |
@@ -1181,6 +1208,7 @@ Für F2 und andere F-Tasten musst du auf manchen Mac-Tastaturen zusätzlich fn d
 | Return, Enter oder F2 | Eine Datei direkt umbenennen, bei mehreren das Fenster zum Umbenennen öffnen |
 | Enter oder Esc beim Umbenennen unter der Miniatur | Namen übernehmen oder Eingabe verwerfen |
 | C | Auswahl vergleichen |
+| Umschalt + C | 2 Bilder mit Schieberegler vergleichen |
 
 ### In der Einzelansicht
 
@@ -1202,6 +1230,7 @@ Für F2 und andere F-Tasten musst du auf manchen Mac-Tastaturen zusätzlich fn d
 |---|---|
 | + und − | Zoomen (Vergleich und Karte) |
 | Z | Einpassen oder 100 % (Vergleich) |
+| S | Bei 2 Bildern: übereinander mit Schieberegler oder nebeneinander |
 | ← → | Vorige oder nächste Gruppe (Fast gleiche Bilder) |
 | Esc | Zurück (Vergleich und Karte), beim Verorten: Verorten beenden |
 | Cmd + Z | Beim Verorten: zuletzt gesetzten Ort zurücknehmen |

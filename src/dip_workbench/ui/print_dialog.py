@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialogButtonBox, QDoubleSp
 
 from .. import formats, printing
 from ..i18n import tr
-from .common import Tasks, to_qimage
+from .common import Tasks, for_screen, to_qimage
 from .dialogs import _button_box, _form
 from .theme import CONTROL, GAP, GROUP, PAD, ROW, theme
 from .widgets import IconButton, role
@@ -291,9 +291,11 @@ class PrintView(QWidget):
 
     closed = Signal(str)
 
-    def __init__(self, paths: list[str], tasks: Tasks, settings, parent=None, name: str = ""):
+    def __init__(self, paths: list[str], tasks: Tasks, settings, parent=None, name: str = "",
+                 turns: dict[str, int] | None = None):
         super().__init__(parent)
         self.report = ""
+        turns = turns or {}
         self._paths = paths
         self._name = name or (Path(paths[0]).stem if len(paths) == 1 else "DIP Workbench")
         self._tasks, self._settings = tasks, settings
@@ -490,7 +492,7 @@ class PrintView(QWidget):
         self._zoom.valueChanged.connect(self._zoom_photo)
         self._reset.clicked.connect(self._reset_photo)
         self._show_photo()
-        self._tasks.run(lambda: printing.probe(paths, lambda: not self._open), self._probed)
+        self._tasks.run(lambda: printing.probe(paths, lambda: not self._open, turns), self._probed)
 
     @staticmethod
     def _row(*parts) -> QHBoxLayout:
@@ -817,7 +819,7 @@ class PrintView(QWidget):
                 self._thumbs.pop(next(iter(self._thumbs)))
             self._thumbs[key] = image
             self._update()
-        self._tasks.run(lambda: to_qimage(printing.load(item, key[1])), finish,
+        self._tasks.run(lambda: for_screen(to_qimage(printing.load(item, key[1]))), finish,
                         lambda error: finish(None))
         return None
 

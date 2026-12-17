@@ -41,10 +41,16 @@ Automatische Tests arbeiten mit erzeugten Bildern und Gesichtsdaten. Echte KI-Mo
 | zeigt beim Blättern große Fotos schon beim ersten Zeichnen gefiltert | Muss | `test_viewer_filters_before_first_paint` | |
 | passt große Fotos ohne starke Treppen- und Flimmermuster ein und zeigt sie bei 100 % in voller Auflösung | Muss | `test_viewer_suppresses_aliasing_when_fitted` | |
 | erhält dünne Linien auch bei manueller Verkleinerung und beim Verschieben des Ausschnitts | Muss | `test_viewer_resamples_visible_area_at_manual_zoom` | |
-| zeigt alle unterstützten Formate | Muss | `test_formats_load`, `test_sixteen_bit_and_transparency`, `test_multipage`, `test_video_thumbnail` | H3 |
+| zeigt alle unterstützten Formate | Muss | `test_formats_load`, `test_sixteen_bit_and_transparency`, `test_multipage`, `test_video_thumbnail`, `test_jpeg_xl` | H3 |
 | bewertet, filtert und sortiert | Muss | `test_browse_rate_filter` | |
 | zeigt Bilder einzeln mit Zoom, Seiten und Vollbild | Muss | `test_viewer` | H5 |
 | vergleicht 2 bis 4 Bilder mit gemeinsamem Zoom | Soll | `test_compare_syncs_zoom` | |
+| legt 2 Bilder mit verschiebbarer Linie übereinander und wechselt mit S zu nebeneinander | Soll | `test_compare_with_slider` | |
+| zeigt Fotos auf P3-Bildschirmen in Display P3, Miniaturen, Export und Druck in sRGB | Soll | `test_wide_colors_keep_p3_and_convert_srgb`, `test_for_screen_only_after_switching_on` | H20 |
+| zeigt über 100 % scharfe Pixel mit Raster, abschaltbar, und den gewählten Hintergrund | Soll | `test_sharp_pixels_and_grid`, `test_background_choices` | |
+| schiebt mit zwei Fingern auf dem Trackpad, zoomt mit Mausrad und Spreizen | Soll | `test_trackpad_moves_wheel_zooms` | |
+| dreht und spiegelt nur im Katalog, Raster, Betrachter, Gesichter, Export und Druck folgen, die Datei bleibt | Muss | `test_turn_image_and_box_agree`, `test_turn_steps_compose`, `test_turn_in_catalog_export_and_print`, `test_turn_column_added_to_old_catalog`, `test_turn_from_the_menu` | |
+| zeigt Prompts von KI-Bildgeneratoren aus PNG-Dateien im Info-Bereich | Kann | `test_prompts_from_png` | |
 | spielt Videos mit Ton ab | Soll | `test_video_volume` | H6 |
 | zeigt im Menü „Bearbeiten“ nur eigene Befehle | Soll | `test_macos_adds_nothing_to_edit_menu` | |
 | scrollt so weit, wie der Finger sich bewegt | Soll | `test_scrolling_follows_finger` | |
@@ -180,6 +186,7 @@ Vor jeder Installation H1, danach die Punkte, deren Bereich sich geändert hat. 
 | H17 | Ein Querformat mit der Vorlage „Instagram: Hochformat 4:5“ exportieren, Ausschnitt verschieben, auf dem Handy hochladen | Instagram schneidet nichts weiter ab, das Foto zeigt den gewählten Ausschnitt | |
 | H18 | Nach dem Wechsel von Bildwerk auf DIP Workbench zum ersten Mal starten, danach eine alte Sicherung `.bildwerk` auswählen | Alle Fotos, Personen, Sammlungen und Einstellungen sind da, nichts wird neu geladen; die alte Sicherung lässt sich öffnen | |
 | H19 | Einen großen Ordner zur Bibliothek hinzufügen, danach Darstellung hell und dunkel wechseln | Unten sind Fortschrittsbalken und **Anhalten** ganz zu sehen, die Leiste bleibt gleich hoch | |
+| H20 | Ein iPhone-Foto mit kräftigem Rot oder Grün im Betrachter neben Apple Fotos ansehen, dazu ein JPEG in sRGB | Farben wirken in beiden Programmen gleich, das sRGB-Bild nicht bunter als in Vorschau | |
 
 ## Wann gilt eine Version als gut?
 

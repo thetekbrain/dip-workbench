@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCompleter, QFormLayout, QHBox
 from .. import formats, i18n, iptc, keywords, metadata, printing
 from ..catalog import LABELS, Catalog, Person
 from ..i18n import tr
-from .common import Tasks, to_qimage
+from .common import Tasks, for_screen, to_qimage
 from .iptc_editor import RecordButton, text_input
 from .map_view import MiniMap, TileStore
 from .print_dialog import default_paper
@@ -353,7 +353,7 @@ class InfoPanel(QScrollArea):
                 pixmap.setDevicePixelRatio(ratio)
                 picture.setPixmap(pixmap)
 
-        self._tasks.run(lambda: [to_qimage(im) for im in face_crops(faces[0].face_path,
+        self._tasks.run(lambda: [for_screen(to_qimage(im)) for im in face_crops(faces[0].face_path,
                                                                     [f.face_box for f in faces])], show)
 
     def _set_tags(self, tags: list[str]) -> None:
@@ -620,7 +620,7 @@ class PersonsPage(QListWidget):
             if key in self._faces:
                 item.setIcon(self._faces[key])
             else:
-                self._tasks.run(lambda k=key: to_qimage(face_crop(*k)),
+                self._tasks.run(lambda k=key: for_screen(to_qimage(face_crop(*k))),
                                 lambda image, k=key: self._face_ready(k, image))
 
     def _face_ready(self, key: tuple, image) -> None:

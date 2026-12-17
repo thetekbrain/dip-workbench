@@ -43,7 +43,8 @@ CREATE TABLE IF NOT EXISTS files(
   camera TEXT, lens TEXT,  -- NULL: noch nicht gelesen, leer: keine Angabe
   video_keys BLOB, video_frames BLOB, tags_done INTEGER NOT NULL DEFAULT 0,
   xmp_flags INTEGER NOT NULL DEFAULT 0,
-  sharpness REAL);  -- NULL: noch nicht gemessen, -1: nichts Messbares im Bild
+  sharpness REAL,  -- NULL: noch nicht gemessen, -1: nichts Messbares im Bild
+  turn INTEGER NOT NULL DEFAULT 0);  -- Drehung nur im Katalog, siehe formats.turn_after
 CREATE INDEX IF NOT EXISTS files_identity ON files(name, size, mtime_ns);
 CREATE INDEX IF NOT EXISTS files_taken ON files(taken);
 CREATE TABLE IF NOT EXISTS tags(
@@ -185,7 +186,8 @@ class Catalog:
                            ("camera", "TEXT"), ("lens", "TEXT"), ("video_keys", "BLOB"),
                            ("video_frames", "BLOB"), ("tags_done", "INTEGER NOT NULL DEFAULT 0"),
                            ("profile", "TEXT NOT NULL DEFAULT ''"), ("sharpness", "REAL"),
-                           ("xmp_flags", "INTEGER NOT NULL DEFAULT 0")):
+                           ("xmp_flags", "INTEGER NOT NULL DEFAULT 0"),
+                           ("turn", "INTEGER NOT NULL DEFAULT 0")):
             if name not in columns:
                 self._db.execute(f"ALTER TABLE files ADD COLUMN {name} {kind}")
         if "eyes" not in {row[1] for row in self._db.execute("PRAGMA table_info(faces)")}:
@@ -437,6 +439,22 @@ class Catalog:
                 db.execute("UPDATE files SET rating=?,xmp_flags=xmp_flags|1 WHERE id=?", (rating, file_id))
                 db.execute("UPDATE texts SET value=?,edited=1 WHERE file_id=? AND field='imageRating'",
                            (str(rating), file_id))
+
+    def turns(self) -> dict[str, int]:
+        """Alle Dateien, die im Katalog gedreht oder gespiegelt sind."""
+        return dict(self._all("SELECT path,turn FROM files WHERE turn!=0"))
+
+    def turn(self, paths: list[str], step: str) -> dict[str, int]:
+        """Gezeigtes Bild drehen (``right``, ``left``) oder spiegeln (``mirror``). Liefert die neuen Werte."""
+        from . import formats
+        result = {}
+        with self._write() as db:
+            for path in paths:
+                file_id = self.ensure(path)
+                old = db.execute("SELECT turn FROM files WHERE id=?", (file_id,)).fetchone()[0]
+                result[path] = formats.turn_after(old, step)
+                db.execute("UPDATE files SET turn=? WHERE id=?", (result[path], file_id))
+        return result
 
     def set_label(self, paths: list[str], label: int) -> None:
         with self._write() as db:

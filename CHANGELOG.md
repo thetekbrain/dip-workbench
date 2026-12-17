@@ -3,7 +3,38 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
-## 0.29.0 (noch nicht veröffentlicht)
+## 0.30.0 (17.12.2026)
+
+### Neu
+
+- DIP Workbench öffnet jetzt JPEG-XL-Dateien (.jxl): im Betrachter, als Miniatur, beim Drucken und beim Export
+  in andere Formate.
+- Auf Bildschirmen mit großem Farbraum wie dem eines MacBook zeigt der Betrachter Fotos in Display P3. Kräftige Farben,
+  etwa aus dem iPhone, bleiben erhalten, und sRGB-Bilder wirken nicht mehr zu bunt. Miniaturen, Export und Druck
+  bleiben bei sRGB.
+- Über 100 % siehst du die Pixel scharf, ab etwa 800 % mit feinen Linien dazwischen. Abschalten kannst du das unter
+  **Ansicht → Pixel beim Vergrößern scharf zeigen**.
+- Unter **Ansicht → Hintergrund im Betrachter** wählst du **Dunkel**, **Schwarz**, **Dunkelgrau** oder **Schachbrett
+  unter dem Bild**, das durchsichtige Stellen sichtbar macht.
+- Zwei Bilder legst du zum Vergleichen übereinander: genau 2 auswählen, dann **Umschalt + C** oder **Ansicht → Mit
+  Schieberegler vergleichen (2 Bilder)**. Die Linie dazwischen ziehst du mit der Maus, **S** wechselt zu nebeneinander.
+- Fotos drehst und spiegelst du mit **Bearbeiten → Nach rechts drehen** (Cmd + R), **Nach links drehen**
+  (Cmd + Wahl + R) und **Spiegeln**. Das merkt sich nur der Katalog, die Datei bleibt unverändert. Raster, Betrachter,
+  Gesichtsrahmen, Export und Druck zeigen das Foto gedreht. Videos lassen sich nicht drehen.
+- Bei PNG-Dateien aus KI-Bildgeneratoren wie Stable Diffusion, ComfyUI oder NovelAI zeigt der Info-Bereich **KI-Prompt**,
+  **Negativer Prompt** und **KI-Einstellungen**.
+
+### Geändert
+
+- Auf dem Trackpad verschiebt Wischen mit zwei Fingern jetzt das vergrößerte Bild, statt zu zoomen. Zoomen geht mit
+  Spreizen der Finger oder weiter mit dem Mausrad. Doppeltippen mit zwei Fingern wechselt zwischen eingepasst und 100 %.
+
+**Gut zu wissen**
+
+Als JPEG XL exportieren kannst du noch nicht. Beim Export mit **Original unverändert** kopiert DIP Workbench die Datei,
+wie sie ist, also ohne deine Drehung. Beim ersten Start ergänzt DIP Workbench den Katalog um die Angabe zur Drehung, ohne dass Daten verloren gehen.
+
+## 0.29.0 (17.12.2026)
 
 ### Neu
 
@@ -24,7 +55,7 @@ Beim ersten Start zieht der Katalog einmal in den neuen Katalogordner um. DIP Wo
 Kopie. Die alte Datei bleibt als „catalog vor dem Umzug.db“ am alten Ort liegen, du kannst sie löschen, wenn alles
 läuft. Hat noch eine andere App den Katalog offen, bleibt er für diesen Start am alten Ort.
 
-## 0.28.0 (noch nicht veröffentlicht)
+## 0.28.0 (17.12.2026)
 
 ### Neu
 
@@ -45,28 +76,28 @@ Der erste Abgleich nach dem Update legt die Miniaturen für die ganze Bibliothek
 das eine Weile und braucht entsprechend Platz. Sind auf der Platte weniger als 1 GB frei, legt DIP Workbench keine
 weiteren an.
 
-## 0.27.3 (noch nicht veröffentlicht)
+## 0.27.3 (17.12.2026)
 
 ### Behoben
 
 - Beim Blättern zwischen großen Fotos ist die gefilterte Ansicht schon bei der ersten Darstellung des eingepassten
   Fotos fertig. Beim Zurückblättern kann DIP Workbench die vorbereitete Ansicht wiederverwenden.
 
-## 0.27.2 (noch nicht veröffentlicht)
+## 0.27.2 (17.12.2026)
 
 ### Behoben
 
 - Feine Linien bleiben auch in manuell gewählten Zoomstufen unter 100 % gleichmäßiger sichtbar. Beim Verschieben
   berechnet DIP Workbench den sichtbaren Fotoausschnitt im Hintergrund neu.
 
-## 0.27.1 (noch nicht veröffentlicht)
+## 0.27.1 (17.12.2026)
 
 ### Behoben
 
 - Beim Einpassen großer Fotos treten an feinen Linien weniger Treppenkanten und Flimmermuster auf. Das gilt beim
   Ansehen einzelner Fotos, beim Vergleich und bei der Duplikatprüfung.
 
-## 0.27.0 (noch nicht veröffentlicht)
+## 0.27.0 (17.12.2026)
 
 ### Neu
 
@@ -74,7 +105,7 @@ weiteren an.
   hinzufügen oder daraus entfernen. In der **Workflow-Vorschau** entscheidest du per Klick auf die Kachel, welche
   Dateien der Ablauf bearbeitet.
 
-## 0.26.0 (noch nicht veröffentlicht)
+## 0.26.0 (17.12.2026)
 
 ### Neu
 
@@ -82,7 +113,7 @@ weiteren an.
   filtern, Dateien zu Sammlungen hinzufügen und Schlagwörter setzen. Die Vorschau zeigt vor dem Ausführen, welche
   Dateien sich ändern, und mit **Speichern** hältst du den Ablauf für die nächste Auswahl fest.
 
-## 0.25.0 (noch nicht veröffentlicht)
+## 0.25.0 (17.12.2026)
 
 ### Neu
 

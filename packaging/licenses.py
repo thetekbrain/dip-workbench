@@ -4,6 +4,7 @@ Texte kommen aus den installierten Paketen, der Rest liegt in packaging/licenses
 hier fehlt, bricht der Bau ab.
 """
 
+import ast
 import re
 import sys
 import sysconfig
@@ -38,6 +39,9 @@ _LIBRARIES = {
 }
 # Pakete ohne eigenen Text
 _PACKAGES = {"shiboken6": "LGPL-3.0.txt", "tokenizers": "Apache-2.0.txt"}
+# Fest in ein Paket eingebaute Bibliotheken, die keine eigene Datei mitbringen: Paket -> (Name, Lizenz, Text)
+_BUNDLED = {"pillow-jxl-plugin": [("libjxl mit skcms und Brotli", "BSD und MIT", "libjxl.txt"),
+                                  ("Highway", "Apache 2.0 oder BSD", "Apache-2.0.txt")]}
 _INTRO = """DIP Workbench ist freie Software unter der GNU General Public License, Version 3 oder neuer. Es kommt ohne jede
 Gewährleistung. Der vollständige Text steht als erster unten.
 
@@ -99,6 +103,8 @@ def collect(app: Path, modules: set[str]) -> tuple[str, list[str]]:
         if not license or license.startswith("Copyright"):
             license = {"ExifRead": "BSD", "tokenizers": "Apache 2.0"}.get(name, "siehe unten")
         add(name, license, _PACKAGES.get(name, name))
+        for bundled in _BUNDLED.get(name, ()):
+            add(*bundled)
     for file in sorted(app.rglob("*.dylib")):
         if "/Qt/plugins/" not in str(file):
             add(*_library(file.name))
@@ -112,7 +118,8 @@ def collect(app: Path, modules: set[str]) -> tuple[str, list[str]]:
 
 
 # Für diese Fassungen stimmen die Adressen in quelltexte.txt. Ändert sich eine, die Adressen dort neu nachsehen
-SOURCE_VERSIONS = {"PySide6": "6.12.1", "av": "19.1.0", "pillow-heif": "1.9.0", "rawpy": "0.28.0"}
+SOURCE_VERSIONS = {"PySide6": "6.12.1", "av": "19.1.0", "pillow-heif": "1.9.0", "rawpy": "0.28.0",
+                   "pillow-jxl-plugin": "1.3.8"}
 _FFMPEG = {"av": ("9.1", "9.1-2")}  # FFmpeg und die Marke der Bauanleitung pyav-ffmpeg je PyAV-Fassung
 
 
@@ -126,12 +133,17 @@ def sources(version: str) -> str:
     ffmpeg, build = _FFMPEG["av"]
     return (root / "packaging" / "quelltexte.txt").read_text().format(
         version=version, qt=qt, qt_minor=qt.rsplit(".", 1)[0], av=SOURCE_VERSIONS["av"], ffmpeg=ffmpeg,
-        ffmpeg_build=build, heif=SOURCE_VERSIONS["pillow-heif"], rawpy=SOURCE_VERSIONS["rawpy"])
+        ffmpeg_build=build, heif=SOURCE_VERSIONS["pillow-heif"], rawpy=SOURCE_VERSIONS["rawpy"],
+        jxl=SOURCE_VERSIONS["pillow-jxl-plugin"])
 
 
 def modules(table: Path) -> set[str]:
-    """Oberste Namen aller Module, die PyInstaller aus Paketen eingesammelt hat."""
-    return {name.split(".")[0] for name in re.findall(r"\('([\w.]+)',\s*'[^']*site-packages", table.read_text())}
+    """Oberste Namen aller Module, die PyInstaller aus Paketen eingesammelt hat.
+
+    Die Liste als Python-Wert lesen: PyInstaller bricht lange Pfade an Leerzeichen um, etwa in „DIP Workbench“.
+    """
+    _, entries = ast.literal_eval(table.read_text())
+    return {name.split(".")[0] for name, source, _ in entries if "site-packages" in (source or "")}
 
 
 if __name__ == "__main__":

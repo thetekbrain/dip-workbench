@@ -104,6 +104,8 @@ class Options:
     notes: Callable[[str], tuple[dict[str, str], list[str]]] | None = None
     # Von Hand gesetzter Ort aus dem Katalog je Datei, für Dateien ohne GPS
     location: Callable[[str], tuple[float, float] | None] | None = None
+    # Drehung aus dem Katalog je Datei (formats.turn_after). Beim unveränderten Kopieren bleibt die Datei, wie sie ist.
+    turn: Callable[[str], int] | None = None
 
 
 @dataclass
@@ -269,7 +271,8 @@ def _store(folder: Path, name: str, write: Callable[[Path], object]) -> Path:
 
 
 def load(path: str, options: Options, page: int = 0) -> Image.Image:
-    return formats.load(path, page=page, camera_image=options.camera_image)
+    im = formats.load(path, page=page, camera_image=options.camera_image)
+    return formats.turn_image(im, options.turn(path)) if options.turn else im
 
 
 def target_size(size: tuple[int, int], options: Options) -> tuple[int, int]:

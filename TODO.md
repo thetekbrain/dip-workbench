@@ -65,6 +65,19 @@ Quellenangabe übernommen werden.
 - [ ] **Vorher und nachher:** sobald es Bearbeitung gibt, mit einer Taste das Original zeigen, nebeneinander oder
       geteilt
 
+## Betrachter verbessern (Wunschliste vom 17.12.2026)
+
+- [x] **Farben auf P3-Bildschirmen:** Bilder im Farbraum des Bildschirms zeigen statt auf sRGB zu beschneiden (0.30.0)
+- [x] **Pixelraster:** ab starker Vergrößerung scharfe Pixel und feine Rasterlinien (0.30.0)
+- [x] **Hintergrund wählbar:** Schwarz, Dunkelgrau, Schachbrett für Transparenz (0.30.0)
+- [x] **Vergleich mit Schieberegler:** zwei Bilder übereinander, die Grenze mit der Maus verschieben (0.30.0)
+- [x] **Drehen ohne Verlust:** Drehung und Spiegelung nur im Katalog, Original bleibt; Export und Druck drehen mit (0.30.0). Offen: Drehung als XMP für andere Programme
+- [x] **KI-Prompts aus PNG:** Textblock „parameters“ und ähnliche im Infobereich zeigen (0.30.0)
+- [x] **Trackpad:** mit zwei Fingern verschieben, Spreizen zoomt, Doppeltippen wechselt auf 100 % (0.30.0)
+- [x] **JPEG XL:** öffnen mit `pillow-jxl-plugin` (GPL 3.0 oder neuer) (0.30.0). Ungeprüft: JXL mit P3-Profil, das Paket schreibt beim Speichern nur sRGB
+
+Nicht geplant: HDR mit Gain Maps (Qt kann es kaum zeigen), Bilder in Archiven, Bild über allen Fenstern anheften, SVG.
+
 ## Nächste Sitzung: Fotos automatisch verschlagworten
 
 **Ziel:** Ein lokales KI-Vision-Modell sieht sich die Fotos an und vergibt Schlagwörter nach dem, was zu sehen ist:

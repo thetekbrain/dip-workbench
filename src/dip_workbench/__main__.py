@@ -55,6 +55,7 @@ def main() -> int:
     # Erst jetzt: Manche Texte stehen schon beim Laden der Module fest
     from .ui.main_window import MainWindow
     from .ui.theme import draw_app_icon
+    from .ui.common import use_wide_colors
 
     class App(QApplication):
         """Nimmt auf dem Mac Dateien an, die der Finder oder das Dock übergibt."""
@@ -71,6 +72,7 @@ def main() -> int:
                 return True
             return super().event(event)
 
+    use_wide_colors()  # vor der QApplication, sonst gilt es nicht für die Fenster
     app = App(sys.argv[:1])
     if not getattr(sys, "frozen", False):  # die fertige App bringt ihr Symbol selbst mit
         app.setWindowIcon(QIcon(draw_app_icon(512)))
