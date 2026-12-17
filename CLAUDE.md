@@ -7,6 +7,9 @@ DIP steht für Digital Image Processing). Originale bleiben dabei immer unverän
 mitdenken oder begründen, warum nicht. Alles läuft lokal.
 Python 3.13, PySide6, SQLite, onnxruntime. `AGENTS.md` ist ein Symlink auf diese Datei.
 
+Fragt der Benutzer in einer neuen Sitzung, was als Nächstes ansteht, nenne zuerst die offene Aufgabe
+unter „Erste Aufgabe für die nächste Sitzung“ in `TODO.md`, solange sie noch offen ist.
+
 Offene Aufgaben: `TODO.md`. Ausführlicher: `README.md`, `docs/benutzerhandbuch.md`, `docs/entwicklerhandbuch.md`,
 `docs/testplan.md` (was die App können muss), `docs/layout-regeln.md`.
 

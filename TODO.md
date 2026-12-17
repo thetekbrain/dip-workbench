@@ -4,6 +4,21 @@
 Dahinter die Version, zum Beispiel `- [x] Farben bestimmen (0.2.0)`. Halb Fertiges bleibt offen, mit einem kurzen Satz,
 was fehlt. Ist ein ganzer Abschnitt fertig, kommt er ans Ende unter „Erledigt“.
 
+## Erste Aufgabe für die nächste Sitzung
+
+- [ ] Fotos und Videos nach Bedingungen im Dateisystem verschieben, direkt aus der Bibliothek
+      und als Workflow-Baustein. Zielordner mit Variablen aus Metadaten bilden, etwa nach Aufnahmedatum.
+      Vorher Quell- und Zielpfade, fehlende Werte und Konflikte zeigen. Katalog und Begleitdateien mitnehmen.
+      Zuerst „Dateien organisieren …“ für die manuelle Auswahl mit einer gemeinsamen Variablenlogik umsetzen.
+      Als erste Vorlage `{Jahr}/{Jahr}-{Monat}-{Tag}` aus dem Aufnahmedatum anbieten. In der Vorschau
+      den Zielbaum zeigen und einzelne Dateien abwählbar machen. Nichts ungefragt überschreiben.
+      Danach dieselben Regeln für WENN/DANN/SONST im Workflow nutzen und Drag & Drop im Ordnerbaum ergänzen.
+
+## Wünsche vom 18.12.2026
+
+- [ ] Workflows um auswählbare Filter für Schlagwörter, Kameradaten und IPTC-Felder erweitern.
+      IPTC-Vorlagen auf Fotos und Videos anwenden und geänderte Felder vorab zeigen.
+
 ## Wünsche vom 15.12.2026
 
 - [ ] **Druckmodul für Fotografen:** eigener Ablauf zum Drucken von Fotos mit den gängigen Formaten und Papieren.
