@@ -376,7 +376,9 @@ kleiner gerechneten oder gekürzten Fassungen erkannt, keins der 8 mit gleichem 
       Handyfoto (geprüft an 812 Fotos, auch in voller Auflösung). Bräuchte ein Modell, das Schärfe am Gesicht
       bewertet; vorher Lizenz und Größe prüfen. Am 17.12.2026 zusätzlich geprüft, ohne Erfolg: nur das Innere des
       Gesichts messen (nahe Selfies liegen gleichauf), CLIP mit „scharf“/„unscharf“ und die Länge des
-      Gesichtsmerkmals von InsightFace. Kandidat: eDifFIQA (OpenCV Zoo, ONNX, CC BY 4.0), noch nicht ausprobiert
+      Gesichtsmerkmals von InsightFace. eDifFIQA (OpenCV Zoo, ONNX, 7 MB, CC BY 4.0) am selben Tag an 410 Fotos geprüft: bewertet, wie gut ein Gesicht
+      erkennbar ist, nicht die Schärfe. Ganz unten landen Profile, gesenkte Köpfe und eine Löwenfigur, das Beispielfoto
+      erst auf Platz 91. Für Unschärfe ungeeignet
 
 ## Export-Modul
 
