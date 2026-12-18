@@ -2374,3 +2374,32 @@ def test_sidebar_widths_survive_restart(app, tmp_path, folder):
         assert [dock.width() for dock in second._docks] == widths
     finally:
         second.close()
+
+
+def test_organize_files(window, folder, tmp_path, monkeypatch):
+    from dip_workbench.ui import main_window
+    from dip_workbench.ui.organize_dialog import OrganizeDialog
+    window.catalog.set_rating([str(folder / "Bild 5.jpg")], 5)
+    paths = [str(folder / name) for name in ("Bild 5.jpg", "Bild 10.jpg", "scan.tif", "film.mp4")]
+    window.settings.setValue("organize/root", str(tmp_path / "Ordnung"))
+    dialog = OrganizeDialog(paths, window.catalog.roots(), window.tasks, window.settings, window)
+    wait_for(lambda: dialog._tree.topLevelItemCount())
+    years = {dialog._tree.topLevelItem(i).text(0) for i in range(dialog._tree.topLevelItemCount())}
+    assert {"2021", "2022"} <= years
+    # Ohne Aufnahmedatum zunächst abgewählt, mit Hinweis
+    assert sorted(os.path.basename(a) for a, _ in dialog.moves) == ["Bild 10.jpg", "Bild 5.jpg"]
+    assert "Abgewählt" in dialog._hint.text()
+    dialog._pattern.setText("{quatsch}")
+    assert not dialog._ok.isEnabled() and dialog._error.text()
+    dialog._pattern.setText("{jahr}/{monat}")
+    assert dialog._ok.isEnabled() and len(dialog.moves) == 2
+    dialog.exec = lambda: (dialog.accept(), QDialog.DialogCode.Accepted)[1]
+    monkeypatch.setattr(main_window, "OrganizeDialog", lambda *args: dialog)
+    monkeypatch.setattr(window, "targets", lambda: paths)
+    window.organize()
+    target = tmp_path / "Ordnung" / "2021" / "05" / "Bild 5.jpg"
+    wait_for(lambda: target.exists() and (tmp_path / "Ordnung" / "2022" / "05" / "Bild 10.jpg").exists())
+    wait_for(lambda: str(target) in window.catalog.info([str(target)]))
+    assert window.catalog.info([str(target)])[str(target)].rating == 5
+    assert not (folder / "Bild 5.jpg").exists() and (folder / "scan.tif").exists()
+    assert window.settings.value("organize/pattern") == "{jahr}/{monat}"

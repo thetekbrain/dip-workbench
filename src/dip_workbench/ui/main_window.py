@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (QCheckBox, QDockWidget, QFileDialog, QFileSystemM
                                QButtonGroup, QHeaderView, QTreeView, QTreeWidget,
                                QTreeWidgetItem, QTreeWidgetItemIterator, QVBoxLayout, QWidget, QToolButton)
 
-from .. import (assets, backup, batch, catalog_folder, cleanup, duplicates, formats, geo, i18n, indexer, iptc, iptc_templates, keywords, metadata, ml, query,
+from .. import (assets, backup, batch, catalog_folder, cleanup, duplicates, formats, geo, i18n, indexer, iptc, iptc_templates, keywords, metadata, ml, organize, query,
                sidecars, volumes)
 from ..catalog import IGNORED, LABELS, Catalog, Person
 from ..i18n import tr
@@ -30,6 +30,7 @@ from .catalog_dialogs import CatalogFolderDialog
 from .cloud_dialogs import RemotesDialog
 from .common import Tasks
 from .dialogs import DateDialog, DownloadDialog, LibraryDialog, LicenseDialog, RenameDialog
+from .organize_dialog import OrganizeDialog
 from .export_dialog import ExportDialog
 from .grid import ITEM_ROLE, SORTS, FileModel, FilterModel, GridView, make_items
 from .map_view import MapPage, TileStore
@@ -600,6 +601,7 @@ class MainWindow(QMainWindow):
             self._action(edit, tr("Datum aus Dateinamen schreiben …"), self.write_dates),
             self._action(edit, tr("Kopieren nach …"), lambda: self.transfer(False), "Ctrl+Shift+C"),
             self._action(edit, tr("Verschieben nach …"), lambda: self.transfer(True), "Ctrl+Shift+M"),
+            self._action(edit, tr("Dateien organisieren …"), self.organize),
             self._action(edit, tr("In den Papierkorb"), self.trash, "Delete", "Ctrl+Backspace"),
         ]
         edit.addSeparator()
@@ -2554,6 +2556,36 @@ class MainWindow(QMainWindow):
 
         self.tasks.run(lambda: batch.transfer(paths, Path(folder), move, self.catalog.moved),
                        done, failed)
+
+    def organize(self) -> None:
+        """Auswahl nach einem Ordnermuster verschieben, ohne Auswahl alle angezeigten Dateien."""
+        paths = self.targets()
+        if not paths and self.pages.currentWidget() is self._browser:
+            paths = self.grid.visible_paths()
+        if not paths:
+            return
+        dialog = OrganizeDialog(paths, self.catalog.roots(), self.tasks, self.settings, self)
+        if not dialog.exec() or not dialog.moves:
+            return
+        if self.pages.currentWidget() is self.viewer:
+            self.viewer.stop()  # ein laufendes Video hält die Datei offen
+        title = tr("Dateien organisieren")
+        self.statusBar().showMessage(tr("{n} Dateien werden verschoben …", n=len(dialog.moves)))
+
+        def done(result):
+            moved, errors = result
+            self.statusBar().showMessage(tr("{n} Dateien verschoben", n=len(moved)), 5000)
+            self._load_library_tree()
+            self._after_move(dict(moved))
+            if errors:
+                QMessageBox.warning(self, title, tr("{n} Dateien wurden nicht verschoben:", n=len(errors)) + "\n\n"
+                                    + "\n".join(f"{os.path.basename(p)}: {e}" for p, e in errors[:10]))
+
+        def failed(error):
+            QMessageBox.warning(self, title, str(error))
+            self.reload()
+
+        self.tasks.run(lambda: organize.run(dialog.moves, self.catalog.moved), done, failed)
 
     def trash(self) -> None:
         if self.pages.currentWidget() is self.review:

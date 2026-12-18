@@ -21,6 +21,7 @@ from dip_workbench.ui import dialogs
 from dip_workbench.ui.backup_dialogs import BackupDialog
 from dip_workbench.ui.export_dialog import ExportDialog
 from dip_workbench.ui.main_window import MainWindow
+from dip_workbench.ui.organize_dialog import OrganizeDialog
 from dip_workbench.ui.print_dialog import PrintView
 
 _GERMAN = re.compile(r"[äöüßÄÖÜ„]|\b(und|oder|der|die|das|nicht|kein\w*|mit|von|Datei\w*|Ordner|Bilder|Bild|Suche|Alle|"
@@ -141,6 +142,7 @@ for make in (lambda: ExportDialog(window.tasks, window.settings, window, [one, t
              lambda: ExportDialog(window.tasks, window.settings, window, catalog=window.catalog, chosen=(album,)),
              lambda: PrintView([one, two], window.tasks, window.settings, window),
              lambda: dialogs.RenameDialog([one, two], window.tasks, window.settings, window),
+             lambda: OrganizeDialog([one, two], window.catalog.roots(), window.tasks, window.settings, window),
              lambda: dialogs.DateDialog([str(pictures / "IMG-20240820-WA0001.jpg")], window.catalog, window.tasks,
                                         window),
              lambda: dialogs.LibraryDialog(window.catalog, window),

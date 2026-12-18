@@ -3,6 +3,27 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.34.0 (18.12.2026)
+
+### Neu
+
+- Mit **Bearbeiten → Dateien organisieren …** verschiebst du Fotos und Videos nach einem Ordnermuster in einen
+  Zielordner, etwa mit der Vorlage **Jahr / Jahr-Monat-Tag** nach `2024/2024-05-17`. Ohne Auswahl gilt das für alle
+  angezeigten Dateien.
+- Weitere Vorlagen sind **Jahr / Monat**, **Jahr / Monat / Tag** und **Kamera / Jahr**. Eigene Muster setzt du aus
+  denselben Platzhaltern wie beim Umbenennen zusammen und speicherst sie als Vorlage.
+- Vor dem Verschieben zeigt ein Baum, wo jede Datei landet. Mit den Häkchen nimmst du einzelne Dateien oder ganze
+  Ordner heraus.
+- Fehlt einer Datei das Aufnahmedatum oder, bei Mustern mit Kamera, die Kamera, bekommt sie einen roten Hinweis und ist
+  zunächst abgewählt. So landet nichts ungeprüft im falschen Ordner.
+- Überschrieben wird nie etwas: Ist ein Name am Ziel schon vergeben, hängt DIP Workbench „(2)“ an. RAW und JPG mit
+  demselben Namen bleiben zusammen, Sterne, Schlagwörter, Sammlungen, Personen, Sprachnotizen und XMP-Dateien ziehen mit.
+
+**Gut zu wissen**
+
+Leere Ordner bleiben nach dem Verschieben stehen. Liegt der Zielordner außerhalb deiner Bibliotheksordner, siehst du
+die Dateien erst wieder in der Bibliothek, wenn du den Ordner hinzufügst.
+
 ## 0.33.0 (noch nicht veröffentlicht)
 
 ### Neu

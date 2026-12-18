@@ -138,6 +138,7 @@ Automatische Tests arbeiten mit erzeugten Bildern und Gesichtsdaten. Echte KI-Mo
 |---|---|---|---|
 | baut und speichert Workflows für Fotos und Videos, prüft die Vorschau vor dem Ausführen und sichert Abläufe mit dem Katalog | Muss | `test_workflow_from_navigation`, `test_workflow_preview_and_execution`, `test_saved_steps_survive_backup_and_missing_album` | |
 | wählt einzelne Fotos und Videos per Häkchen im Raster und in der Workflow-Vorschau an und ab und führt den Ablauf nur für angehakte Dateien aus | Muss | `test_workflow_from_navigation` | |
+| organisiert Fotos und Videos nach einem Ordnermuster wie `{jahr}/{jahr}-{monat}-{tag}`: Zielbaum als Vorschau, einzeln abwählbar, fehlende Aufnahmedaten zunächst abgewählt, belegte Namen bekommen „(2)“, RAW und JPG bleiben zusammen, Katalog und Begleitdateien ziehen mit | Muss | `test_plan_by_date`, `test_plan_marks_missing_values_and_skips_placed_files`, `test_plan_avoids_existing_files`, `test_run_moves_companions_and_catalog`, `test_organize_files` | |
 | benennt nach Vorlagen um, ohne etwas zu überschreiben | Muss | `test_rename_templates`, `test_dates_and_templates`, `test_rename_swap_keeps_catalog` | |
 | exportiert in andere Formate und Größen, vergrößert nie | Muss | `test_convert`, `test_export_sizes`, `test_export_pdf`, `test_batch_dialog` | |
 | exportiert ganze Sammlungen in eigene Unterordner und nennt fehlende Dateien vorher | Muss | `test_export_albums`, `test_export_albums_window` | H15 |

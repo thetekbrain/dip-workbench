@@ -115,6 +115,7 @@ class Source:
     taken: datetime
     has_time: bool = True
     camera: str = ""
+    dated: bool = True  # Datum aus der Datei oder dem Namen; sonst gilt das Änderungsdatum
 
 
 @dataclass
@@ -143,7 +144,8 @@ class Counter:
 
 def read_source(path: str) -> Source:
     meta = metadata.read(path)
-    return Source(path, *metadata.capture(path, meta), meta.fields.get("Kamera", ""))
+    return Source(path, *metadata.capture(path, meta), meta.fields.get("Kamera", ""),
+                  bool(meta.taken or metadata.date_from_name(path)))
 
 
 # Platzhalter auf Englisch. Beide Sprachen gelten immer, gespeicherte Vorlagen gehen nach einem Wechsel weiter.

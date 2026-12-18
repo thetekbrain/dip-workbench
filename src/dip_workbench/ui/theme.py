@@ -157,11 +157,13 @@ QAbstractSpinBox::up-arrow { image: url("$icons/up.svg"); width: 10px; height: 1
 QAbstractSpinBox::down-arrow { image: url("$icons/down.svg"); width: 10px; height: 10px; }
 
 QCheckBox { spacing: 8px; }
-QCheckBox::indicator, QGroupBox::indicator, QListView::indicator { width: 14px; height: 14px; border: 1px solid $border;
+QCheckBox::indicator, QGroupBox::indicator, QListView::indicator, QTreeView::indicator { width: 14px; height: 14px; border: 1px solid $border;
   border-radius: 4px; background: $raised; }
-QCheckBox::indicator:hover, QGroupBox::indicator:hover, QListView::indicator:hover, QCheckBox:focus::indicator { border-color: $ink; }
-QCheckBox::indicator:checked, QGroupBox::indicator:checked, QListView::indicator:checked { background: $ink; border-color: $ink;
-  image: url("$icons/check-$check.svg"); }
+QCheckBox::indicator:hover, QGroupBox::indicator:hover, QListView::indicator:hover, QTreeView::indicator:hover,
+  QCheckBox:focus::indicator { border-color: $ink; }
+QCheckBox::indicator:checked, QGroupBox::indicator:checked, QListView::indicator:checked, QTreeView::indicator:checked {
+  background: $ink; border-color: $ink; image: url("$icons/check-$check.svg"); }
+QTreeView::indicator:indeterminate { background: $ink; border-color: $ink; image: url("$icons/partial-$check.svg"); }
 QCheckBox::indicator:disabled { background: $hover; border-color: $line; }
 QCheckBox::indicator:checked:disabled { background: $muted; border-color: $muted; }
 QGroupBox { border: 1px solid $line; border-radius: ${r_card}px; margin-top: 12px; padding: 14px 8px 6px 8px; }
@@ -176,6 +178,7 @@ QProgressBar::chunk { background: $border; border-radius: 4px; }
 QTreeView, QListView { background: $canvas; border: none; outline: none; }
 QDialog QListView { border: 1px solid $border; border-radius: ${r_field}px; background: $raised; padding: 4px; }
 QDialog QListView::item { padding: 4px 6px; }
+QDialog QTreeView { border: 1px solid $border; border-radius: ${r_field}px; background: $raised; padding: 4px; }
 #sidebar QTreeView { background: transparent; }
 #filmstrip { background: transparent; }
 #filmstrip::item:selected { border: 1px solid $ink; }

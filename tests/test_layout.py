@@ -78,6 +78,7 @@ def test_dialogs_fit_and_show_all_text(app, tmp_path):
     from dip_workbench.ui.backup_dialogs import BackupDialog
     from dip_workbench.ui.common import Tasks
     from dip_workbench.ui.dialogs import RenameDialog
+    from dip_workbench.ui.organize_dialog import OrganizeDialog
     from dip_workbench.ui.export_dialog import ExportDialog
     from dip_workbench.ui.print_dialog import PrintView
     from dip_workbench.ui.widgets import ElidedLabel
@@ -90,7 +91,8 @@ def test_dialogs_fit_and_show_all_text(app, tmp_path):
     for name in ("film.mp4", "scan.tif", "x.raf"):
         (tmp_path / name).write_bytes(b"nur der Name")
     catalog.add_to_album(album, [image, str(tmp_path / "film.mp4"), str(tmp_path / "scan.tif"), str(tmp_path / "x.raf")])
-    for dialog in (RenameDialog([image], tasks, settings), BackupDialog(catalog, settings, tasks),
+    for dialog in (RenameDialog([image], tasks, settings), OrganizeDialog([image], [], tasks, settings),
+                   BackupDialog(catalog, settings, tasks),
                    ExportDialog(tasks, settings, paths=[image]), ExportDialog(tasks, settings, paths=[image, image]),
                    ExportDialog(tasks, settings, catalog=catalog, chosen=(album,)),
                    PrintView(catalog.album_paths(album) + [str(tmp_path / "fehlt.jpg")], tasks, settings)):

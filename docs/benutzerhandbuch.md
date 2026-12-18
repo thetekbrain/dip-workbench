@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.33.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.34.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -1137,6 +1137,22 @@ Klicke auf **Als PDF speichern …** statt auf **Drucken …**. Die PDF-Datei en
 - **Bearbeiten → In den Papierkorb** legt die Dateien in den Papierkorb des Mac. Bei mehreren Dateien fragt DIP Workbench nach, bei einer einzelnen nicht.
 
 Gibt es am Ziel schon eine Datei mit diesem Namen, hängt DIP Workbench „(2)“ an.
+
+### Dateien organisieren
+
+Mit **Bearbeiten → Dateien organisieren …** verschiebst du Fotos und Videos in Ordner, die sich aus ihren Angaben ergeben, zum Beispiel nach Aufnahmedatum. Ohne Auswahl gilt es für alle angezeigten Dateien.
+
+1. Wähle unter **Zielordner** mit **Wählen …**, wohin die Ordner kommen. Beim ersten Mal schlägt DIP Workbench den Bibliotheksordner der ersten Datei vor, danach den zuletzt benutzten Zielordner.
+2. Wähle eine **Vorlage** oder schreib ein eigenes Muster unter **Ordner**. Ein Schrägstrich trennt Unterordner. Die Vorlage **Jahr / Jahr-Monat-Tag** (`{jahr}/{jahr}-{monat}-{tag}`) legt ein Foto vom 17. Mai 2024 unter `2024/2024-05-17` ab. Die Platzhalter sind dieselben wie beim [Umbenennen](#dateien-umbenennen), die Bausteine fügen sie ein. Mit **Speichern …** hältst du ein eigenes Muster als Vorlage fest, mit **Löschen** entfernst du eine eigene Vorlage wieder. Das zuletzt benutzte Muster steht beim nächsten Mal schon im Feld.
+3. Der Baum zeigt, wo jede Datei landet. Nimm einzelne Dateien oder ganze Ordner mit dem Häkchen heraus.
+4. Klicke auf **Verschieben**.
+
+- Der Dateiname bleibt. Gibt es ihn am Ziel schon, hängt DIP Workbench „(2)“ an und schreibt das daneben. Überschrieben wird nie etwas.
+- Fehlt einer Datei das Aufnahmedatum, nimmt das Muster das Änderungsdatum. Fehlt die Kamera, steht „Unbekannt“ im Ordnernamen. Solche Dateien haben einen roten Hinweis und sind zunächst abgewählt. Hake sie an, wenn sie trotzdem mitsollen.
+- RAW und JPG mit demselben Namen landen immer im selben Ordner.
+- Sterne, Schlagwörter, Sammlungen und Personen wandern mit, ebenso Sprachnotizen und XMP-Dateien.
+- Dateien, die schon im richtigen Ordner liegen, bleiben, wo sie sind. Leere Ordner bleiben stehen.
+- Liegt der Zielordner außerhalb deiner Bibliotheksordner, erscheinen die Dateien danach nicht mehr in der Bibliothek, bis du den Ordner hinzufügst.
 
 ### Sprachnotizen und XMP-Dateien
 

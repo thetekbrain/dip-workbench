@@ -8,12 +8,10 @@ was fehlt. Ist ein ganzer Abschnitt fertig, kommt er ans Ende unter „Erledigt�
 
 ### Workflows und Dateiorganisation für Fotos und Videos
 
-- [ ] **Manuell organisieren.** Fotos und Videos direkt aus der Bibliothek nach Bedingungen im
-      Dateisystem verschieben. Zielordner mit Variablen aus Metadaten bilden, etwa nach Aufnahmedatum.
-      Vorher Quell- und Zielpfade, fehlende Werte und Konflikte zeigen. Katalog und Begleitdateien mitnehmen.
-      Zuerst „Dateien organisieren …“ für die manuelle Auswahl mit einer gemeinsamen Variablenlogik umsetzen.
-      Als erste Vorlage `{Jahr}/{Jahr}-{Monat}-{Tag}` aus dem Aufnahmedatum anbieten. In der Vorschau
-      den Zielbaum zeigen und einzelne Dateien abwählbar machen. Nichts ungefragt überschreiben.
+- [x] **Manuell organisieren.** „Bearbeiten → Dateien organisieren …“ verschiebt die Auswahl nach einem
+      Ordnermuster mit denselben Platzhaltern wie das Umbenennen, Vorlage `{jahr}/{jahr}-{monat}-{tag}`. Zielbaum
+      als Vorschau, einzeln abwählbar; fehlende Werte abgewählt und rot, belegte Namen bekommen „(2)“. Katalog und
+      Begleitdateien ziehen mit (0.34.0)
 - [ ] **Workflows erweitern.** Dieselben Regeln und die Zielvorschau im Baustein „Verschieben“ nutzen.
       Variablen mit WENN/DANN/SONST auswerten und Bedingungen mit UND, ODER und NICHT verknüpfen.
 - [ ] **Metadaten in Workflows.** Auswählbare Filter für Schlagwörter, Kameradaten und IPTC-Felder ergänzen.
