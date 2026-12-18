@@ -74,6 +74,10 @@ def test_workflow_from_navigation(window, folder):
     w._side_choice.button(2).click()
     assert w.pages.currentWidget() is page
     wait_for(lambda: page._editor.isEnabled())
+    assert page._steps == [] and page._name.text() == ""  # leer: Bausteine fügt man selbst hinzu
+    assert not page._save.isEnabled() and not page._run.isEnabled()
+    for position, step in enumerate((Step("rating", 4), Step("album", None), Step("tag", ""))):
+        page._insert(position, step)
     page._name.setText("Portfolio sammeln")
     page._change_value(1, album)
     page._change_value(2, "Ausgewählt")
@@ -106,8 +110,16 @@ def test_workflow_from_navigation(window, folder):
     page._saved.itemClicked.emit(saved, 0)
     assert page._name.text() == "Portfolio sammeln"
     assert page._steps == [Step("rating", 4), Step("album", album), Step("tag", "Ausgewählt")]
+    page.can_discard = lambda: True  # sonst fragt das Schließen nach dem Entwurf
+    page._insert(3, Step("tag", "Entwurf"))  # nicht gespeichert
     w._side_choice.button(0).click()
     assert w.pages.currentWidget() is w._browser
+    # Beim nächsten Betreten ist die Seite wieder leer, gespeicherte Workflows stehen links
+    w._side_choice.button(2).click()
+    wait_for(lambda: page._editor.isEnabled())
+    assert page._steps == [] and page._name.text() == "" and page._id is None
+    assert page._saved.topLevelItemCount() == 1
+    w._side_choice.button(0).click()
 
 
 def test_folder_and_album_menu_start_workflow_and_organize(window, folder, monkeypatch):

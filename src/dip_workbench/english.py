@@ -876,6 +876,7 @@ TEXTS: dict[str, str | tuple[str, str]] = {
     "Vorlage sichern": "Save template",
     "Zurück (Esc)": "Back (Esc)",
     "Zurücksetzen": "Reset",
+    "Füge mit „Baustein hinzufügen“ die Schritte hinzu und speichere den Workflow.": "Add steps with “Add step” and save the workflow.",
     "Bildtext": "Image text",
     "ausgefüllt": "filled in",
     "Auswählen oder eintippen": "Choose or type",

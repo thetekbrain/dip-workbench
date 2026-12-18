@@ -2101,12 +2101,13 @@ class MainWindow(QMainWindow):
         if self.workflows.running:
             self.statusBar().showMessage(tr("Warte, bis der laufende Workflow fertig ist."), 5000)
             return
-        if self.pages.currentWidget() is not self.workflows:
+        fresh = self.pages.currentWidget() is not self.workflows
+        if fresh:
             self._leave_viewer()
             self._view = ("workflows",)
             self._show_side(2)
             self.pages.setCurrentWidget(self.workflows)
-        self.workflows.activate(selected)
+        self.workflows.activate(selected, fresh)
         self._count.setText(tr("Workflows"))
 
     def _new_album(self, paths: list[str], parent: int | None = None) -> None:

@@ -3,6 +3,21 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.37.1 (18.12.2026)
+
+### Geändert
+
+- **Workflows** beginnt bei jedem Öffnen leer, nur mit der Karte **Aktuelle Auswahl**. Die Schritte fügst du selbst
+  über **Baustein hinzufügen** ein, auch **Neuer Workflow** ist nicht mehr mit Bausteinen vorbelegt.
+- Ein Workflow, den du nicht gespeichert hast, ist weg, sobald du zum Beispiel in die Bibliothek oder einen Ordner
+  wechselst und zurückkommst. Gespeicherte Workflows stehen links unter **Gespeicherte Workflows** und öffnen sich
+  mit einem Klick.
+
+**Gut zu wissen**
+
+Beim Wechseln auf eine andere Seite fragt die App nicht nach. Speichere einen Workflow also vorher, wenn du ihn
+behalten willst.
+
 ## 0.37.0 (18.12.2026)
 
 ### Neu

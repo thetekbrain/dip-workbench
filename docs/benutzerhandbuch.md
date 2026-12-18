@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.37.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.37.1. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -441,11 +441,12 @@ Bis 0.20 hießen Sammlungen „Alben“. Vorhandene Alben sind nach dem Update a
 Mit einem Workflow kannst du zum Beispiel auf jedem Shooting die Fotos und Videos mit mindestens vier Sternen zur
 Sammlung „Portfolio“ hinzufügen und ihnen das Schlagwort „Ausgewählt“ geben.
 
-1. Wähle im Ordner oder in der Bibliothek die Fotos und Videos aus. Öffne links **Workflows** und klicke auf
-   **Neuer Workflow**. Die Karte **Aktuelle Auswahl** zeigt die Quelle des Ablaufs.
-2. Stell in **Bewertung filtern** die Mindestzahl der Sterne ein. Wähle in **Zu Sammlung hinzufügen** eine vorhandene
-   Sammlung und trage in **Schlagwort setzen** dein Schlagwort ein.
-3. Über das Plus zwischen den Karten fügst du an dieser Stelle einen Baustein ein. Im Menü **⋯** einer Karte
+1. Wähle im Ordner oder in der Bibliothek die Fotos und Videos aus und öffne links **Workflows**. Die Seite beginnt
+   leer, nur mit der Karte **Aktuelle Auswahl**, der Quelle des Ablaufs. Gespeicherte Workflows stehen links.
+2. Füge über **Baustein hinzufügen** die Schritte ein, im Beispiel **Bewertung filtern**, **Zu Sammlung hinzufügen**
+   und **Schlagwort setzen**. Stell die Mindestzahl der Sterne ein, wähle eine vorhandene Sammlung und trage dein
+   Schlagwort ein.
+3. Über das Plus zwischen den Karten fügst du an dieser Stelle einen weiteren Baustein ein. Im Menü **⋯** einer Karte
    kannst du sie verschieben oder entfernen. Die Bausteine laufen von oben nach unten. Ein Filter wirkt auf
    die Schritte unter ihm.
 4. Rechts zeigt die **Vorschau**, wie viele Dateien nach dem Filter übrig sind und wie viele jede Aktion ändert.
@@ -454,9 +455,11 @@ Sammlung „Portfolio“ hinzufügen und ihnen das Schlagwort „Ausgewählt“ 
 5. Klicke auf eine Kachel in der Vorschau, um ihr Häkchen zu entfernen oder wieder zu setzen. Abgewählte Dateien
    bleiben in der Vorschau sichtbar. Wenn du **Workflows** erneut öffnest, gelten wieder die Häkchen aus dem
    Raster, aus dem du wechselst.
-6. Klicke auf **Workflow ausführen**, um die angezeigten Änderungen für die angehakten Dateien zu übernehmen. Mit einem Namen und **Speichern**
-   taucht der Ablauf unter **Gespeicherte Workflows** auf. Um ihn erneut zu verwenden, markiere andere Dateien und
-   öffne den gespeicherten Ablauf.
+6. Klicke auf **Workflow ausführen**, um die angezeigten Änderungen für die angehakten Dateien zu übernehmen. Mit
+   einem Namen und **Speichern** taucht der Ablauf unter **Gespeicherte Workflows** auf. Um ihn erneut zu verwenden,
+   markiere andere Dateien und öffne den gespeicherten Ablauf. **Neuer Workflow** beginnt ebenfalls leer. Was du
+   nicht speicherst, ist beim nächsten Öffnen von **Workflows** weg, ohne Rückfrage: Die Seite beginnt dann wieder
+   leer.
 
 ### Bedingungen und Verschieben
 

@@ -14,7 +14,7 @@ from .widgets import IconButton, natural_scrolling, role
 from .iptc_templates import PreviewDialog
 from .workflow_rules import ConditionsEditor, MoveEditor, TargetsDialog, TemplateEditor
 
-_DEFAULT_STEPS = (Step("rating", 4), Step("album", None), Step("tag", ""))
+_DEFAULT_STEPS = ()  # ein neuer Workflow beginnt leer: Bausteine fügt man selbst hinzu
 _ID = Qt.ItemDataRole.UserRole
 
 
@@ -176,9 +176,12 @@ class WorkflowPage(QWidget):
         self._new.clicked.connect(self._new_workflow)
         layout.addWidget(self._new)
 
-    def activate(self, selected):
+    def activate(self, selected, fresh=False):
+        """fresh: Die Seite wird neu betreten. Dann beginnt sie leer, ein ungespeicherter Entwurf entfällt."""
         if self._running:
             return
+        if fresh:
+            self._load_draft(None, "", _DEFAULT_STEPS)
         self._selected = tuple(dict.fromkeys(selected))
         self._model.excluded.clear()
         self._show_all = False
@@ -456,6 +459,8 @@ class WorkflowPage(QWidget):
             text = tr("Lädt …")
         elif not self._selected:
             text = tr("Wähle im Ordner oder in der Bibliothek Fotos oder Videos aus und öffne dann Workflows.")
+        elif not self._steps:
+            text = tr("Füge mit „Baustein hinzufügen“ die Schritte hinzu und speichere den Workflow.")
         elif sum(step.kind == "move" for step in self._steps) > 1:
             text = tr("Ein Workflow kann nur einmal verschieben.")
         elif not self._complete():
