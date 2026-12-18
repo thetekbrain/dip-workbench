@@ -44,7 +44,7 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 
    ```bash
    cd ~/Downloads
-   shasum -a 256 -c DIP-Workbench-0.36.0.dmg.sha256
+   shasum -a 256 -c DIP-Workbench-0.37.0.dmg.sha256
    ```
 
 3. Steht hinter dem Dateinamen **OK**, stimmt die Datei. Steht dort **FAILED**, öffne sie nicht und lade sie neu.
@@ -60,8 +60,9 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
   [Bildtexte](docs/benutzerhandbuch.md#bildtexte) nach IPTC Core und IPTC Extension, mit eigenen
   [Vorlagen](docs/benutzerhandbuch.md#iptc-vorlagen) für Ersteller, Copyright, Kontaktdaten und Nutzungsbedingungen
 - **[Workflows](docs/benutzerhandbuch.md#workflows-erstellen):** ausgewählte Fotos und Videos nach Sternen oder
-  Bedingungen mit UND, ODER und NICHT filtern, Sammlungen und Schlagwörter zuweisen, nach Regeln mit WENN, DANN und
-  SONST in Ordner verschieben, Dateien in der Vorschau per Häkchen abwählen und den Ablauf wiederverwenden
+  Bedingungen mit UND, ODER und NICHT filtern, auch nach Objektiv und Bildtexten, Sammlungen und Schlagwörter
+  zuweisen, IPTC-Vorlagen anwenden, nach Regeln mit WENN, DANN und SONST in Ordner verschieben, Dateien in der
+  Vorschau per Häkchen abwählen und den Ablauf wiederverwenden
 - **[Wiederfinden](docs/benutzerhandbuch.md#die-bibliothek-benutzen):** in einer
   [Zeitleiste](docs/benutzerhandbuch.md#alle-medien-als-zeitleiste) mit Jahresleiste, nach Ort, Kamera, Bildprofil und
   [Personen](docs/benutzerhandbuch.md#personen), auf der [Karte](docs/benutzerhandbuch.md#karte-und-orte), wo du

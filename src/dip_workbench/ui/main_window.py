@@ -392,8 +392,9 @@ class MainWindow(QMainWindow):
         self.welcome.add.clicked.connect(self._add_first_folder)
         self.welcome.browse.clicked.connect(lambda: self._side_chosen(0))
         self._printing = None  # offene Druckansicht
-        self.workflows = WorkflowPage(self.catalog, self.tasks, self.thumbs)
+        self.workflows = WorkflowPage(self.catalog, self.tasks, self.thumbs, self.settings)
         self.workflows.applied.connect(self._workflow_applied)
+        self.workflows.texts_applied.connect(self._texts_written)
         self.pages = QStackedWidget()
         for page in (browser, self.viewer, self.compare, self.persons_view, self.tags_page,
                      self.map, self.review, self.welcome, self.workflows):
@@ -2299,16 +2300,20 @@ class MainWindow(QMainWindow):
             fields_by_path = {}
             for change in changes:
                 fields_by_path.setdefault(change.path, []).append(change.field)
-            paths_by_fields = {}
-            for path, fields in fields_by_path.items():
-                paths_by_fields.setdefault(tuple(fields), []).append(path)
             self._changed(list(fields_by_path))
             self.statusBar().showMessage(tr("IPTC-Vorlage angewendet"), 5000)
-            for fields, affected in paths_by_fields.items():
-                self._write_xmp(affected, fields)
+            self._texts_written(fields_by_path)
 
         self.statusBar().showMessage(tr("IPTC-Vorschau wird vorbereitet …"), 5000)
         self.tasks.run(lambda: iptc_templates.plan(self.catalog, paths, values), preview, failed)
+
+    def _texts_written(self, fields_by_path: dict) -> None:
+        """Geänderte Bildtexte in die XMP-Dateien, gebündelt nach denselben Feldern."""
+        paths_by_fields = {}
+        for path, fields in fields_by_path.items():
+            paths_by_fields.setdefault(tuple(fields), []).append(path)
+        for fields, affected in paths_by_fields.items():
+            self._write_xmp(affected, fields)
 
     def _write_xmp(self, paths, field):
         if self._auto_xmp.isChecked():

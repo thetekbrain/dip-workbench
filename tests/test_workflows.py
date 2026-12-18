@@ -197,3 +197,52 @@ def test_move_step_in_the_workflow_page(window, folder, tmp_path, monkeypatch):
     moved = str(target / "2021" / "Bild 5.jpg")
     assert moved in page._selected and w.catalog.info([moved])[moved].rating == 5
     assert "Workflow ausgeführt." in page._footer.text() or page._preview is None
+
+
+def test_iptc_template_step_in_the_workflow_page(window, folder, monkeypatch):
+    import json
+    from PySide6.QtWidgets import QComboBox
+    from dip_workbench import workflows
+    from dip_workbench.ui import workflow_page
+    from dip_workbench.ui.workflow_rules import ConditionsEditor, TemplateEditor
+    window.workflows.can_discard = lambda: True  # sonst fragt das Schließen nach dem Entwurf
+    w, page = window, window.workflows
+    w.settings.setValue("iptc/templates", json.dumps({"Studio": {"creator": "Ada", "copyright": "© Ada"}}))
+    paths = [str(folder / name) for name in ("Bild 5.jpg", "Bild 10.jpg", "film.mp4")]
+    w.catalog.set_text(paths[:1], "copyright", "© Bea")
+    w.catalog.add_tags(paths[:1], ["Hund"])
+    written = []
+    monkeypatch.setattr(w, "_write_xmp", lambda affected, fields: written.append((sorted(affected), fields)))
+    w.open_workflows(paths)
+    wait_for(lambda: page._editor.isEnabled())
+    missing = (workflows.Condition("iptc", "present", "", negate=True, key="copyright"),)
+    page._load_draft(None, "", (Step("filter", workflows.dump_conditions(missing)), Step("iptc", "")))
+
+    def shown(kind):
+        return next(widget for widget in page.findChildren(kind) if not widget.isHidden())
+
+    # Bedingungen bieten bisher vergebene Werte zur Auswahl an
+    shown(ConditionsEditor)._set(0, True, field="tag", op="has", value="", key="")
+    def editable():
+        return [b for e in page.findChildren(ConditionsEditor) if not e.isHidden()
+                for b in e.findChildren(QComboBox) if b.isEditable()]
+    wait_for(editable)
+    values = editable()[0]
+    assert [values.itemText(i) for i in range(values.count())] == ["Hund"]
+    page._load_draft(None, "", (Step("filter", workflows.dump_conditions(missing)), Step("iptc", "")))
+    assert "Vervollständige" in page._counts.text()
+    shown(TemplateEditor).box.setCurrentIndex(shown(TemplateEditor).box.findData("Studio"))
+    assert workflows.load_template(page._steps[1].value) == ("Studio", {"creator": "Ada", "copyright": "© Ada"})
+    wait_for(lambda: page._run.isEnabled())
+    assert "IPTC „Studio“ · 2 Dateien ändern sich" in page._effects.text() and page._changes.isVisible()
+    shown_dialogs = []
+    monkeypatch.setattr(workflow_page.PreviewDialog, "exec", lambda self: shown_dialogs.append(self) or 0)
+    page._changes.click()
+    assert shown_dialogs
+    page._run.click()
+    wait_for(lambda: not page.running and written)
+    texts = w.catalog.texts(paths)
+    assert texts[paths[0]]["copyright"] == "© Bea" and "creator" not in texts[paths[0]]
+    assert texts[paths[2]] == {"copyright": "© Ada", "creator": "Ada"}
+    assert written == [(sorted(paths[1:]), ("creator", "copyright"))] or \
+        written == [(sorted(paths[1:]), ("copyright", "creator"))]

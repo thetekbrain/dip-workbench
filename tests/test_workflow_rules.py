@@ -90,3 +90,40 @@ def test_move_skips_files_without_date(tmp_path):
     else:
         raise AssertionError("zwei Verschiebungen dürfen nicht durchgehen")
     catalog.close()
+
+
+def test_lens_and_iptc_conditions():
+    facts = Facts("photo", lens="XF 35mm F1.4 R", texts=(("copyright", "© Ada"), ("creator", "Ada Muster")))
+    assert workflows.matches((Condition("lens", "contains", "35mm"),), facts)
+    assert workflows.matches((Condition("iptc", "present", "", key="copyright"),), facts)
+    assert workflows.matches((Condition("iptc", "present", "", negate=True, key="title"),), facts)  # Titel fehlt
+    assert workflows.matches((Condition("iptc", "is", "ada muster", key="creator"),), facts)
+    assert not workflows.matches((Condition("iptc", "contains", "bea", key="creator"),), facts)
+    filtered = Step("filter", workflows.dump_conditions((Condition("iptc", "present", "", key="copyright"),)))
+    assert filtered.valid() and workflows.load_conditions(filtered.value)[0].key == "copyright"
+    assert not Step("filter", workflows.dump_conditions((Condition("iptc", "present", "", key="quatsch"),))).valid()
+    assert not Step("filter", workflows.dump_conditions((Condition("iptc", "is", "", key="creator"),))).valid()
+
+
+def test_template_step_shows_and_applies_changes(tmp_path):
+    images = [photo(tmp_path / f"{name}.jpg") for name in ("mit", "ohne")]
+    make_video(tmp_path / "film.mp4")
+    film = str(tmp_path / "film.mp4")
+    catalog = Catalog(tmp_path / "catalog.db")
+    catalog.set_text([images[0]], "copyright", "© Ada")
+    template = Step("iptc", workflows.dump_template("Studio", {"copyright": "© Ada", "creator": "Ada"}))
+    assert template.valid() and not Step("iptc", workflows.dump_template("Leer", {"creator": ""})).valid()
+    # Nur Dateien ohne Copyright bekommen die Vorlage
+    missing = Step("filter", workflows.dump_conditions((Condition("iptc", "present", "", negate=True,
+                                                                  key="copyright"),)))
+    selected = (*images, film)
+    preview = catalog.preview_workflow(selected, (missing, template))
+    effect = preview.effects[1]
+    assert set(effect.paths) == {images[1], film} and effect.existing == 0
+    assert {(os.path.basename(c.path), c.field) for c in effect.changes} == {
+        ("ohne.jpg", "copyright"), ("ohne.jpg", "creator"), ("film.mp4", "copyright"), ("film.mp4", "creator")}
+    assert catalog.execute_workflow(selected, (missing, template), preview)
+    texts = catalog.texts(list(selected))
+    assert texts[film] == {"copyright": "© Ada", "creator": "Ada"} and "creator" not in texts[images[0]]
+    assert catalog.preview_workflow(selected, (template,)).effects[0].paths == (images[0],)  # dort fehlt der Ersteller
+    catalog.close()

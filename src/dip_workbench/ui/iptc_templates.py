@@ -147,7 +147,7 @@ class TemplateDialog(QDialog):
 
 
 class PreviewDialog(QDialog):
-    def __init__(self, changes, parent=None):
+    def __init__(self, changes, parent=None, view_only=False):
         super().__init__(parent)
         self.setWindowTitle(tr("IPTC-Vorschau"))
         self.resize(*IPTC_SIZE)
@@ -175,11 +175,14 @@ class PreviewDialog(QDialog):
         actions = QHBoxLayout()
         actions.setSpacing(GAP)
         actions.addStretch()
-        cancel = QPushButton(tr("Abbrechen"))
+        cancel = QPushButton(tr("Schließen") if view_only else tr("Abbrechen"))
         cancel.clicked.connect(self.reject)
-        apply = QPushButton(tr("Vorlage anwenden"))
-        apply.setDefault(True)
-        apply.clicked.connect(self.accept)
         actions.addWidget(cancel)
-        actions.addWidget(apply)
+        if view_only:  # aus der Vorschau eines Workflows: Angewendet wird dort
+            cancel.setDefault(True)
+        else:
+            apply = QPushButton(tr("Vorlage anwenden"))
+            apply.setDefault(True)
+            apply.clicked.connect(self.accept)
+            actions.addWidget(apply)
         layout.addLayout(actions)

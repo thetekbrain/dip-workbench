@@ -142,8 +142,8 @@ class Counter:
         return result
 
 
-def read_source(path: str) -> Source:
-    meta = metadata.read(path)
+def read_source(path: str, meta: metadata.Metadata | None = None) -> Source:
+    meta = meta or metadata.read(path)
     return Source(path, *metadata.capture(path, meta), meta.fields.get("Kamera", ""),
                   bool(meta.taken or metadata.date_from_name(path)))
 

@@ -5,13 +5,14 @@ from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit
                                QPushButton, QScrollArea, QSizePolicy, QToolButton, QTreeWidget,
                                QTreeWidgetItem, QVBoxLayout, QWidget)
 
-from .. import batch, organize, workflows
+from .. import batch, iptc, organize, workflows
 from ..i18n import tr
 from ..workflows import Preview, Step
 from .grid import ITEM_ROLE, FileModel, GridView, make_items
 from .theme import CONTROL, GAP, PAD, ROW, TIGHT, WORKFLOW_THUMB
 from .widgets import IconButton, natural_scrolling, role
-from .workflow_rules import ConditionsEditor, MoveEditor, TargetsDialog
+from .iptc_templates import PreviewDialog
+from .workflow_rules import ConditionsEditor, MoveEditor, TargetsDialog, TemplateEditor
 
 _DEFAULT_STEPS = (Step("rating", 4), Step("album", None), Step("tag", ""))
 _ID = Qt.ItemDataRole.UserRole
@@ -52,10 +53,11 @@ class WorkflowFiles(FileModel):
 
 class WorkflowPage(QWidget):
     applied = Signal(list)
+    texts_applied = Signal(dict)  # Datei -> geänderte Bildtexte, für die XMP-Dateien
 
-    def __init__(self, catalog, tasks, thumbs):
+    def __init__(self, catalog, tasks, thumbs, settings=None):
         super().__init__()
-        self.catalog, self.tasks = catalog, tasks
+        self.catalog, self.tasks, self.settings = catalog, tasks, settings
         self._selected = ()
         self._albums = []
         self._id = None
@@ -71,7 +73,7 @@ class WorkflowPage(QWidget):
         self._timer.timeout.connect(self._calculate)
         self._titles = {"rating": tr("Bewertung filtern"), "filter": tr("Nach Bedingungen filtern"),
                         "album": tr("Zu Sammlung hinzufügen"), "tag": tr("Schlagwort setzen"),
-                        "move": tr("In Ordner verschieben")}
+                        "move": tr("In Ordner verschieben"), "iptc": tr("IPTC-Vorlage anwenden")}
         self._build_sidebar()
 
         self._name = QLineEdit(placeholderText=tr("Workflow-Name"), clearButtonEnabled=True)
@@ -119,13 +121,21 @@ class WorkflowPage(QWidget):
         self._targets = QPushButton(tr("Ziele anzeigen …"))
         self._targets.setToolTip(tr("Zeigt als Ordnerbaum, wohin die Dateien verschoben werden"))
         self._targets.clicked.connect(self._show_targets)
+        self._changes = QPushButton(tr("IPTC-Änderungen anzeigen …"))
+        self._changes.setToolTip(tr("Zeigt je Datei, welche Bildtexte die Vorlage ändert"))
+        self._changes.clicked.connect(self._show_changes)
 
         preview = QVBoxLayout()
         preview.setSpacing(GAP)
         preview.addWidget(role(QLabel(tr("Vorschau")), "title"))
         preview.addWidget(self._counts)
         preview.addWidget(self._effect_scroll)
-        preview.addWidget(self._targets, alignment=Qt.AlignmentFlag.AlignLeft)
+        shows = QHBoxLayout()
+        shows.setSpacing(GAP)
+        shows.addWidget(self._targets)
+        shows.addWidget(self._changes)
+        shows.addStretch(1)
+        preview.addLayout(shows)
         preview.addWidget(self.grid, 1)
         preview.addWidget(self._all, alignment=Qt.AlignmentFlag.AlignLeft)
 
@@ -279,7 +289,7 @@ class WorkflowPage(QWidget):
         button.setAccessibleName(tr("Baustein hinzufügen"))
         menu = QMenu(button)
         for step in (Step("rating", 4), Step("filter", workflows.DEFAULT_FILTER), Step("album", None),
-                     Step("tag", ""), None):
+                     Step("tag", ""), Step("iptc", ""), None):
             if step is None:
                 menu.addAction(self._titles["move"], lambda: self._insert(position, self._new_move()))
             else:
@@ -352,13 +362,17 @@ class WorkflowPage(QWidget):
         self._cards.addStretch(1)
 
     def _value_field(self, position, step):
+        if step.kind == "iptc":
+            editor = TemplateEditor(step.value, self._templates())
+            editor.changed.connect(lambda value: self._change_value(position, value, True))
+            return editor
         if step.kind == "filter":
-            editor = ConditionsEditor(workflows.load_conditions(step.value) or (), tr("Nur wenn"))
+            editor = ConditionsEditor(workflows.load_conditions(step.value) or (), tr("Nur wenn"), self._suggest)
             editor.changed.connect(lambda structural: self._change_value(
                 position, workflows.dump_conditions(editor.conditions()), structural))
             return editor
         if step.kind == "move":
-            editor = MoveEditor(workflows.load_move(step.value) or workflows.Move())
+            editor = MoveEditor(workflows.load_move(step.value) or workflows.Move(), self._suggest)
             editor.changed.connect(lambda value, structural: self._change_value(position, value, structural))
             return editor
         if step.kind == "tag":
@@ -387,6 +401,29 @@ class WorkflowPage(QWidget):
         field.currentIndexChanged.connect(changed)
         return field
 
+    def _templates(self):
+        """IPTC-Vorlagen aus Bearbeiten → IPTC-Vorlagen …"""
+        import json
+        from .iptc_templates import _SETTINGS_KEY
+        if self.settings is None:
+            return {}
+        try:
+            return dict(json.loads(self.settings.value(_SETTINGS_KEY, "{}")))
+        except ValueError:
+            return {}
+
+    def _suggest(self, field, key):
+        """Bisher vergebene Werte, zum Auswählen in Bedingungen."""
+        match field:
+            case "tag":
+                return self.catalog.all_tags()
+            case "camera" | "lens":
+                column = 0 if field == "camera" else 1
+                return sorted({row[column] for row in self.catalog.gear() if row[column]}, key=str.casefold)
+            case "iptc":
+                return self.catalog.text_values(key)
+        return []
+
     def _complete(self):
         albums = {album_id for album_id, _name, _count in self._albums}
         return (all(step.valid() and (step.kind != "album" or step.value in albums) for step in self._steps) and
@@ -413,6 +450,7 @@ class WorkflowPage(QWidget):
             self._effect_scroll.hide()
             self._all.hide()
             self._targets.hide()
+            self._changes.hide()
         self._footer.setText(status)
         if self._loading:
             text = tr("Lädt …")
@@ -469,6 +507,14 @@ class WorkflowPage(QWidget):
                     lines.append(tr("Nach Bewertung · {n:n} übrig", n=n))
                 case Step("filter", _):
                     lines.append(tr("Nach Bedingungen · {n:n} übrig", n=n))
+                case Step("iptc", value):
+                    name = (workflows.load_template(value) or ("", {}))[0]
+                    counts = {}
+                    for change in effect.changes:
+                        counts[change.field] = counts.get(change.field, 0) + 1
+                    fields = ", ".join(f"{tr(iptc.FIELDS[field].label)} {count:n}" for field, count in counts.items())
+                    lines.append(tr("IPTC „{name}“ · {n:n} Dateien ändern sich", name=name, n=n) +
+                                 (f" · {fields}" if fields else ""))
                 case Step("move", _):
                     parts = [tr("Verschieben · {n:n} Dateien", n=n)]
                     if existing:
@@ -486,6 +532,7 @@ class WorkflowPage(QWidget):
                                     name=tag, n=n, existing=existing))
         self._effects.setText("\n".join(lines))
         self._targets.setVisible(bool(preview.moves))
+        self._changes.setVisible(any(effect.changes for effect in preview.effects))
         self._effect_scroll.setVisible(bool(lines))
         self._footer.setText(self._status or (tr("{n:n} Dateien mit Änderungen", n=len(preview.paths))
                                               if preview.paths else tr("Keine Änderungen.")))
@@ -508,6 +555,11 @@ class WorkflowPage(QWidget):
         move = next((s for s in self._steps if s.kind == "move"), None)
         if self._preview and move:
             TargetsDialog(workflows.load_move(move.value).root, self._preview.moves, self).exec()
+
+    def _show_changes(self):
+        if self._preview:
+            changes = [change for effect in self._preview.effects for change in effect.changes]
+            PreviewDialog(changes, self, view_only=True).exec()
 
     def _execute(self):
         if self._running or not self._preview or not self._preview.paths:
@@ -532,6 +584,13 @@ class WorkflowPage(QWidget):
                 self._model.excluded = {renamed.get(path, path) for path in self._model.excluded}
             if applied:
                 self.applied.emit(list(preview.paths) + [new for _, new in moved])
+                renamed = dict(moved)
+                fields = {}
+                for effect in preview.effects:
+                    for change in effect.changes:
+                        fields.setdefault(renamed.get(change.path, change.path), []).append(change.field)
+                if fields:
+                    self.texts_applied.emit(fields)
             if errors:
                 status = tr("Workflow ausgeführt, {n} Dateien nicht verschoben: {first}", n=len(errors),
                             first=f"{errors[0][0]}: {errors[0][1]}")

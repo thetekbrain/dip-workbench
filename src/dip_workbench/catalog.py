@@ -1130,23 +1130,34 @@ class Catalog:
     def preview_workflow(self, selected: tuple[str, ...], steps: tuple[Step, ...]) -> Preview:
         available = [path for path in dict.fromkeys(selected) if os.path.isfile(path)]
         self._read_for_steps(available, steps)
+        planned = self._plan_templates(available, steps)
         with self._lock:
-            return self._workflow_preview(selected, available, steps)
+            return self._workflow_preview(selected, available, steps, planned)
 
     def execute_workflow(self, selected: tuple[str, ...], steps: tuple[Step, ...], preview: Preview) -> bool:
         available = [path for path in dict.fromkeys(selected) if os.path.isfile(path)]
         self._read_for_steps(available, steps)
+        planned = self._plan_templates(available, steps)
         with self._write():
-            if self._workflow_preview(selected, available, steps) != preview:
+            if self._workflow_preview(selected, available, steps, planned) != preview:
                 return False
             for effect in preview.effects:
                 if effect.step.kind == "album" and effect.paths:
                     self.add_to_album(effect.step.value, list(effect.paths))
                 elif effect.step.kind == "tag" and effect.paths:
                     self.add_tags(list(effect.paths), [effect.step.value])
+                elif effect.step.kind == "iptc" and effect.changes:
+                    self.apply_iptc_template(list(effect.changes))
         return True
 
-    def _workflow_preview(self, selected: tuple[str, ...], available: list[str], steps: tuple[Step, ...]) -> Preview:
+    def _plan_templates(self, paths: list[str], steps: tuple[Step, ...]) -> dict[Step, list]:
+        """Änderungen jeder IPTC-Vorlage für alle Dateien, vorab und außerhalb der Sperre: Sie liest Dateien."""
+        from . import iptc_templates
+        return {step: iptc_templates.plan(self, paths, workflows.load_template(step.value)[1])
+                for step in steps if step.kind == "iptc" and step.valid()}
+
+    def _workflow_preview(self, selected: tuple[str, ...], available: list[str], steps: tuple[Step, ...],
+                          planned: dict[Step, list] | None = None) -> Preview:
         if not all(step.valid() for step in steps):
             raise ValueError(tr("Vervollständige zuerst alle Bausteine."))
         if sum(step.kind == "move" for step in steps) > 1:
@@ -1171,6 +1182,12 @@ class Catalog:
                 continue
             if step.kind == "move":
                 effects.append(_move_effect(step, paths, facts))
+                continue
+            if step.kind == "iptc":
+                current = set(paths)
+                changes = tuple(c for c in (planned or {}).get(step, ()) if c.path in current)
+                changed = tuple(dict.fromkeys(c.path for c in changes))
+                effects.append(Effect(step, changed, len(paths) - len(changed), changes=changes))
                 continue
             key = step
             if step.kind == "album":
@@ -1209,18 +1226,23 @@ class Catalog:
     def _facts(self, paths: list[str], info: dict[str, Info]) -> dict[str, workflows.Facts]:
         """Angaben für Bedingungen aus dem Katalog; noch nicht erfasste Dateien liest `_read_for_steps` vorab."""
         from . import formats, organize
-        cameras = {path: camera or "" for part in _chunks(paths) for path, camera in self._all(
-            f"SELECT path,camera FROM files WHERE path IN ({_marks(part)})", part)}
-        read = {source.path: source for source in organize.sources(self._unread(paths))}
+        gear = {path: (camera or "", lens or "") for part in _chunks(paths) for path, camera, lens in self._all(
+            f"SELECT path,camera,lens FROM files WHERE path IN ({_marks(part)})", part)}
+        unread = self._unread(paths)
+        read = {source.path: source for source in organize.sources(unread)}
+        texts = self.texts(paths)
         result = {}
         for path in paths:
             item = info.get(path, Info())
             year = int(item.taken[:4]) if item.taken and item.taken[:4].isdigit() else 0
-            camera = cameras.get(path, "")
+            camera, lens = gear.get(path, ("", ""))
+            own = texts.get(path, {})
             if source := read.get(path):
-                year, camera = source.taken.year, source.camera
+                file_texts, lens = organize.details(path)
+                year, camera, own = source.taken.year, source.camera, {**file_texts, **own}
             result[path] = workflows.Facts(workflows.kind_of(formats.kind(path)), item.rating, item.label,
-                                           camera, year, item.tags, os.path.basename(path))
+                                           camera, year, item.tags, os.path.basename(path), lens,
+                                           tuple(sorted(own.items())))
         return result
 
     # --- Personen ----------------------------------------------------------

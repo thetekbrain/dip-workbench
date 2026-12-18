@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.36.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.37.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -388,7 +388,7 @@ Wiederkehrende Angaben wie das Copyright für einen Auftrag kannst du für mehre
 
 **Vorlagen verwalten.** Du kannst die Vorlage auch ohne Dateiauswahl speichern. Gib einen **Vorlagennamen** ein und klicke auf **Vorlage speichern**. Bei einem bereits vergebenen Namen fragt DIP Workbench vor dem Ersetzen nach. Zum Entfernen wählst du die Vorlage aus, klickst auf **Löschen** und bestätigst die Rückfrage. Bereits angewendete Bildtexte bleiben erhalten.
 
-Die Vorlagen stehen in den Einstellungen und gehören zur [Katalogsicherung](#datensicherung). Für eine einmalige Änderung kannst du direkt zur **Vorschau** gehen, ohne die Vorlage zu speichern.
+Die Vorlagen stehen in den Einstellungen und gehören zur [Katalogsicherung](#datensicherung). Für eine einmalige Änderung kannst du direkt zur **Vorschau** gehen, ohne die Vorlage zu speichern. In einem [Workflow](#bedingungen-und-verschieben) wendest du eine gespeicherte Vorlage mit dem Baustein **IPTC-Vorlage anwenden** an.
 
 ### XMP-Begleitdateien abgleichen
 
@@ -460,17 +460,29 @@ Sammlung „Portfolio“ hinzufügen und ihnen das Schlagwort „Ausgewählt“ 
 
 ### Bedingungen und Verschieben
 
-Neben **Bewertung filtern**, **Zu Sammlung hinzufügen** und **Schlagwort setzen** gibt es zwei weitere Bausteine:
+Neben **Bewertung filtern**, **Zu Sammlung hinzufügen** und **Schlagwort setzen** gibt es drei weitere Bausteine:
 
 - **Nach Bedingungen filtern** lässt nur Dateien weiter, auf die deine Bedingungen zutreffen. Eine Bedingung prüft
-  **Art** (Foto, RAW, Video), **Sterne**, **Farbe**, **Kamera**, **Jahr**, **Schlagwort** oder **Dateiname**. Mit
-  **NICHT** kehrst du sie um. Ab der zweiten Bedingung wählst du **UND** oder **ODER**. UND bindet stärker:
-  „Kamera enthält iPhone UND Sterne mindestens 4 ODER Art ist Video“ heißt „(iPhone und 4 Sterne) oder Video“.
+  **Art** (Foto, RAW, Video), **Sterne**, **Farbe**, **Kamera**, **Objektiv**, **Jahr**, **Schlagwort**,
+  **Dateiname** oder einen **Bildtext** wie Titel, Ersteller, Copyright oder Stadt. Bei einem Bildtext wählst du,
+  ob er etwas enthält, genau etwas ist oder überhaupt **ausgefüllt** ist. Bei Schlagwort, Kamera, Objektiv und
+  Bildtext kannst du einen bisher vergebenen Wert aus der Liste wählen oder selbst etwas eintippen. Mit **NICHT**
+  kehrst du eine Bedingung um, etwa „NICHT Bildtext Copyright ausgefüllt“ für alle ohne Copyright. Ab der zweiten
+  Bedingung wählst du **UND** oder **ODER**. UND bindet stärker: „Kamera enthält iPhone UND Sterne mindestens 4 ODER
+  Art ist Video“ heißt „(iPhone und 4 Sterne) oder Video“.
 - **In Ordner verschieben** legt die Dateien wie unter [Dateien organisieren](#dateien-organisieren) in Ordner, die
   sich aus ihren Angaben ergeben. Wähle den **Zielordner** und schreib das Ordnermuster unter **Ordner**, etwa
   `{jahr}/{jahr}-{monat}-{tag}`. Mit **Regel hinzufügen** bekommen bestimmte Dateien einen eigenen Ordner:
   **WENN** Sterne mindestens 4, **DANN** `Beste/{jahr}`. Die erste zutreffende Regel gilt, alle übrigen kommen in den
-  Ordner unter **SONST**. Bleibt SONST leer, bleiben sie liegen.
+  Ordner unter **SONST**. Bleibt SONST leer, bleiben sie liegen. Die Bedingungen hinter WENN kennen dieselben Angaben
+  wie **Nach Bedingungen filtern**.
+- **IPTC-Vorlage anwenden** setzt bei Fotos und Videos Ersteller, Copyright, Kontaktdaten und Nutzungsbedingungen aus
+  einer [IPTC-Vorlage](#iptc-vorlagen), die du unter **Bearbeiten → IPTC-Vorlagen …** angelegt hast. Ein anderer
+  vorhandener Wert wird dabei ersetzt, Felder mit dem Wert der Vorlage bleiben unberührt. Willst du vorhandene Angaben
+  behalten, stell einen Filter davor, etwa „NICHT Bildtext Copyright ausgefüllt“. Der Baustein merkt sich die Werte
+  beim Auswählen. Änderst oder löschst du die Vorlage später, bleibt der Workflow, wie er war, und hinter dem Namen
+  steht „(wie gespeichert)“, bis du die Vorlage neu auswählst. Die Vorschau nennt, wie viele Dateien sich ändern und
+  wie oft jedes Feld. **IPTC-Änderungen anzeigen …** zeigt je Datei den alten und den neuen Wert.
 
 Die Vorschau nennt, wie viele Dateien verschoben werden, wie viele schon richtig liegen und wie viele liegen bleiben,
 weil eine Angabe wie das Aufnahmedatum fehlt oder keine Regel passt. **Ziele anzeigen …** zeigt den Zielbaum.
@@ -483,9 +495,11 @@ darauf und wähle **Workflow für diesen Ordner …** oder **Workflow für diese
 Videos darin ausgewählt, bei einem Ordner samt Unterordnern. Läuft gerade ein Workflow, warte, bis er fertig ist.
 
 Der Katalog speichert den Ablauf und seine Einstellungen. Die Auswahl der Dateien kommt beim Öffnen von **Workflows**
-aus der Ansicht, aus der du wechselst. Die Aktionen schreiben in den Katalog. Auch bei eingeschalteter XMP-Automatik
-bleiben die Begleitdateien unverändert. Nur **In Ordner verschieben** ändert etwas auf der Festplatte: Es verschiebt
-die Dateien samt Begleitdateien, ihr Inhalt bleibt gleich.
+aus der Ansicht, aus der du wechselst. Die Aktionen schreiben in den Katalog. Sammlungen und Schlagwörter lassen die
+Begleitdateien auch bei eingeschalteter XMP-Automatik unverändert. Eine IPTC-Vorlage schreibt wie unter
+**Bearbeiten → IPTC-Vorlagen …** auch in die XMP-Dateien, wenn die XMP-Automatik eingeschaltet ist. Sonst ändert nur
+**In Ordner verschieben** etwas auf der Festplatte: Es verschiebt die Dateien samt Begleitdateien, ihr Inhalt bleibt
+gleich. Die Bilddateien selbst bleiben immer unverändert.
 
 ## Schlagwörter vorschlagen lassen
 

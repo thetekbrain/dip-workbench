@@ -3,6 +3,26 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.37.0 (18.12.2026)
+
+### Neu
+
+- **Nach Bedingungen filtern** prüft jetzt auch das **Objektiv** und **Bildtexte** wie Titel, Ersteller, Copyright,
+  Stadt oder Land, jeweils mit **enthält**, **ist** oder **ausgefüllt**. Mit NICHT findest du etwa alle Dateien ohne
+  Copyright. Das gilt auch für die WENN-Regeln beim Verschieben.
+- Bei Schlagwort, Kamera, Objektiv und Bildtext bieten die Bedingungen die bisher vergebenen Werte zur Auswahl an. Du
+  kannst aber auch selbst etwas eintippen.
+- Der neue Baustein **IPTC-Vorlage anwenden** setzt Ersteller, Copyright, Kontaktdaten und Nutzungsbedingungen aus
+  einer Vorlage aus **Bearbeiten → IPTC-Vorlagen …**, bei Fotos und Videos. Vorhandene andere Werte werden ersetzt.
+- Die Vorschau nennt, wie viele Dateien sich ändern und wie oft jedes Feld. **IPTC-Änderungen anzeigen …** zeigt je
+  Datei den alten und den neuen Wert.
+
+**Gut zu wissen**
+
+Der Baustein merkt sich die Werte der Vorlage beim Auswählen. Änderst oder löschst du die Vorlage später, bleibt der
+Workflow gleich, und hinter dem Namen steht „(wie gespeichert)“. Bei eingeschalteter XMP-Automatik schreibt der
+Baustein auch in die XMP-Dateien, Sammlungen und Schlagwörter aus Workflows weiterhin nicht.
+
 ## 0.36.0 (18.12.2026)
 
 ### Neu

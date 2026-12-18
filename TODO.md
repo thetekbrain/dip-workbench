@@ -16,8 +16,8 @@ was fehlt. Ist ein ganzer Abschnitt fertig, kommt er ans Ende unter „Erledigt�
 - [x] **Workflows erweitern.** Baustein „In Ordner verschieben“ mit demselben Ordnermuster wie „Dateien
       organisieren“, Regeln WENN/DANN/SONST und Zielbaum. Neuer Baustein „Nach Bedingungen filtern“; Bedingungen
       (Art, Sterne, Farbe, Kamera, Jahr, Schlagwort, Dateiname) mit UND, ODER und NICHT (0.36.0)
-- [ ] **Metadaten in Workflows.** Auswählbare Filter für Schlagwörter, Kameradaten und IPTC-Felder ergänzen.
-      IPTC-Vorlagen auf Fotos und Videos anwenden und geänderte Felder vorab zeigen.
+- [x] **Metadaten in Workflows.** Auswählbare Filter für Schlagwörter, Kameradaten und IPTC-Felder ergänzen.
+      IPTC-Vorlagen auf Fotos und Videos anwenden und geänderte Felder vorab zeigen (0.37.0)
 - [ ] **Ordnerbaum.** Fotos und Videos per Drag & Drop in Bibliotheksordner verschieben.
 
 ## Wünsche vom 18.12.2026

@@ -12,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import batch, sidecars
+from . import batch, metadata, sidecars
 from .i18n import tr
 
 DEFAULT = "{jahr}/{jahr}-{monat}-{tag}"
@@ -86,22 +86,30 @@ def plan(sources: list[batch.Source], pattern: str | Callable[[batch.Source], st
     return moves, staying
 
 
-_SOURCES: dict[tuple, batch.Source] = {}
+_SOURCES: dict[tuple, tuple[batch.Source, dict[str, str], str]] = {}
+
+
+def _read(path: str) -> tuple[batch.Source, dict[str, str], str] | None:
+    """Aufnahmedaten, Bildtexte und Objektiv, gemerkt je Datei und Stand: Die Vorschau eines Workflows rechnet oft neu."""
+    try:
+        stat = os.stat(path)
+    except OSError:
+        return None
+    key = path, stat.st_size, stat.st_mtime_ns
+    if (known := _SOURCES.get(key)) is None:
+        meta = metadata.read(path)
+        known = _SOURCES[key] = batch.read_source(path, meta), dict(meta.texts), meta.fields.get("Objektiv", "")
+    return known
 
 
 def sources(paths: list[str]) -> list[batch.Source]:
-    """Aufnahmedaten lesen, gemerkt je Datei und Stand: Die Vorschau eines Workflows rechnet oft neu."""
-    result = []
-    for path in paths:
-        try:
-            stat = os.stat(path)
-        except OSError:
-            continue
-        key = path, stat.st_size, stat.st_mtime_ns
-        if (known := _SOURCES.get(key)) is None:
-            known = _SOURCES[key] = batch.read_source(path)
-        result.append(known)
-    return result
+    return [known[0] for path in paths if (known := _read(path))]
+
+
+def details(path: str) -> tuple[dict[str, str], str]:
+    """(Bildtexte, Objektiv) aus der Datei, für noch nicht erfasste Dateien."""
+    known = _read(path)
+    return (known[1], known[2]) if known else ({}, "")
 
 
 def run(moves: list[tuple[str, str]], moved: Callable[[str, str], None],

@@ -15,10 +15,18 @@ FIELDS = {
     "rating": ("ge", "le", "eq"),
     "label": ("is",),  # 0 bis 5, siehe catalog.LABELS
     "camera": ("contains", "is"),
+    "lens": ("contains", "is"),
     "year": ("eq", "ge", "le"),
     "tag": ("has",),
     "name": ("contains",),
+    "iptc": ("contains", "is", "present"),  # Bildtext; welcher, steht in Condition.key
 }
+# Bildtexte, nach denen Bedingungen fragen können (Schlüssel aus iptc.CORE)
+TEXT_FIELDS = ("title", "headline", "description", "creator", "copyright", "creditLine", "source", "usageTerms",
+               "jobid", "instructions", "captionWriter", "sublocationName", "cityName", "provinceState",
+               "countryName")
+# Felder, die eine IPTC-Vorlage setzt (wie iptc_templates.FIELDS)
+TEMPLATE_FIELDS = ("creator", "copyright", "creatorContactInfo", "usageTerms")
 KINDS = ("photo", "raw", "video")
 _NUMBERS = {"rating", "label", "year"}
 
@@ -38,6 +46,9 @@ class Step:
                 return bool(tag.strip())
             case "filter", str(text):
                 return _valid_conditions(load_conditions(text), at_least_one=True)
+            case "iptc", str(text):
+                template = load_template(text)
+                return bool(template and any(template[1].get(key) for key in TEMPLATE_FIELDS))
             case "move", str(text):
                 move = load_move(text)
                 return bool(move and move.root.strip() and all(
@@ -53,6 +64,7 @@ class Condition:
     value: int | str = 4
     negate: bool = False  # NICHT
     join: str = "and"  # Verknüpfung mit der Bedingung davor: „and“ (UND) oder „or“ (ODER)
+    key: str = ""  # bei „iptc“: welcher Bildtext
 
 
 @dataclass(frozen=True)
@@ -79,6 +91,8 @@ class Facts:
     year: int = 0
     tags: tuple[str, ...] = ()
     name: str = ""
+    lens: str = ""
+    texts: tuple[tuple[str, str], ...] = ()  # Bildtexte (Schlüssel, Wert)
 
 
 def kind_of(format_kind: str | None) -> str:
@@ -92,6 +106,10 @@ def _valid_conditions(conditions: tuple[Condition, ...] | None, at_least_one: bo
         if condition.field not in FIELDS or condition.op not in FIELDS[condition.field] or \
                 condition.join not in ("and", "or"):
             return False
+        if condition.field == "iptc" and condition.key not in TEXT_FIELDS:
+            return False
+        if condition.op == "present":
+            continue
         if condition.field in _NUMBERS:
             if not isinstance(condition.value, int) or isinstance(condition.value, bool):
                 return False
@@ -113,10 +131,14 @@ def _holds(condition: Condition, facts: Facts) -> bool:
         case ("rating" | "year") as name, op:
             own = getattr(facts, name)
             result = own >= value if op == "ge" else own <= value if op == "le" else own == value
-        case "camera", "is":
-            result = facts.camera.casefold() == text
-        case "camera", _:
-            result = text in facts.camera.casefold()
+        case ("camera" | "lens") as name, "is":
+            result = getattr(facts, name).casefold() == text
+        case ("camera" | "lens") as name, _:
+            result = text in getattr(facts, name).casefold()
+        case "iptc", op:
+            own = dict(facts.texts).get(condition.key, "").strip()
+            result = bool(own) if op == "present" else own.casefold() == text if op == "is" else \
+                text in own.casefold()
         case "tag", _:
             result = any(tag.casefold() == text for tag in facts.tags)
         case "name", _:
@@ -146,12 +168,30 @@ def pattern_for(move: Move, facts: Facts) -> str:
 
 def _condition(data) -> Condition:
     return Condition(str(data["field"]), str(data["op"]), data["value"], bool(data.get("not", False)),
-                     str(data.get("join", "and")))
+                     str(data.get("join", "and")), str(data.get("key", "")))
 
 
 def _condition_data(condition: Condition) -> dict:
-    return {"field": condition.field, "op": condition.op, "value": condition.value, "not": condition.negate,
+    data = {"field": condition.field, "op": condition.op, "value": condition.value, "not": condition.negate,
             "join": condition.join}
+    if condition.key:
+        data["key"] = condition.key
+    return data
+
+
+def load_template(text: str) -> tuple[str, dict[str, str]] | None:
+    """(Name, Werte) einer IPTC-Vorlage im Baustein. Die Werte sind beim Auswählen kopiert: Der Workflow
+    bleibt so, auch wenn die Vorlage später geändert oder gelöscht wird."""
+    try:
+        data = json.loads(text or "{}")
+        return str(data.get("name", "")), {str(k): str(v) for k, v in dict(data.get("values", {})).items()}
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
+def dump_template(name: str, values: dict[str, str]) -> str:
+    return json.dumps({"name": name, "values": {k: v for k, v in values.items() if k in TEMPLATE_FIELDS and v}},
+                      ensure_ascii=False, sort_keys=True)
 
 
 def load_conditions(text: str) -> tuple[Condition, ...] | None:
@@ -190,6 +230,7 @@ class Effect:
     targets: tuple[str, ...] = ()  # beim Verschieben: neuer Ort je Datei in `paths`
     skipped: int = 0  # beim Verschieben: fehlende Angabe für das Muster, bleiben liegen
     unmatched: int = 0  # beim Verschieben: keine Regel trifft zu und kein SONST-Ordner
+    changes: tuple = ()  # bei der IPTC-Vorlage: iptc_templates.Change je geändertem Feld
 
 
 @dataclass(frozen=True)
