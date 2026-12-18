@@ -44,7 +44,7 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 
    ```bash
    cd ~/Downloads
-   shasum -a 256 -c DIP-Workbench-0.38.0.dmg.sha256
+   shasum -a 256 -c DIP-Workbench-0.38.1.dmg.sha256
    ```
 
 3. Steht hinter dem Dateinamen **OK**, stimmt die Datei. Steht dort **FAILED**, öffne sie nicht und lade sie neu.

@@ -1,7 +1,7 @@
 """Gemeinsamer Filmstreifen für Betrachter und Karte."""
 
-from PySide6.QtCore import QMimeData, QSize, Qt, QUrl, Signal
-from PySide6.QtGui import QIcon, QPainter, QPixmap
+from PySide6.QtCore import QMimeData, QRect, QSize, Qt, QUrl, Signal
+from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QHBoxLayout, QListView, QListWidget, QListWidgetItem,
                                QStyle, QStyledItemDelegate, QStyleOptionViewItem, QWidget)
 
@@ -26,16 +26,46 @@ class ThumbnailDelegate(QStyledItemDelegate):
         self.initStyleOption(styled, index)
         path = index.data(Qt.ItemDataRole.UserRole)
         size = self.parent().iconSize()
+        video = formats.kind(path) == "video"
         if pixmap := self._thumbs.get(path):
             styled.icon = _square(pixmap, size.width())
         else:
-            kind = "film" if formats.kind(path) == "video" else "image"
+            kind = "film" if video else "image"
             if self._thumbs.failed(path):
                 kind = "broken"
             styled.icon = theme.icon(kind, "muted")
         styled.features |= QStyleOptionViewItem.ViewItemFeature.HasDecoration
         styled.decorationSize = size
-        styled.widget.style().drawControl(QStyle.ControlElement.CE_ItemViewItem, styled, painter, styled.widget)
+        style = styled.widget.style()
+        style.drawControl(QStyle.ControlElement.CE_ItemViewItem, styled, painter, styled.widget)
+        if video and pixmap:  # ohne Vorschau steht schon das Filmsymbol da
+            area = style.subElementRect(QStyle.SubElement.SE_ItemViewItemDecoration, styled, styled.widget)
+            _paint_play(painter, _fitted(pixmap, area))
+
+
+def _fitted(pixmap: QPixmap, area: QRect) -> QRect:
+    """Wo die Vorschau im Quadrat liegt, wie _square sie setzt."""
+    ratio = pixmap.devicePixelRatio() or 1
+    width, height = pixmap.width() / ratio, pixmap.height() / ratio
+    scale = min(area.width() / width, area.height() / height) if width and height else 1
+    image = QRect(0, 0, round(width * scale), round(height * scale))
+    image.moveCenter(area.center())
+    return image
+
+
+def _paint_play(painter: QPainter, image: QRect) -> None:
+    """Abzeichen mit Wiedergabe-Dreieck oben rechts, wie im Raster; bei kleinen Vorschauen kleiner."""
+    small = image.width() < 72
+    width, height, icon = (18, 14, 10) if small else (24, 18, 12)
+    box = QRect(image.right() - TIGHT - width, image.top() + TIGHT, width, height)
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor(0, 0, 0, 170))  # Layout: wie das Abzeichen im Raster, auf hellen und dunklen Bildern lesbar
+    painter.drawRoundedRect(box, 4, 4)
+    play = theme.pixmap("play", "white", icon, painter.device().devicePixelRatioF())
+    painter.drawPixmap(box.center().x() - icon // 2 + 1, box.center().y() - icon // 2 + 1, play)
+    painter.restore()
 
 
 def _square(pixmap: QPixmap, size: int) -> QIcon:

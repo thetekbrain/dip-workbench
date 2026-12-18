@@ -3,6 +3,14 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.38.1 (18.12.2026)
+
+### Behoben
+
+- Im Filmstreifen erkennst du Videos jetzt auf einen Blick: Wie im Raster tragen sie oben rechts auf der Miniatur ein
+  kleines dunkles Abzeichen mit Wiedergabe-Zeichen. Das gilt im Betrachter und unter der Karte, bei sehr kleinen
+  Miniaturen ist das Abzeichen etwas kleiner.
+
 ## 0.38.0 (18.12.2026)
 
 ### Neu

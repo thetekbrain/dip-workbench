@@ -2460,3 +2460,26 @@ def _tree_items(tree):
         item.setExpanded(True)
         yield item
         stack += [item.child(i) for i in range(item.childCount())]
+
+
+def test_filmstrip_marks_videos(window, folder, monkeypatch):
+    from PySide6.QtCore import QRect
+    from PySide6.QtGui import QPixmap
+    from dip_workbench.ui import filmstrip
+    # Die Vorschau liegt mittig im Quadrat, das Abzeichen sitzt an ihrer Ecke
+    wide = QPixmap(160, 120)
+    assert filmstrip._fitted(wide, QRect(0, 0, 96, 96)) == QRect(0, 12, 96, 72)
+    marked = []
+    monkeypatch.setattr(filmstrip, "_paint_play", lambda painter, image: marked.append(image))
+    w = window
+    film = str(folder / "film.mp4")
+    w.open_viewer(str(folder / "Bild 5.jpg"))
+    strip = w.viewer.strip
+    wait_for(lambda: strip.count() == 6)
+    paths = [strip.item(i).data(Qt.ItemDataRole.UserRole) for i in range(strip.count())]
+    wait_for(lambda: w.thumbs.get(film) is not None and w.thumbs.get(paths[0]) is not None)
+    marked.clear()
+    strip.grab()
+    assert len(marked) == 1  # nur das Video, nicht die Fotos
+    item_rect = strip.visualItemRect(strip.item(paths.index(film)))
+    assert item_rect.contains(marked[0].center())

@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.38.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.38.1. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -635,7 +635,7 @@ Gibst du einem Gesicht den Namen einer ausgeblendeten Person, gehört es zu ihr,
 
 Die Knöpfe stehen oben wie in der Übersicht: links **Zurück** (Esc), Vorheriges und Nächstes, daneben der Dateiname, rechts Gesichter, Zoom, Filmstreifen, Diashow und Vollbild. Bei Dateien mit mehreren Seiten und bei RAW-Dateien kommen dort die Seitenpfeile und **RAW entwickeln** dazu. Bei [Videos](#videos) sitzt die Leiste zum Abspielen direkt unter dem Video, oberhalb des Filmstreifens.
 
-Sind im Raster mehrere Dateien zu sehen, zeigt der **Filmstreifen** unten die Fotos und Videos in derselben Reihenfolge. Klicke auf eine Miniatur, um die Aufnahme zu öffnen. Beim Blättern scrollt der Streifen mit und markiert die aktuelle Aufnahme. Mit **Filmstreifen ein- oder ausblenden** oben neben der Diashow schaltest du ihn aus und wieder ein. Im Vollbild bleibt er verborgen.
+Sind im Raster mehrere Dateien zu sehen, zeigt der **Filmstreifen** unten die Fotos und Videos in derselben Reihenfolge. Videos erkennst du wie im Raster am kleinen Wiedergabe-Zeichen oben rechts auf der Miniatur, auch im Filmstreifen unter der Karte. Klicke auf eine Miniatur, um die Aufnahme zu öffnen. Beim Blättern scrollt der Streifen mit und markiert die aktuelle Aufnahme. Mit **Filmstreifen ein- oder ausblenden** oben neben der Diashow schaltest du ihn aus und wieder ein. Im Vollbild bleibt er verborgen.
 
 Ziehe den Griff am oberen Rand des Filmstreifens nach oben, um die Miniaturen zu vergrößern, oder nach unten, um sie zu verkleinern. Mit der Tabulatortaste kannst du den Griff auswählen. Dann vergrößerst du den Streifen mit ↑ oder + und verkleinerst ihn mit ↓ oder −. DIP Workbench merkt sich die Größe. In kleinen Fenstern begrenzt die App die Höhe automatisch. Der Filmstreifen unter der Karte behält seine feste Größe.
 
