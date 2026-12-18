@@ -111,21 +111,21 @@ DIP Workbench nicht als künftigen Zielordner. Für Laufwerke gibt es die beiden
 Leere Ordner bleiben nach dem Verschieben stehen. Liegt der Zielordner außerhalb deiner Bibliotheksordner, siehst du
 die Dateien erst wieder in der Bibliothek, wenn du den Ordner hinzufügst.
 
-## 0.33.0 (noch nicht veröffentlicht)
+## 0.33.0 (18.12.2026)
 
 ### Neu
 
 - DIP Workbench merkt sich die Breite der Navigation und des Info-Bereichs. Beim nächsten Start haben beide wieder
   die gewählte Breite, auch wenn du einen Bereich vor dem Beenden ausgeblendet hast.
 
-## 0.32.0 (noch nicht veröffentlicht)
+## 0.32.0 (18.12.2026)
 
 ### Neu
 
 - In der Einzelansicht kannst du den Filmstreifen samt Miniaturen vergrößern oder verkleinern. Ziehe dazu den Griff
   am oberen Rand nach oben oder unten. DIP Workbench merkt sich die Größe.
 
-## 0.31.0 (noch nicht veröffentlicht)
+## 0.31.0 (18.12.2026)
 
 ### Neu
 
