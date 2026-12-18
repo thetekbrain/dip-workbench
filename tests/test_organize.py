@@ -78,3 +78,20 @@ def test_default_root():
     from dip_workbench.ui.organize_dialog import default_root
     assert default_root(["/Fotos/Reise/a.jpg"], ["/Fotos", "/Fotos/Reise", "/Andere"]) == "/Fotos/Reise"
     assert default_root(["/Lose/a.jpg"], ["/Fotos"]) == "/Lose"
+
+
+def test_drop_only_into_library_folders(tmp_path):
+    library, outside = tmp_path / "Bibliothek", tmp_path / "Woanders"
+    (library / "Urlaub").mkdir(parents=True)
+    outside.mkdir()
+    files = [library / "a.jpg", library / "Urlaub" / "b.mov"]
+    for path in files:
+        path.write_bytes(b"x")
+    paths = [str(path) for path in files] + [str(library / "fehlt.jpg")]
+    roots = [str(library)]
+    assert organize.inside(str(library / "Urlaub"), roots) and organize.inside(str(library), roots)
+    assert not organize.inside(str(outside), roots) and not organize.inside(str(tmp_path / "Bibliothek2"), roots)
+    # Was schon dort liegt oder fehlt, bleibt weg; außerhalb der Bibliothek gar nichts
+    assert organize.to_drop(paths, str(library / "Urlaub"), roots) == [str(files[0])]
+    assert organize.to_drop(paths + paths, str(library), roots) == [str(files[1])]
+    assert organize.to_drop(paths, str(outside), roots) == []

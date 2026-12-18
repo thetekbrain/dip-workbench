@@ -30,6 +30,7 @@ from .catalog_dialogs import CatalogFolderDialog
 from .cloud_dialogs import RemotesDialog
 from .common import Tasks
 from .dialogs import DateDialog, DownloadDialog, LibraryDialog, LicenseDialog, RenameDialog
+from .folder_drop import FolderDrop
 from .organize_dialog import OrganizeDialog
 from .export_dialog import ExportDialog
 from .grid import ITEM_ROLE, SORTS, FileModel, FilterModel, GridView, make_items
@@ -436,6 +437,10 @@ class MainWindow(QMainWindow):
         self._library.itemActivated.connect(self._library_clicked)
         self._library.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._library.customContextMenuRequested.connect(self._library_menu)
+        # Fotos und Videos aus dem Raster auf einen Bibliotheksordner ziehen
+        FolderDrop(self._library, self._library_folder_at, self._droppable, self.move_to_folder)
+        FolderDrop(self._folder_tree, lambda index: self._folders.filePath(index), self._droppable,
+                   self.move_to_folder)
         tabs = QStackedWidget()
         segment = QWidget(objectName="segment")
         segment.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
@@ -2578,6 +2583,42 @@ class MainWindow(QMainWindow):
 
         self.tasks.run(lambda: batch.transfer(paths, Path(folder), move, self.catalog.moved),
                        done, failed)
+
+    def _library_folder_at(self, index: QModelIndex) -> str:
+        view = index.data(Qt.ItemDataRole.UserRole)
+        return view[1] if view and view[0] == "folder" else ""
+
+    def _droppable(self, paths: list[str], folder: str) -> list[str]:
+        return [] if self.workflows.running else organize.to_drop(paths, folder, self.catalog.roots())
+
+    def move_to_folder(self, paths: list[str], folder: str) -> None:
+        """Auf einen Ordner gezogene Fotos und Videos dorthin verschieben, nach Rückfrage."""
+        name = os.path.basename(folder.rstrip("/")) or folder
+        title = tr("Verschieben")
+        box = QMessageBox(QMessageBox.Icon.Question, title,
+                          tr("{n} Dateien nach „{folder}“ verschieben?", n=len(paths), folder=name),
+                          QMessageBox.StandardButton.Cancel, self)
+        box.setInformativeText(tr("Sterne, Schlagwörter, Sammlungen, XMP-Dateien und Sprachnotizen ziehen mit. "
+                                  "Ein belegter Name bekommt eine Nummer, überschrieben wird nichts."))
+        move = box.addButton(tr("Verschieben"), QMessageBox.ButtonRole.AcceptRole)
+        box.setDefaultButton(move)
+        box.exec()
+        if box.clickedButton() is not move:
+            return
+        if self.pages.currentWidget() is self.viewer:
+            self.viewer.stop()  # ein laufendes Video hält die Datei offen
+
+        def done(results):
+            self.statusBar().showMessage(tr("{n} Dateien verschoben", n=len(results)), 5000)
+            self._load_library_tree()
+            self.reload()
+
+        def failed(error):
+            QMessageBox.warning(self, title, str(error))
+            self._load_library_tree()
+            self.reload()
+
+        self.tasks.run(lambda: batch.transfer(paths, Path(folder), True, self.catalog.moved), done, failed)
 
     def organize(self, paths: list[str] | None = None, root: str = "") -> None:
         """Nach einem Ordnermuster verschieben: die Auswahl, ohne Auswahl alle angezeigten Dateien.

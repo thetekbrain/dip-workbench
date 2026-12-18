@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.37.1. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.38.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -1197,6 +1197,15 @@ Einen ganzen Ordner räumst du mit einem Rechtsklick darauf in der Bibliothek au
 - Sterne, Schlagwörter, Sammlungen und Personen wandern mit, ebenso Sprachnotizen und XMP-Dateien.
 - Dateien, die schon im richtigen Ordner liegen, bleiben, wo sie sind. Leere Ordner bleiben stehen.
 - Liegt der Zielordner außerhalb deiner Bibliotheksordner, erscheinen die Dateien danach nicht mehr in der Bibliothek, bis du den Ordner hinzufügst.
+
+### Auf einen Ordner ziehen
+
+Einzelne Fotos und Videos verschiebst du am schnellsten mit der Maus: Wähle sie im Raster aus und zieh sie links auf einen Ordner, unter **Bibliothek** oder unter **Ordner**. Der Ordner unter dem Zeiger wird hervorgehoben. Nach einer Rückfrage wie „2 Dateien nach „Urlaub 2024“ verschieben?“ und **Verschieben** liegen sie dort.
+
+- Das geht nur mit Ordnern in deinen Bibliotheksordnern. Dateien, die schon in diesem Ordner liegen, bleiben, wo sie sind.
+- Wie oben ziehen Sterne, Schlagwörter, Sammlungen, Sprachnotizen und XMP-Dateien mit. Ist ein Name am Ziel schon vergeben, bekommt die Datei eine Nummer wie „(2)“. Überschrieben wird nichts.
+- Dateien aus dem Finder nimmt der Baum nicht an. Neue Ordner nimmst du mit **Datei → Bibliotheksordner …** auf.
+- Solange ein Workflow läuft, nimmt die Seitenleiste nichts an.
 
 ### Sprachnotizen und XMP-Dateien
 

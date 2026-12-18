@@ -2403,3 +2403,60 @@ def test_organize_files(window, folder, tmp_path, monkeypatch):
     assert window.catalog.info([str(target)])[str(target)].rating == 5
     assert not (folder / "Bild 5.jpg").exists() and (folder / "scan.tif").exists()
     assert window.settings.value("organize/pattern") == "{jahr}/{monat}"
+
+
+def test_drag_photos_onto_library_folder(window, folder, monkeypatch):
+    from PySide6.QtCore import QMimeData, QPointF, QUrl
+    from PySide6.QtGui import QDragEnterEvent, QDropEvent
+    from PySide6.QtWidgets import QApplication, QMessageBox
+    from dip_workbench.ui import folder_drop
+    w = window
+    w.catalog.add_root(str(folder))
+    w.start_index()
+    wait_for(lambda: not w._indexing)
+    picture, film = str(folder / "Bild 5.jpg"), str(folder / "film.mp4")
+    (folder / "Bild 5.jpg.m4a").write_bytes(b"Notiz")
+    w.catalog.set_rating([picture, film], 4)
+    w._load_library_tree()
+    w._show_side(1)
+    monkeypatch.setattr(folder_drop.FolderDrop, "_from_app", staticmethod(lambda event: True))
+    asked = []
+    monkeypatch.setattr(QMessageBox, "exec", lambda self: asked.append(self.text()) or
+                        self.clickedButton() or [b for b in self.buttons()
+                                                 if self.buttonRole(b) == QMessageBox.ButtonRole.AcceptRole][0].click())
+    item = next(i for i in _tree_items(w._library)
+                if tuple(i.data(0, Qt.ItemDataRole.UserRole) or ()) == ("folder", str(folder / "unter")))
+    w._library.scrollToItem(item)
+    point = QPointF(w._library.visualItemRect(item).center())
+    data = QMimeData()
+    data.setUrls([QUrl.fromLocalFile(path) for path in (picture, film)])
+    viewport = w._library.viewport()
+    enter = QDragEnterEvent(point.toPoint(), Qt.DropAction.CopyAction, data, Qt.MouseButton.LeftButton,
+                            Qt.KeyboardModifier.NoModifier)
+    QApplication.sendEvent(viewport, enter)
+    assert enter.isAccepted() and w._library.currentItem() is item  # Ordner hervorgehoben
+    drop = QDropEvent(point, Qt.DropAction.CopyAction, data, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
+    QApplication.sendEvent(viewport, drop)
+    assert asked == ["2 Dateien nach „unter“ verschieben?"]
+    moved = [str(folder / "unter" / "Bild 5.jpg"), str(folder / "unter" / "film.mp4")]
+    wait_for(lambda: all(os.path.exists(path) for path in moved))
+    wait_for(lambda: w.catalog.info(moved)[moved[1]].rating == 4)
+    assert not os.path.exists(picture) and (folder / "unter" / "Bild 5.jpg.m4a").exists()
+    # Auf den Ordner, in dem sie schon liegen, nimmt der Baum sie nicht an
+    again = QMimeData()
+    again.setUrls([QUrl.fromLocalFile(path) for path in moved])
+    enter = QDragEnterEvent(point.toPoint(), Qt.DropAction.CopyAction, again, Qt.MouseButton.LeftButton,
+                            Qt.KeyboardModifier.NoModifier)
+    QApplication.sendEvent(viewport, enter)
+    drop = QDropEvent(point, Qt.DropAction.CopyAction, again, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
+    QApplication.sendEvent(viewport, drop)
+    assert not drop.isAccepted() and len(asked) == 1
+
+
+def _tree_items(tree):
+    stack = [tree.topLevelItem(i) for i in range(tree.topLevelItemCount())]
+    while stack:
+        item = stack.pop()
+        item.setExpanded(True)
+        yield item
+        stack += [item.child(i) for i in range(item.childCount())]

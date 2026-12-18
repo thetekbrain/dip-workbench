@@ -44,7 +44,7 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 
    ```bash
    cd ~/Downloads
-   shasum -a 256 -c DIP-Workbench-0.37.1.dmg.sha256
+   shasum -a 256 -c DIP-Workbench-0.38.0.dmg.sha256
    ```
 
 3. Steht hinter dem Dateinamen **OK**, stimmt die Datei. Steht dort **FAILED**, öffne sie nicht und lade sie neu.
@@ -73,7 +73,7 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
   finden, dazu [vermutlich unscharfe Aufnahmen und Fotos mit geschlossenen Augen](docs/benutzerhandbuch.md#aussortieren).
   Gelöscht wird nichts von selbst.
 - **[Umbenennen](docs/benutzerhandbuch.md#dateien-umbenennen):** eine Datei direkt im Raster oder mehrere auf einmal nach Datum, Kamera oder Nummer
-- **[Dateien organisieren](docs/benutzerhandbuch.md#dateien-organisieren):** Fotos und Videos nach Aufnahmedatum oder Kamera in Ordner verschieben, mit Zielbaum als Vorschau
+- **[Dateien organisieren](docs/benutzerhandbuch.md#dateien-organisieren):** Fotos und Videos nach Aufnahmedatum oder Kamera in Ordner verschieben, mit Zielbaum als Vorschau, oder mit der Maus auf einen Ordner ziehen
 - **[Exportieren](docs/benutzerhandbuch.md#exportieren):** Format, Größe, Zuschnitt, Nachschärfen,
   Vergrößern mit KI und Wasserzeichen, mit Bildtexten und Schlagwörtern, auch ganze Sammlungen und mit Vorlagen für
   Instagram und Facebook. Auf Wunsch [hochladen](docs/benutzerhandbuch.md#hochladen-mit-rclone) mit einem selbst installierten rclone, etwa zu pCloud

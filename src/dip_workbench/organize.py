@@ -135,3 +135,17 @@ def run(moves: list[tuple[str, str]], moved: Callable[[str, str], None],
     finally:
         sidecars.move(sidecars.plan(done))  # XMP und Sprachnotizen, auch nach einem Abbruch
     return done, errors
+
+
+def inside(folder: str, roots: list[str]) -> bool:
+    """Liegt der Ordner in einem Bibliotheksordner (oder ist einer)?"""
+    path = Path(folder)
+    return any(path == Path(root) or Path(root) in path.parents for root in roots)
+
+
+def to_drop(paths: list[str], folder: str, roots: list[str]) -> list[str]:
+    """Dateien, die beim Ablegen auf einen Ordner verschoben werden: nur in Bibliotheksordner, ohne die schon dort
+    liegenden."""
+    if not inside(folder, roots):
+        return []
+    return [path for path in dict.fromkeys(paths) if Path(path).parent != Path(folder) and os.path.isfile(path)]

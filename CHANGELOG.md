@@ -3,6 +3,21 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.38.0 (18.12.2026)
+
+### Neu
+
+- Fotos und Videos verschiebst du jetzt mit der Maus: Wähle sie im Raster aus und zieh sie links auf einen Ordner,
+  unter **Bibliothek** oder unter **Ordner**. Der Ordner unter dem Zeiger wird hervorgehoben, nach der Rückfrage mit
+  **Verschieben** liegen die Dateien dort.
+- Wie bei **Dateien organisieren** ziehen Sterne, Schlagwörter, Sammlungen, XMP-Dateien und Sprachnotizen mit. Ist ein
+  Name am Ziel schon vergeben, bekommt die Datei eine Nummer, überschrieben wird nichts.
+
+**Gut zu wissen**
+
+Ziehen geht nur auf Ordner in deinen Bibliotheksordnern. Dateien, die schon in dem Ordner liegen, bleiben, wo sie
+sind. Dateien aus dem Finder nimmt die Seitenleiste nicht an, und solange ein Workflow läuft, auch keine aus der App.
+
 ## 0.37.1 (18.12.2026)
 
 ### Geändert

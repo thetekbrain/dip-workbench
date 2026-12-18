@@ -4,22 +4,6 @@
 Dahinter die Version, zum Beispiel `- [x] Farben bestimmen (0.2.0)`. Halb Fertiges bleibt offen, mit einem kurzen Satz,
 was fehlt. Ist ein ganzer Abschnitt fertig, kommt er ans Ende unter „Erledigt“.
 
-## Erste Aufgabe für die nächste Sitzung
-
-### Workflows und Dateiorganisation für Fotos und Videos
-
-- [x] **Manuell organisieren.** „Bearbeiten → Dateien organisieren …“ verschiebt die Auswahl nach einem
-      Ordnermuster mit denselben Platzhaltern wie das Umbenennen, Vorlage `{jahr}/{jahr}-{monat}-{tag}`. Zielbaum
-      als Vorschau, einzeln abwählbar; fehlende Werte abgewählt und rot, belegte Namen bekommen „(2)“. Katalog und
-      Begleitdateien ziehen mit (0.34.0)
-- [x] **Aus dem Ordner starten:** Rechtsklick auf einen Bibliotheksordner oder eine Sammlung bietet „Workflow für diesen Ordner …“ und „Dateien organisieren …“ (Wunsch vom 18.12.2026) (0.35.0)
-- [x] **Workflows erweitern.** Baustein „In Ordner verschieben“ mit demselben Ordnermuster wie „Dateien
-      organisieren“, Regeln WENN/DANN/SONST und Zielbaum. Neuer Baustein „Nach Bedingungen filtern“; Bedingungen
-      (Art, Sterne, Farbe, Kamera, Jahr, Schlagwort, Dateiname) mit UND, ODER und NICHT (0.36.0)
-- [x] **Metadaten in Workflows.** Auswählbare Filter für Schlagwörter, Kameradaten und IPTC-Felder ergänzen.
-      IPTC-Vorlagen auf Fotos und Videos anwenden und geänderte Felder vorab zeigen (0.37.0)
-- [ ] **Ordnerbaum.** Fotos und Videos per Drag & Drop in Bibliotheksordner verschieben.
-
 ## Wünsche vom 18.12.2026
 
 - [x] Breiten der Seitenleisten über einen Neustart hinweg speichern (0.33.0)
@@ -534,6 +518,20 @@ bisher nur der Mac mit Apple-Chip.
 - [ ] Ort und Adresse festlegen, zum Beispiel GitHub Pages
 
 ## Erledigt
+
+### Workflows und Dateiorganisation für Fotos und Videos
+
+- [x] **Manuell organisieren.** „Bearbeiten → Dateien organisieren …“ verschiebt die Auswahl nach einem
+      Ordnermuster mit denselben Platzhaltern wie das Umbenennen, Vorlage `{jahr}/{jahr}-{monat}-{tag}`. Zielbaum
+      als Vorschau, einzeln abwählbar; fehlende Werte abgewählt und rot, belegte Namen bekommen „(2)“. Katalog und
+      Begleitdateien ziehen mit (0.34.0)
+- [x] **Aus dem Ordner starten:** Rechtsklick auf einen Bibliotheksordner oder eine Sammlung bietet „Workflow für diesen Ordner …“ und „Dateien organisieren …“ (Wunsch vom 18.12.2026) (0.35.0)
+- [x] **Workflows erweitern.** Baustein „In Ordner verschieben“ mit demselben Ordnermuster wie „Dateien
+      organisieren“, Regeln WENN/DANN/SONST und Zielbaum. Neuer Baustein „Nach Bedingungen filtern“; Bedingungen
+      (Art, Sterne, Farbe, Kamera, Jahr, Schlagwort, Dateiname) mit UND, ODER und NICHT (0.36.0)
+- [x] **Metadaten in Workflows.** Auswählbare Filter für Schlagwörter, Kameradaten und IPTC-Felder ergänzen.
+      IPTC-Vorlagen auf Fotos und Videos anwenden und geänderte Felder vorab zeigen (0.37.0)
+- [x] **Ordnerbaum.** Fotos und Videos per Drag & Drop in Bibliotheksordner verschieben, nach Rückfrage (0.38.0)
 
 - [x] Katalogordner wie bei Lightroom: Katalog, Miniaturen und Sicherungen zusammen in `~/Pictures/DIP Workbench`, Ort wählbar (0.29.0)
 - [x] Sichtbare Miniaturen priorisieren, überholte Aufträge verwerfen und in Scrollrichtung vorausladen (0.28.0)

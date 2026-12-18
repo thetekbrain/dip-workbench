@@ -19,6 +19,7 @@ _COUNTS = ("n", "number", "count", "total")  # welcher Wert über Einzahl und Me
 
 # Deutsche Einzahl, wo der Text im Programm in der Mehrzahl steht
 _ONE = {
+    "{n} Dateien nach „{folder}“ verschieben?": "1 Datei nach „{folder}“ verschieben?",
     "{n} Dateien exportieren": "1 Datei exportieren",
     "{n} Dateien an Apple Fotos übergeben.": "1 Datei an Apple Fotos übergeben.",
     "Ort gesetzt für {n} Dateien.": "Ort gesetzt für 1 Datei.",

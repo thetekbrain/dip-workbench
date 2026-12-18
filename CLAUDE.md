@@ -7,13 +7,6 @@ DIP steht für Digital Image Processing). Originale bleiben dabei immer unverän
 mitdenken oder begründen, warum nicht. Alles läuft lokal.
 Python 3.13, PySide6, SQLite, onnxruntime. `AGENTS.md` ist ein Symlink auf diese Datei.
 
-**Priorität 1 – Workflows und Dateiorganisation.** Lies zu Sitzungsbeginn in `TODO.md` den Abschnitt
-„Erste Aufgabe für die nächste Sitzung“. Fragt der Benutzer nach offenen Aufgaben, dem nächsten Schritt
-oder wo wir weitermachen, nenne zuerst die dort noch offenen Workflow-Schritte. Dazu gehören manuelles
-Verschieben mit Datumsordnern, Bedingungen und Variablen sowie Filter für Schlagwörter, Kameradaten und IPTC.
-Bei „mach weiter“ ohne anderen Bezug beginne mit dem ersten offenen Schritt dieses Abschnitts.
-Sobald der Abschnitt erledigt ist, entferne diesen Hinweis.
-
 Offene Aufgaben: `TODO.md`. Ausführlicher: `README.md`, `docs/benutzerhandbuch.md`, `docs/entwicklerhandbuch.md`,
 `docs/testplan.md` (was die App können muss), `docs/layout-regeln.md`.
 

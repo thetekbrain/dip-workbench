@@ -876,6 +876,9 @@ TEXTS: dict[str, str | tuple[str, str]] = {
     "Vorlage sichern": "Save template",
     "Zurück (Esc)": "Back (Esc)",
     "Zurücksetzen": "Reset",
+    "{n} Dateien nach „{folder}“ verschieben?": ("Move 1 file to “{folder}”?", "Move {n} files to “{folder}”?"),
+    "Sterne, Schlagwörter, Sammlungen, XMP-Dateien und Sprachnotizen ziehen mit. Ein belegter Name bekommt eine Nummer, überschrieben wird nichts.":
+        "Stars, keywords, collections, XMP files and voice notes move along. A name that is taken gets a number; nothing is overwritten.",
     "Füge mit „Baustein hinzufügen“ die Schritte hinzu und speichere den Workflow.": "Add steps with “Add step” and save the workflow.",
     "Bildtext": "Image text",
     "ausgefüllt": "filled in",
