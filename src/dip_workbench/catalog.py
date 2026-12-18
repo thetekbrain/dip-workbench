@@ -21,6 +21,7 @@ import numpy as np
 
 from . import i18n, iptc, keywords, quality
 from .i18n import tr
+from . import workflows
 from .workflows import Effect, Preview, Step
 
 LABELS = {1: "Rot", 2: "Gelb", 3: "Grün", 4: "Blau", 5: "Violett"}
@@ -1128,11 +1129,13 @@ class Catalog:
 
     def preview_workflow(self, selected: tuple[str, ...], steps: tuple[Step, ...]) -> Preview:
         available = [path for path in dict.fromkeys(selected) if os.path.isfile(path)]
+        self._read_for_steps(available, steps)
         with self._lock:
             return self._workflow_preview(selected, available, steps)
 
     def execute_workflow(self, selected: tuple[str, ...], steps: tuple[Step, ...], preview: Preview) -> bool:
         available = [path for path in dict.fromkeys(selected) if os.path.isfile(path)]
+        self._read_for_steps(available, steps)
         with self._write():
             if self._workflow_preview(selected, available, steps) != preview:
                 return False
@@ -1146,7 +1149,10 @@ class Catalog:
     def _workflow_preview(self, selected: tuple[str, ...], available: list[str], steps: tuple[Step, ...]) -> Preview:
         if not all(step.valid() for step in steps):
             raise ValueError(tr("Vervollständige zuerst alle Bausteine."))
+        if sum(step.kind == "move" for step in steps) > 1:
+            raise ValueError(tr("Ein Workflow kann nur einmal verschieben."))
         info = self.info(available)
+        facts = self._facts(available, info) if any(s.kind in ("filter", "move") for s in steps) else {}
         ratings = {path: item.rating for path, item in info.items()}
         effects = []
         paths = available
@@ -1157,6 +1163,14 @@ class Catalog:
             if step.kind == "rating":
                 paths = [path for path in paths if ratings.get(path, 0) >= step.value]
                 effects.append(Effect(step, tuple(paths)))
+                continue
+            if step.kind == "filter":
+                conditions = workflows.load_conditions(step.value)
+                paths = [path for path in paths if workflows.matches(conditions, facts[path])]
+                effects.append(Effect(step, tuple(paths)))
+                continue
+            if step.kind == "move":
+                effects.append(_move_effect(step, paths, facts))
                 continue
             key = step
             if step.kind == "album":
@@ -1175,6 +1189,39 @@ class Catalog:
             earlier.update(added)
             effects.append(Effect(step, added, len(paths) - len(added)))
         return Preview(len(selected), len(set(selected)) - len(available), tuple(effects))
+
+    def _read_for_steps(self, paths: list[str], steps: tuple[Step, ...]) -> None:
+        """Aufnahmedaten vorab lesen, außerhalb der Katalogsperre: Das dauert beim ersten Mal.
+
+        „Verschieben“ braucht sie für alle Dateien, Bedingungen nur für noch nicht erfasste.
+        """
+        from . import organize
+        if any(step.kind == "move" for step in steps):
+            organize.sources(paths)
+        elif any(step.kind == "filter" for step in steps):
+            organize.sources(self._unread(paths))
+
+    def _unread(self, paths: list[str]) -> list[str]:
+        known = {row[0] for part in _chunks(paths) for row in self._all(
+            f"SELECT path FROM files WHERE meta_done=1 AND camera IS NOT NULL AND path IN ({_marks(part)})", part)}
+        return [path for path in paths if path not in known]
+
+    def _facts(self, paths: list[str], info: dict[str, Info]) -> dict[str, workflows.Facts]:
+        """Angaben für Bedingungen aus dem Katalog; noch nicht erfasste Dateien liest `_read_for_steps` vorab."""
+        from . import formats, organize
+        cameras = {path: camera or "" for part in _chunks(paths) for path, camera in self._all(
+            f"SELECT path,camera FROM files WHERE path IN ({_marks(part)})", part)}
+        read = {source.path: source for source in organize.sources(self._unread(paths))}
+        result = {}
+        for path in paths:
+            item = info.get(path, Info())
+            year = int(item.taken[:4]) if item.taken and item.taken[:4].isdigit() else 0
+            camera = cameras.get(path, "")
+            if source := read.get(path):
+                year, camera = source.taken.year, source.camera
+            result[path] = workflows.Facts(workflows.kind_of(formats.kind(path)), item.rating, item.label,
+                                           camera, year, item.tags, os.path.basename(path))
+        return result
 
     # --- Personen ----------------------------------------------------------
 
@@ -1384,3 +1431,15 @@ class Catalog:
                            (person, rows[i][0], person))
             self._drop_empty_persons()
         return len(changes)
+
+
+def _move_effect(step: Step, paths: list[str], facts: dict[str, workflows.Facts]) -> Effect:
+    from . import organize
+    move = workflows.load_move(step.value)
+    sources = organize.sources(paths)
+    unmatched = sum(not workflows.pattern_for(move, facts[s.path]) for s in sources)
+    planned, staying = organize.plan(sources, lambda source: workflows.pattern_for(move, facts[source.path]),
+                                     move.root)
+    moving = [m for m in planned if not m.missing]
+    return Effect(step, tuple(m.source for m in moving), staying, tuple(m.target for m in moving),
+                  len(planned) - len(moving), unmatched)

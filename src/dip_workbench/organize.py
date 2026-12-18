@@ -50,12 +50,13 @@ def missing(pattern: str, source: batch.Source) -> tuple[str, ...]:
                  if used & needed and not known)
 
 
-def plan(sources: list[batch.Source], pattern: str, root: str | Path,
+def plan(sources: list[batch.Source], pattern: str | Callable[[batch.Source], str], root: str | Path,
          exists: Callable[[str], bool] = os.path.lexists) -> tuple[list[Move], int]:
     """(Verschiebungen, Zahl der Dateien, die schon am richtigen Ort liegen).
 
     Zusammengehörige Dateien (gleicher Ordner und Name, etwa RAF und JPG) landen im selben Ordner. Ist ein Name am
     Ziel vergeben, auf der Platte oder durch eine andere Datei des Plans, bekommt die Aufnahme „ (2)“ usw.
+    Das Muster darf je Datei verschieden sein (Regeln eines Workflows); ein leeres heißt: liegen lassen.
     """
     root = Path(root)
     shots: dict[str, list[batch.Source]] = {}
@@ -64,8 +65,11 @@ def plan(sources: list[batch.Source], pattern: str, root: str | Path,
     moves, staying, used = [], 0, set()
     for group in shots.values():
         best = max(group, key=lambda s: (s.dated, s.has_time, bool(s.camera)))
-        target = root / folder(pattern, best)
-        lacking = missing(pattern, best)
+        own = pattern(best) if callable(pattern) else pattern
+        if not own and callable(pattern):
+            continue
+        target = root / folder(own, best)
+        lacking = missing(own, best)
         if all(Path(s.path).parent == target for s in group):
             staying += len(group)
             continue
@@ -80,6 +84,24 @@ def plan(sources: list[batch.Source], pattern: str, root: str | Path,
         moves += [Move(s.path, t, lacking, number > 1) for s, t in zip(group, targets)]
     moves.sort(key=lambda move: batch._key(move.target))
     return moves, staying
+
+
+_SOURCES: dict[tuple, batch.Source] = {}
+
+
+def sources(paths: list[str]) -> list[batch.Source]:
+    """Aufnahmedaten lesen, gemerkt je Datei und Stand: Die Vorschau eines Workflows rechnet oft neu."""
+    result = []
+    for path in paths:
+        try:
+            stat = os.stat(path)
+        except OSError:
+            continue
+        key = path, stat.st_size, stat.st_mtime_ns
+        if (known := _SOURCES.get(key)) is None:
+            known = _SOURCES[key] = batch.read_source(path)
+        result.append(known)
+    return result
 
 
 def run(moves: list[tuple[str, str]], moved: Callable[[str, str], None],

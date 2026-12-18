@@ -3,6 +3,27 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.36.0 (18.12.2026)
+
+### Neu
+
+- Der Workflow-Baustein **Nach Bedingungen filtern** lässt nur Dateien weiter, auf die deine Bedingungen zutreffen:
+  Art (Foto, RAW, Video), Sterne, Farbe, Kamera, Jahr, Schlagwort oder Dateiname. Mit **NICHT** kehrst du eine
+  Bedingung um, mehrere verknüpfst du mit **UND** oder **ODER**, wobei UND stärker bindet.
+- Der Baustein **In Ordner verschieben** legt Dateien nach einem Ordnermuster wie bei **Dateien organisieren** in einen
+  Zielordner. Mit **Regel hinzufügen** bekommen bestimmte Dateien einen eigenen Ordner (**WENN** … **DANN** …), alle
+  übrigen landen unter **SONST** oder bleiben liegen, wenn SONST leer ist. Die erste zutreffende Regel gilt.
+- Die Vorschau nennt, wie viele Dateien verschoben werden, schon richtig liegen oder mangels Angabe oder passender
+  Regel liegen bleiben. **Ziele anzeigen …** zeigt den Zielbaum.
+- Überschrieben wird beim Verschieben nie etwas, ein belegter Name bekommt „(2)“. Sterne, Schlagwörter, Sammlungen,
+  XMP-Dateien und Sprachnotizen ziehen mit.
+- Spielst du eine Sicherung zurück und stellst dabei Ordner um, zieht der Zielordner gespeicherter Workflows mit.
+
+**Gut zu wissen**
+
+Ein Workflow kann nur einmal verschieben. Beim ersten Mal liest DIP Workbench die Aufnahmedaten aus den Dateien, bei
+vielen Dateien dauert die Vorschau dann einige Sekunden.
+
 ## 0.35.0 (18.12.2026)
 
 ### Neu

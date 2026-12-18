@@ -290,3 +290,24 @@ def test_cache_of_the_former_app_name_moves_along(tmp_path):
     (tmp_path / "Bildwerk/thumbs").mkdir(parents=True)
     new = tmp_path / "DIP Workbench"
     assert backup.adopt(new) == new and (new / "thumbs").is_dir()
+
+
+def test_move_target_of_workflows_follows(tmp_path):
+    from dip_workbench import workflows
+    from dip_workbench.workflows import Move, Step
+    (tmp_path / "neu").mkdir(), (tmp_path / "arbeit").mkdir()
+    c, files = fill(tmp_path / "alt.db", tmp_path / "Mac alt/Fotos")
+    old_target = str(tmp_path / "Mac alt/Fotos/Sortiert")
+    elsewhere = str(tmp_path / "Woanders")
+    for root in (old_target, elsewhere):
+        c.save_workflow(None, root, (Step("move", workflows.dump_move(Move(root, (), "{jahr}"))),))
+    target = tmp_path / "Sicherung.dipcat"
+    backup.create(c, tmp_path / "fehlt.ini", target, "1")
+    c.close()
+    new_folder = tmp_path / "Mac neu/Fotos"
+    new_folder.parent.mkdir()
+    (tmp_path / "Mac alt/Fotos").rename(new_folder)
+    new, _ = play_back(tmp_path, target, (tmp_path / "Mac alt/Fotos", new_folder))
+    roots = {name: workflows.load_move(new.workflow_steps(wid)[0].value).root for wid, name in new.workflows()}
+    assert roots == {old_target: str(new_folder / "Sortiert"), elsewhere: elsewhere}
+    new.close()

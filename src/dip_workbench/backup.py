@@ -17,10 +17,11 @@ import zipfile
 from collections import defaultdict
 from collections.abc import Callable
 from contextlib import closing
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 
+from . import workflows
 from .catalog import SCHEMA_VERSION, Catalog
 from .catalog_folder import BEFORE_MOVE
 from .i18n import tr
@@ -282,3 +283,10 @@ def _move_files(backup: Backup, progress: Callable[[int, int], None]) -> None:
             db.executemany("UPDATE files SET path=?,mtime_ns=?,missing_since=NULL WHERE id=?", changes)
             db.execute("DELETE FROM roots")
             db.executemany("INSERT INTO roots VALUES(?)", [(r,) for r in sorted(roots)])
+            # Zielordner im Baustein „Verschieben“ ziehen mit, wenn sie in einem umgestellten Ordner liegen
+            for workflow_id, position, value in db.execute(
+                    "SELECT workflow_id,position,value FROM workflow_steps WHERE kind='move'").fetchall():
+                if (move := workflows.load_move(value)) and move.root:
+                    db.execute("UPDATE workflow_steps SET value=? WHERE workflow_id=? AND position=?",
+                               (workflows.dump_move(replace(move, root=new_path(move.root, backup.places))),
+                                workflow_id, position))

@@ -161,3 +161,39 @@ def _tree_items(tree):
         item.setExpanded(True)
         yield item
         stack += [item.child(i) for i in range(item.childCount())]
+
+
+def test_move_step_in_the_workflow_page(window, folder, tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QPushButton
+    window.workflows.can_discard = lambda: True  # sonst fragt das Schließen nach dem Entwurf
+
+    from dip_workbench import workflows
+    from dip_workbench.ui.workflow_rules import ConditionsEditor, MoveEditor
+    w, page = window, window.workflows
+    paths = [str(folder / name) for name in ("Bild 5.jpg", "Bild 10.jpg", "film.mp4")]
+    w.catalog.set_rating(paths[:1], 5)
+    w.open_workflows(paths)
+    wait_for(lambda: page._editor.isEnabled())
+    target = tmp_path / "Ziel"
+    page._load_draft(None, "", (Step("move", workflows.dump_move(workflows.Move(str(target), (), ""))),))
+    def shown(kind):  # die neu gezeichnete Karte; die alte wird erst später gelöscht
+        return next(widget for widget in page.findChildren(kind) if not widget.isHidden())
+
+    editor = shown(MoveEditor)
+    assert "Vervollständige" in page._counts.text()  # weder Regel noch SONST
+    next(b for b in editor.findChildren(QPushButton) if b.text() == "Regel hinzufügen").click()
+    editor = shown(MoveEditor)
+    conditions = shown(ConditionsEditor)
+    assert conditions.conditions() == (workflows.Condition(),)  # mindestens 4 Sterne
+    move = workflows.load_move(page._steps[0].value)
+    assert [rule.pattern for rule in move.rules] == ["{jahr}"]
+    editor._otherwise.setText("Rest")
+    wait_for(lambda: page._run.isEnabled())
+    assert "Verschieben · 3 Dateien" in page._effects.text() and page._targets.isVisible()
+    assert set(dict(page._preview.moves).values()) == {
+        str(target / "2021" / "Bild 5.jpg"), str(target / "Rest" / "Bild 10.jpg"), str(target / "Rest" / "film.mp4")}
+    page._run.click()
+    wait_for(lambda: (target / "2021" / "Bild 5.jpg").exists() and not page.running)
+    moved = str(target / "2021" / "Bild 5.jpg")
+    assert moved in page._selected and w.catalog.info([moved])[moved].rating == 5
+    assert "Workflow ausgeführt." in page._footer.text() or page._preview is None

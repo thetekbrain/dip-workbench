@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.35.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.36.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -458,13 +458,34 @@ Sammlung „Portfolio“ hinzufügen und ihnen das Schlagwort „Ausgewählt“ 
    taucht der Ablauf unter **Gespeicherte Workflows** auf. Um ihn erneut zu verwenden, markiere andere Dateien und
    öffne den gespeicherten Ablauf.
 
+### Bedingungen und Verschieben
+
+Neben **Bewertung filtern**, **Zu Sammlung hinzufügen** und **Schlagwort setzen** gibt es zwei weitere Bausteine:
+
+- **Nach Bedingungen filtern** lässt nur Dateien weiter, auf die deine Bedingungen zutreffen. Eine Bedingung prüft
+  **Art** (Foto, RAW, Video), **Sterne**, **Farbe**, **Kamera**, **Jahr**, **Schlagwort** oder **Dateiname**. Mit
+  **NICHT** kehrst du sie um. Ab der zweiten Bedingung wählst du **UND** oder **ODER**. UND bindet stärker:
+  „Kamera enthält iPhone UND Sterne mindestens 4 ODER Art ist Video“ heißt „(iPhone und 4 Sterne) oder Video“.
+- **In Ordner verschieben** legt die Dateien wie unter [Dateien organisieren](#dateien-organisieren) in Ordner, die
+  sich aus ihren Angaben ergeben. Wähle den **Zielordner** und schreib das Ordnermuster unter **Ordner**, etwa
+  `{jahr}/{jahr}-{monat}-{tag}`. Mit **Regel hinzufügen** bekommen bestimmte Dateien einen eigenen Ordner:
+  **WENN** Sterne mindestens 4, **DANN** `Beste/{jahr}`. Die erste zutreffende Regel gilt, alle übrigen kommen in den
+  Ordner unter **SONST**. Bleibt SONST leer, bleiben sie liegen.
+
+Die Vorschau nennt, wie viele Dateien verschoben werden, wie viele schon richtig liegen und wie viele liegen bleiben,
+weil eine Angabe wie das Aufnahmedatum fehlt oder keine Regel passt. **Ziele anzeigen …** zeigt den Zielbaum.
+Überschrieben wird nie etwas, ein belegter Name bekommt „(2)“. Sterne, Schlagwörter, Sammlungen, XMP-Dateien und
+Sprachnotizen ziehen mit. Ein Workflow kann nur einmal verschieben. Für das Ordnermuster liest DIP Workbench beim
+ersten Mal die Aufnahmedaten aus den Dateien, bei vielen Dateien dauert die Vorschau dann einige Sekunden.
+
 Für einen ganzen Ordner oder eine Sammlung geht es schneller: Klicke links in der Bibliothek mit der rechten Maustaste
 darauf und wähle **Workflow für diesen Ordner …** oder **Workflow für diese Sammlung …**. Dann sind alle Fotos und
 Videos darin ausgewählt, bei einem Ordner samt Unterordnern. Läuft gerade ein Workflow, warte, bis er fertig ist.
 
 Der Katalog speichert den Ablauf und seine Einstellungen. Die Auswahl der Dateien kommt beim Öffnen von **Workflows**
 aus der Ansicht, aus der du wechselst. Die Aktionen schreiben in den Katalog. Auch bei eingeschalteter XMP-Automatik
-bleiben die Begleitdateien unverändert.
+bleiben die Begleitdateien unverändert. Nur **In Ordner verschieben** ändert etwas auf der Festplatte: Es verschiebt
+die Dateien samt Begleitdateien, ihr Inhalt bleibt gleich.
 
 ## Schlagwörter vorschlagen lassen
 
@@ -1303,7 +1324,7 @@ Das Zurückspielen ersetzt den ganzen jetzigen Katalog und die Einstellungen. Nu
 1. Auf einem neuen Mac: Kopiere möglichst zuerst deine Fotos und verbinde externe Laufwerke.
 2. Wähle **Datei → Katalog zurückspielen …** und öffne die Sicherung. Sie endet auf `.dipcat` oder, wenn sie noch aus Bildwerk stammt, auf `.bildwerk`.
 3. Sieh nach, von wann sie ist und was darin steckt.
-4. Prüfe unter **Wo liegen deine Fotos und Videos jetzt?** die Ordner. Steht bei einem **nicht gefunden**, wähle ihn aus, klicke auf **Anderen Ort wählen …** und zeige DIP Workbench den neuen Ort. Andere fehlende Ordner stellt DIP Workbench nach Möglichkeit genauso um.
+4. Prüfe unter **Wo liegen deine Fotos und Videos jetzt?** die Ordner. Steht bei einem **nicht gefunden**, wähle ihn aus, klicke auf **Anderen Ort wählen …** und zeige DIP Workbench den neuen Ort. Andere fehlende Ordner stellt DIP Workbench nach Möglichkeit genauso um. Liegt der Zielordner eines gespeicherten Workflows in einem umgestellten Ordner, zieht er mit.
 5. Klicke auf **Zurückspielen**.
 
 Fotos, die DIP Workbench am neuen Ort unverändert findet, muss es nicht neu analysieren. Fehlende Fotos kannst du später an denselben Ort kopieren. DIP Workbench blendet sie so lange aus und behält ihre Angaben mindestens 30 Tage, gerechnet ab dem nächsten Abgleich.

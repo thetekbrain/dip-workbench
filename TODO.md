@@ -13,8 +13,9 @@ was fehlt. Ist ein ganzer Abschnitt fertig, kommt er ans Ende unter „Erledigt�
       als Vorschau, einzeln abwählbar; fehlende Werte abgewählt und rot, belegte Namen bekommen „(2)“. Katalog und
       Begleitdateien ziehen mit (0.34.0)
 - [x] **Aus dem Ordner starten:** Rechtsklick auf einen Bibliotheksordner oder eine Sammlung bietet „Workflow für diesen Ordner …“ und „Dateien organisieren …“ (Wunsch vom 18.12.2026) (0.35.0)
-- [ ] **Workflows erweitern.** Dieselben Regeln und die Zielvorschau im Baustein „Verschieben“ nutzen.
-      Variablen mit WENN/DANN/SONST auswerten und Bedingungen mit UND, ODER und NICHT verknüpfen.
+- [x] **Workflows erweitern.** Baustein „In Ordner verschieben“ mit demselben Ordnermuster wie „Dateien
+      organisieren“, Regeln WENN/DANN/SONST und Zielbaum. Neuer Baustein „Nach Bedingungen filtern“; Bedingungen
+      (Art, Sterne, Farbe, Kamera, Jahr, Schlagwort, Dateiname) mit UND, ODER und NICHT (0.36.0)
 - [ ] **Metadaten in Workflows.** Auswählbare Filter für Schlagwörter, Kameradaten und IPTC-Felder ergänzen.
       IPTC-Vorlagen auf Fotos und Videos anwenden und geänderte Felder vorab zeigen.
 - [ ] **Ordnerbaum.** Fotos und Videos per Drag & Drop in Bibliotheksordner verschieben.
