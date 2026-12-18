@@ -108,3 +108,56 @@ def test_workflow_from_navigation(window, folder):
     assert page._steps == [Step("rating", 4), Step("album", album), Step("tag", "Ausgewählt")]
     w._side_choice.button(0).click()
     assert w.pages.currentWidget() is w._browser
+
+
+def test_folder_and_album_menu_start_workflow_and_organize(window, folder, monkeypatch):
+    from PySide6.QtWidgets import QMenu
+
+    from dip_workbench.ui import main_window
+    w = window
+    w.catalog.add_root(str(folder))
+    w.start_index()
+    wait_for(lambda: not w._indexing)
+    album = w.catalog.create_album("Reise")
+    w.catalog.add_to_album(album, [str(folder / "Bild 5.jpg")])
+    w._load_library_tree()
+    menus = []
+
+    class Recording(QMenu):
+        def exec(self, *args):
+            menus.append({action.text(): action for action in self.actions()})
+
+    monkeypatch.setattr(main_window, "QMenu", Recording)
+
+    def menu_of(view):
+        item = next(item for item in _tree_items(w._library) if tuple(item.data(0, Qt.ItemDataRole.UserRole)) == view)
+        w._library.scrollToItem(item)
+        w._library_menu(w._library.visualItemRect(item).center())
+        return menus[-1]
+
+    opened = []
+    monkeypatch.setattr(main_window, "OrganizeDialog", lambda paths, roots, tasks, settings, parent, root: (
+        opened.append((sorted(paths), root)), type("Rejected", (), {"exec": lambda self: 0, "moves": []})())[1])
+    menu_of(("folder", str(folder)))["Dateien organisieren …"].trigger()
+    assert opened[-1] == (sorted(w.catalog.in_folder(str(folder))), str(folder)) and len(opened[-1][0]) == 7
+    menu_of(("folder", str(folder)))["Workflow für diesen Ordner …"].trigger()
+    assert w.pages.currentWidget() is w.workflows
+    wait_for(lambda: w.workflows._editor.isEnabled())
+    assert set(w.workflows._selected) == set(w.catalog.in_folder(str(folder)))
+    w.show_library(("all",))
+    view = next(tuple(i.data(0, Qt.ItemDataRole.UserRole)) for i in _tree_items(w._library)
+                if (i.data(0, Qt.ItemDataRole.UserRole) or [None])[0] == "album")
+    actions = menu_of(view)
+    actions["Dateien organisieren …"].trigger()
+    assert opened[-1] == ([str(folder / "Bild 5.jpg")], "")
+    actions["Workflow für diese Sammlung …"].trigger()
+    assert w.workflows._selected == (str(folder / "Bild 5.jpg"),)
+
+
+def _tree_items(tree):
+    stack = [tree.topLevelItem(i) for i in range(tree.topLevelItemCount())]
+    while stack:
+        item = stack.pop()
+        item.setExpanded(True)
+        yield item
+        stack += [item.child(i) for i in range(item.childCount())]

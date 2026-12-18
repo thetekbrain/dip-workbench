@@ -1,6 +1,6 @@
 # DIP Workbench: Benutzerhandbuch
 
-Dieses Handbuch gilt für Version 0.34.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
+Dieses Handbuch gilt für Version 0.35.0. Bis Version 0.10.0 hieß die App Bildwerk, siehe [Von Bildwerk umsteigen](#von-bildwerk-umsteigen).
 
 DIP Workbench zeigt deine Fotos und Videos, hilft beim Sortieren und Wiederfinden und verarbeitet auf Wunsch viele Dateien auf einmal. Die Dateien bleiben in ihren Ordnern. DIP Workbench kopiert sie nicht in einen eigenen Speicher.
 
@@ -457,6 +457,10 @@ Sammlung „Portfolio“ hinzufügen und ihnen das Schlagwort „Ausgewählt“ 
 6. Klicke auf **Workflow ausführen**, um die angezeigten Änderungen für die angehakten Dateien zu übernehmen. Mit einem Namen und **Speichern**
    taucht der Ablauf unter **Gespeicherte Workflows** auf. Um ihn erneut zu verwenden, markiere andere Dateien und
    öffne den gespeicherten Ablauf.
+
+Für einen ganzen Ordner oder eine Sammlung geht es schneller: Klicke links in der Bibliothek mit der rechten Maustaste
+darauf und wähle **Workflow für diesen Ordner …** oder **Workflow für diese Sammlung …**. Dann sind alle Fotos und
+Videos darin ausgewählt, bei einem Ordner samt Unterordnern. Läuft gerade ein Workflow, warte, bis er fertig ist.
 
 Der Katalog speichert den Ablauf und seine Einstellungen. Die Auswahl der Dateien kommt beim Öffnen von **Workflows**
 aus der Ansicht, aus der du wechselst. Die Aktionen schreiben in den Katalog. Auch bei eingeschalteter XMP-Automatik
@@ -1141,6 +1145,8 @@ Gibt es am Ziel schon eine Datei mit diesem Namen, hängt DIP Workbench „(2)�
 ### Dateien organisieren
 
 Mit **Bearbeiten → Dateien organisieren …** verschiebst du Fotos und Videos in Ordner, die sich aus ihren Angaben ergeben, zum Beispiel nach Aufnahmedatum. Ohne Auswahl gilt es für alle angezeigten Dateien.
+
+Einen ganzen Ordner räumst du mit einem Rechtsklick darauf in der Bibliothek auf: **Dateien organisieren …** nimmt alle Fotos und Videos darin samt Unterordnern und schlägt den Ordner selbst als Zielordner vor, ohne ihn für das nächste Mal zu merken. Aus `iphone` wird so etwa `iphone/2024/2024-05-17`. Dasselbe gibt es im Menü einer Sammlung, dann mit dem zuletzt benutzten Zielordner.
 
 1. Wähle unter **Zielordner** mit **Wählen …**, wohin die Ordner kommen. Beim ersten Mal schlägt DIP Workbench den Bibliotheksordner der ersten Datei vor, danach den zuletzt benutzten Zielordner.
 2. Wähle eine **Vorlage** oder schreib ein eigenes Muster unter **Ordner**. Ein Schrägstrich trennt Unterordner. Die Vorlage **Jahr / Jahr-Monat-Tag** (`{jahr}/{jahr}-{monat}-{tag}`) legt ein Foto vom 17. Mai 2024 unter `2024/2024-05-17` ab. Die Platzhalter sind dieselben wie beim [Umbenennen](#dateien-umbenennen), die Bausteine fügen sie ein. Mit **Speichern …** hältst du ein eigenes Muster als Vorlage fest, mit **Löschen** entfernst du eine eigene Vorlage wieder. Das zuletzt benutzte Muster steht beim nächsten Mal schon im Feld.

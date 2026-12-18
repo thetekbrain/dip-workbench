@@ -1243,13 +1243,7 @@ class MainWindow(QMainWindow):
         match view:
             case ("workflows",):
                 if self.pages.currentWidget() is not self.workflows:
-                    selected = self.targets()
-                    self._leave_viewer()
-                    self._view = view
-                    self._show_side(2)
-                    self.pages.setCurrentWidget(self.workflows)
-                    self.workflows.activate(selected)
-                    self._count.setText(tr("Workflows"))
+                    self.open_workflows(self.targets())
             case ("all",) if not self.catalog.roots():
                 self._show_welcome()
             case ("all",):
@@ -2076,6 +2070,9 @@ class MainWindow(QMainWindow):
             menu.addAction(tr("Umbenennen …"), lambda: self._rename_album(album_id))
             self._move_menu(menu.addMenu(tr("Verschieben nach")), album_id)
             menu.addSeparator()
+            menu.addAction(tr("Workflow für diese Sammlung …"),
+                           lambda: self.open_workflows(self.catalog.album_paths(album_id)))
+            menu.addAction(tr("Dateien organisieren …"), lambda: self.organize(self.catalog.album_paths(album_id)))
             menu.addAction(tr("Sammlung exportieren …"), lambda: self.export_albums(album_id))
             menu.addAction(tr("Sammlung drucken …"), lambda: self._print_album(album_id))
             menu.addAction(tr("Sammlung löschen (Bilder bleiben)"), lambda: self._delete_album(album_id))
@@ -2084,6 +2081,12 @@ class MainWindow(QMainWindow):
         if view == ("unlocated",):
             menu.addAction(tr("Auf der Karte verorten …"), lambda: self.start_placing())
         if view and view[0] == "folder":
+            menu.addSeparator()
+            menu.addAction(tr("Workflow für diesen Ordner …"),
+                           lambda: self.open_workflows(self.catalog.in_folder(view[1])))
+            menu.addAction(tr("Dateien organisieren …"),
+                           lambda: self.organize(self.catalog.in_folder(view[1]), view[1]))
+            menu.addSeparator()
             menu.addAction(tr("Auf der Karte zeigen"), lambda: self.show_library(("map", view[1])))
             menu.addAction(tr("Im Finder zeigen") if sys.platform == "darwin" else
                            _REVEAL, lambda: self._reveal(view[1]))
@@ -2091,6 +2094,19 @@ class MainWindow(QMainWindow):
             menu.addAction(tr("Behaltene Gruppen wieder vorschlagen"), lambda: (
                 self.catalog.forget_kept_pairs(), self.show_library(("duplicates",))))
         menu.exec(self._library.viewport().mapToGlobal(position))
+
+    def open_workflows(self, selected: list[str]) -> None:
+        """Workflows für diese Dateien, etwa aus dem Menü eines Ordners oder einer Sammlung."""
+        if self.workflows.running:
+            self.statusBar().showMessage(tr("Warte, bis der laufende Workflow fertig ist."), 5000)
+            return
+        if self.pages.currentWidget() is not self.workflows:
+            self._leave_viewer()
+            self._view = ("workflows",)
+            self._show_side(2)
+            self.pages.setCurrentWidget(self.workflows)
+        self.workflows.activate(selected)
+        self._count.setText(tr("Workflows"))
 
     def _new_album(self, paths: list[str], parent: int | None = None) -> None:
         name, ok = QInputDialog.getText(self, tr("Neue Sammlung"), tr("Name:"))
@@ -2557,14 +2573,19 @@ class MainWindow(QMainWindow):
         self.tasks.run(lambda: batch.transfer(paths, Path(folder), move, self.catalog.moved),
                        done, failed)
 
-    def organize(self) -> None:
-        """Auswahl nach einem Ordnermuster verschieben, ohne Auswahl alle angezeigten Dateien."""
-        paths = self.targets()
-        if not paths and self.pages.currentWidget() is self._browser:
-            paths = self.grid.visible_paths()
+    def organize(self, paths: list[str] | None = None, root: str = "") -> None:
+        """Nach einem Ordnermuster verschieben: die Auswahl, ohne Auswahl alle angezeigten Dateien.
+
+        Aus dem Menü eines Ordners oder einer Sammlung kommen deren Dateien mit, bei einem Ordner auch er als Ziel.
+        """
+        if paths is None:
+            paths = self.targets()
+            if not paths and self.pages.currentWidget() is self._browser:
+                paths = self.grid.visible_paths()
         if not paths:
+            self.statusBar().showMessage(tr("Hier gibt es keine Fotos oder Videos."), 5000)
             return
-        dialog = OrganizeDialog(paths, self.catalog.roots(), self.tasks, self.settings, self)
+        dialog = OrganizeDialog(paths, self.catalog.roots(), self.tasks, self.settings, self, root)
         if not dialog.exec() or not dialog.moves:
             return
         if self.pages.currentWidget() is self.viewer:

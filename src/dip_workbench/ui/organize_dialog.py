@@ -41,7 +41,7 @@ class OrganizeDialog(QDialog):
 
     _progress = Signal(int, int)
 
-    def __init__(self, paths: list[str], roots: list[str], tasks: Tasks, settings, parent=None):
+    def __init__(self, paths: list[str], roots: list[str], tasks: Tasks, settings, parent=None, root: str = ""):
         super().__init__(parent)
         self.setWindowTitle(tr("{n} Dateien organisieren", n=len(paths)))
         self._settings = settings
@@ -50,7 +50,8 @@ class OrganizeDialog(QDialog):
         self._staying = self._lacking = 0
         self.moves: list[tuple[str, str]] = []
         self._own: dict[str, str] = json.loads(settings.value("organize/templates", "{}"))
-        self._root = QLineEdit(str(settings.value("organize/root", "") or default_root(paths, roots)))
+        self._fixed_root = bool(root)  # aus dem Menü eines Ordners: dieser Ordner, ohne ihn als Vorgabe zu merken
+        self._root = QLineEdit(root or str(settings.value("organize/root", "") or default_root(paths, roots)))
         self._root.setReadOnly(True)
         self._root.setToolTip(self._root.text())
         choose = QPushButton(tr("Wählen …"), autoDefault=False)
@@ -262,7 +263,8 @@ class OrganizeDialog(QDialog):
 
     def accept(self) -> None:
         self._settings.setValue("organize/pattern", self._pattern.text())
-        self._settings.setValue("organize/root", self._root.text())
+        if not self._fixed_root:
+            self._settings.setValue("organize/root", self._root.text())
         super().accept()
 
     def reject(self) -> None:

@@ -3,6 +3,22 @@
 Versionen zählen als `Haupt.Neben.Fehler`: Die letzte Zahl steigt bei Fehlerbehebungen, die mittlere bei neuen
 Funktionen. Solange vorne eine 0 steht, kann sich noch vieles ändern. Die Nummer steht nur in `pyproject.toml`.
 
+## 0.35.0 (18.12.2026)
+
+### Neu
+
+- Ein Rechtsklick auf einen Ordner in der Bibliothek bietet **Workflow für diesen Ordner …**. Du wechselst zu den
+  Workflows, alle Fotos und Videos des Ordners samt Unterordnern sind schon ausgewählt.
+- Im selben Menü öffnet **Dateien organisieren …** das Fenster zum Organisieren mit allen Dateien des Ordners samt
+  Unterordnern. Als Zielordner ist der Ordner selbst vorgeschlagen, so räumst du ihn an Ort und Stelle auf.
+- Auch eine Sammlung bietet nach einem Rechtsklick **Workflow für diese Sammlung …** und **Dateien organisieren …**,
+  dort mit dem zuletzt benutzten Zielordner.
+
+**Gut zu wissen**
+
+Läuft gerade ein Workflow, erscheint nur ein Hinweis, bis er fertig ist. Den Ordner aus dem Rechtsklick merkt sich
+DIP Workbench nicht als künftigen Zielordner. Für Laufwerke gibt es die beiden Einträge nicht.
+
 ## 0.34.0 (18.12.2026)
 
 ### Neu
