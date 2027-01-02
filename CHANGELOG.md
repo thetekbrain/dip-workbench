@@ -23,6 +23,15 @@ Sicherungen enden auf `.dcimcat`, alte lassen sich weiter zurückspielen.
 - Im Ordnerbaum haben Ordner der Bibliothek ein Häkchen im Symbol. Liegen in einem geöffneten Ordner neue Dateien, nennt
   ein Knopf ihre Zahl und nimmt sie auf Klick in die Bibliothek auf.
 - Orte zeigen die Stadt und darunter ihre Stadtteile, zum Beispiel Bangkok mit Watthana.
+- **Ansicht → Scharfe Kanten zeigen** (Taste K) färbt scharfe Kanten pink. So siehst du in der Einzelansicht, beim Vergleichen
+  und bei **Fast gleiche Bilder**, wo in einem Foto die Schärfe liegt. Anfangs ist das aus, und deine Dateien bleiben unverändert.
+
+### Geändert
+
+- In der Einzelansicht heißt der Knopf **RAW entwickeln** nur noch **RAW**, und statt „Seite 2 von 5“ steht dort „2 / 5“. So bleibt
+  mehr Platz für den Dateinamen. Reicht er trotzdem nicht, verschwindet die Angabe „3 von 20“.
+- Zeigst du in der Einzelansicht mit der Maus auf den Dateinamen, siehst du ihn ganz. Hinweise wie „RAW wird entwickelt …“ stehen
+  jetzt unten auf dem Bild.
 
 ### Behoben
 
@@ -44,6 +53,9 @@ Sicherungen enden auf `.dcimcat`, alte lassen sich weiter zurückspielen.
 
 - XMP-Begleitdateien lassen sich ohne das Laufwerk nicht schreiben. Hol das nach dem Anstecken mit **Bearbeiten →
   XMP-Begleitdateien schreiben …** nach.
+- **Scharfe Kanten zeigen** erkennt kein Verwackeln: Kanten längs zur Bewegung leuchten trotzdem. Glatte Haut, etwa auf
+  Handyfotos, kann auch im Fokus fast ohne Farbe bleiben.
+- In Videos färbt die App keine Kanten, nur im Standbild eines Videos unter **Fast gleiche Bilder**.
 
 ## 0.39.1 (30.12.2026)
 

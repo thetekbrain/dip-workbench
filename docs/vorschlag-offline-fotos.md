@@ -55,7 +55,7 @@ Dateien vorher. Workflows zählen sie als „nicht verfügbar“. **Dieses Schut
 ## Betrachter und Info-Bereich
 
 - **Foto:** die Miniatur mit 512 Pixeln, oben der Hinweis „Vorschau, Laufwerk nicht verbunden“. Gesichterrahmen, Blättern und Diashow
-  gehen. „RAW entwickeln“ und weitere Seiten sind aus. Die Prozentanzeige entfällt, weil sie nur die Vorschau messen würde.
+  gehen. „RAW“ und weitere Seiten sind aus. Die Prozentanzeige entfällt, weil sie nur die Vorschau messen würde.
 - **Video:** Standbild mit demselben Hinweis statt der Fehlermeldung des Players, Abspielen ist aus.
 - **Ohne Miniatur:** Hinweis mit dem Namen des Laufwerks.
 - **Vergleichen** ist gesperrt: Schärfe lässt sich an der kleinen Vorschau nicht beurteilen.

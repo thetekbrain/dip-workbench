@@ -6,7 +6,7 @@ Die Maße stehen nur in `src/dcim_toolbox/ui/theme.py`. `tests/test_layout.py` p
 
 ## Grundsätze
 
-1. **Die Fotos sind der Inhalt.** Die Oberfläche bleibt grau. Farbe tragen nur Sterne, Farbmarkierungen und Fehler. Der Akzent des Regelwerks ist hier `ink` (fast schwarz oder fast weiß).
+1. **Die Fotos sind der Inhalt.** Die Oberfläche bleibt grau. Farbe tragen nur Sterne, Farbmarkierungen und Fehler, auf dem Foto selbst auf Wunsch die [scharfen Kanten](#auf-fotos-und-karten). Der Akzent des Regelwerks ist hier `ink` (fast schwarz oder fast weiß).
 2. **Zurückhaltung.** Keine Verläufe, kein Leuchten, keine Emojis, keine Zierlinien. Höchstens ein Hauptknopf pro Ansicht.
 3. **Ein Maß, überall.** Nichts pro Ansicht „ein bisschen“ anpassen.
 4. **Flach.** Karten haben einen Rahmen und keinen Schatten.
@@ -71,6 +71,10 @@ DCIM Toolbox animiert nur, was etwas erklärt, zum Beispiel das Auseinanderziehe
 ## Auf Fotos und Karten
 
 Auf Bildern sind halbdurchsichtiges Schwarz und Weiß erlaubt. Feste Farben für Kartenbilder stehen in `MAP`, weil die Karte in beiden Darstellungen hell ist.
+
+Hinweise zum gezeigten Bild, etwa „Kaum scharfe Kanten gefunden“, stehen unten mittig auf dem Bild (`#overlay`): weiße Schrift auf halbdurchsichtigem Schwarz, Abstand `PAD` zum Rand. In der Leiste oben würden sie den Dateinamen verdrängen.
+
+**Ausnahme scharfe Kanten:** Wer sie einschaltet (K, anfangs aus), sieht sie in deckendem Pink (`PEAKING` in `ui/theme.py`) auf dem Foto. Schwarz, Weiß oder Halbdurchsichtiges wären von Kanten im Motiv nicht zu unterscheiden. Pink kommt in Fotos selten vor und steht auf hellem wie dunklem Grund heraus. Die Farbe ist Teil der Bildanzeige, Knöpfe und Leisten bleiben grau.
 
 ## Was hier bewusst anders ist als im Regelwerk
 

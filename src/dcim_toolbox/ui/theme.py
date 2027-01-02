@@ -25,6 +25,8 @@ DARK = dict(canvas="#171717", chrome="#202020", raised="#2b2b2b", hover="#303030
 # Maße, Regeln dazu in docs/layout-regeln.md. Andere Werte prüft tests/test_layout.py.
 TIGHT, GAP, ROW, PAD, GROUP = 4, 8, 12, 16, 24  # Symbol zu Text, in einer Gruppe, Zeilen, Rand, Abschnitte
 DOCK_WIDTHS = (270, 300)  # Navigation links, Infos rechts
+# Mindestbreite der mittleren Spalte: Bei 1280 geben die Seitenleisten nach, und Suche und Filter bleiben lesbar
+CONTENT_MIN = 758
 CONTROL = 32  # Höhe von Knöpfen, Feldern und Symbolknöpfen
 FILMSTRIP_THUMB = 96
 FILMSTRIP_MIN = 48
@@ -44,6 +46,8 @@ VIEWER = "#171717"  # Bildhintergrund im Betrachter, in beiden Darstellungen dun
 VIEWER_BACKGROUNDS = dict(dark=VIEWER, black="#000000", gray="#3a3a3a", checker=VIEWER)
 CHECKER = ("#3a3a3a", "#5a5a5a")
 SPLIT = ("#ffffff", "#0000006e")  # Trennlinie beim Vergleich mit Schieberegler und ihr dunkler Rand
+# Scharfe Kanten (Focus Peaking). Pink kommt in Fotos selten vor und steht auf hellem wie dunklem Grund heraus
+PEAKING = "#ff00c8"
 PIXEL_GRID = "#80808080"  # Linien zwischen den Pixeln bei starker Vergrößerung, halb durchsichtig
 
 _STAR = "M12 3.4l2.65 5.5 6 .8-4.4 4.15 1.1 5.95L12 16.9l-5.35 2.9 1.1-5.95L3.35 9.7l6-.8z"
@@ -93,6 +97,7 @@ _ICONS = {
     "ascending": "M12 19V5M6.500 10.500L12 5l5.500 5.500",
     "descending": "M12 5v14M6.500 13.500L12 19l5.500-5.500",
     "tag": "M4.500 4.500h7.500l8 8-7.500 7.500-8-8zM8.500 8.500h.01",
+    "peaking": "M3 19l6.500-12 4 7 2.500-3.500 5 8.500zM9.500 2.500v1.500M4.500 5l1 1M14.500 5l-1 1",
     "eye": "M2.500 12s3.500-6.500 9.500-6.500 9.500 6.500 9.500 6.500-3.500 6.500-9.500 6.500S2.500 12 2.500 12z"
            "M12 14.800a2.800 2.800 0 1 0 0-5.600 2.800 2.800 0 0 0 0 5.600z",
     "broken": "M4.500 4.500h15v15h-15zM9 9l6 6M15 9l-6 6",
@@ -123,6 +128,7 @@ QMainWindow::separator:hover { background: $select; }
 #card { background: $chrome; border: 1px solid $border; border-radius: ${r_card}px; }
 #card[image="true"] { border-top-left-radius: 0; border-top-right-radius: 0; }
 #message { background: $viewer; color: #c8c8c8; }
+#overlay { background: rgba(0, 0, 0, 170); color: white; border-radius: ${r_field}px; padding: 4px 8px; }
 #caption { background: $chrome; padding: 6px; }
 QStatusBar { background: $chrome; border-top: 1px solid $line; min-height: ${status}px; max-height: ${status}px; }
 QStatusBar::item { border: none; }

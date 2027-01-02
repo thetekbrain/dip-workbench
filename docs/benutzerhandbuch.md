@@ -689,7 +689,7 @@ Gibst du einem Gesicht den Namen einer ausgeblendeten Person, gehört es zu ihr,
 
 Öffne ein Bild mit einem Doppelklick oder mit der Leertaste. Mit Return oder Enter kannst du es im Raster [umbenennen](#dateien-umbenennen).
 
-Die Knöpfe stehen oben wie in der Übersicht: links **Zurück** (Esc), Vorheriges und Nächstes, daneben der Dateiname, rechts Gesichter, Zoom, Filmstreifen, Diashow und Vollbild. Bei Dateien mit mehreren Seiten und bei RAW-Dateien kommen dort die Seitenpfeile und **RAW entwickeln** dazu. Bei [Videos](#videos) sitzt die Leiste zum Abspielen direkt unter dem Video, oberhalb des Filmstreifens.
+Die Knöpfe stehen oben wie in der Übersicht: links **Zurück** (Esc), Vorheriges und Nächstes, daneben der Dateiname, rechts Gesichter, scharfe Kanten, Zoom, Filmstreifen, Diashow und Vollbild. Bei Dateien mit mehreren Seiten und bei RAW-Dateien kommen dort die Seitenpfeile und der Knopf **RAW** dazu. Reicht der Platz nicht für den ganzen Dateinamen, verschwindet die Angabe, die wievielte Datei du siehst (etwa „3 von 20“). Ist der Name trotzdem gekürzt, zeige mit der Maus darauf, dann siehst du ihn ganz. Bei [Videos](#videos) sitzt die Leiste zum Abspielen direkt unter dem Video, oberhalb des Filmstreifens.
 
 Sind im Raster mehrere Dateien zu sehen, zeigt der **Filmstreifen** unten die Fotos und Videos in derselben Reihenfolge. Videos erkennst du wie im Raster am kleinen Wiedergabe-Zeichen oben rechts auf der Miniatur, auch im Filmstreifen unter der Karte. Klicke auf eine Miniatur, um die Aufnahme zu öffnen. Beim Blättern scrollt der Streifen mit und markiert die aktuelle Aufnahme. Mit **Filmstreifen ein- oder ausblenden** oben neben der Diashow schaltest du ihn aus und wieder ein. Im Vollbild bleibt er verborgen.
 
@@ -732,6 +732,36 @@ Ein Klick auf den Rahmen öffnet ein Menü:
 - Bei benannten Personen, zum Beispiel: **Fotos von Mia zeigen** und **Das ist nicht Mia**.
 
 Hast du stark hineingezoomt, klicke auf das Namensschild statt in den Rahmen. Ignorierte und ausgeblendete Personen bekommen keinen Rahmen. Während der Diashow und bei einem selbst entwickelten RAW-Bild sind die Rahmen ebenfalls aus.
+
+### Scharfe Kanten zeigen
+
+So siehst du auf einen Blick, wo in einem Foto die Schärfe liegt, etwa auf dem Hintergrund statt auf der Person, und ob
+es überhaupt irgendwo scharf ist. Drücke **K** oder wähle **Ansicht → Scharfe Kanten zeigen**, in der Einzelansicht
+geht auch der Knopf mit den Bergen oben. Scharfe Kanten leuchten dann pink. Das gilt auch beim
+[Vergleich](#bilder-vergleichen), mit und ohne Schieberegler, und unter [Fast gleiche Bilder](#fast-gleiche-bilder).
+DCIM Toolbox merkt sich die Einstellung, anfangs ist sie aus. Das Foto selbst, Export, Druck und Miniaturen bleiben
+unverändert.
+
+Bei Videos gibt es in der Einzelansicht keine Färbung, der Knopf ist dort gesperrt. Nur das Standbild, das **Fast
+gleiche Bilder** von einem Video zeigt, wird gefärbt. Über die Schärfe des ganzen Videos sagt das nichts.
+
+Gerechnet wird einmal je Bild in voller Auflösung, die Farbe kommt deshalb kurz nach dem Bild. Die Schwelle ist für
+alle Bilder gleich: Ein rundum unscharfes Foto bleibt fast ohne Farbe. In der Einzelansicht steht dann unten im Bild
+**Kaum scharfe Kanten gefunden**, beim Vergleich und unter **Fast gleiche Bilder** fehlt nur die Farbe.
+
+**Die Anzeige erkennt kein Verwackeln.** Beim Verwackeln verlieren die Kanten quer zur Bewegung ihre Farbe, Kanten
+längs dazu sind weiter scharf abgebildet und leuchten. Leuchten also nur Kanten in einer Richtung, kann das Foto
+verwackelt sein. Hinweise auf verwackelte Fotos gibt dir stattdessen [Unscharf](#unscharfe-fotos), unabhängig von dieser
+Anzeige.
+
+Beachte die Grenzen:
+
+- Gezeigt wird die Schärfe im Bild, nicht wohin die Kamera scharfgestellt hat.
+- Handys glätten Haut und schärfen Kanten nach. Ein scharfes Gesicht kann deshalb fast ohne Farbe sein. Achte
+  dann auf Augen, Wimpern und Haare.
+- Auch leichte Weichheit ab etwa einem Pixel bleibt ohne Farbe, ebenso Kanten mit sehr wenig Kontrast. Bei stark
+  verrauschten Fotos zählen nur kräftigere Kanten.
+- Ein selbst entwickeltes RAW kann anders gefärbt sein als das Kamerabild, denn die Farbe wird dafür neu berechnet.
 
 ### Drehen und spiegeln
 
@@ -1622,7 +1652,7 @@ Ist ein Laufwerk nicht verbunden oder ein Ordner leer oder nicht lesbar, lässt 
 
 RAW-Dateien enthalten die Rohdaten der Kamera. DCIM Toolbox zeigt sie mit der Marke „RAW“. Die App kennt unter anderem RAF, CR2, CR3, NEF, ARW, DNG, ORF und RW2.
 
-In der Einzelansicht siehst du zuerst das Bild, das die Kamera in die Datei gelegt hat. Mit **R** oder dem Knopf **RAW entwickeln** berechnet DCIM Toolbox das Bild aus den Rohdaten. Das dauert etwas länger und kann andere Farben ergeben. Beim nächsten Bild beginnt DCIM Toolbox wieder mit dem Kamerabild.
+In der Einzelansicht siehst du zuerst das Bild, das die Kamera in die Datei gelegt hat. Mit **R** oder dem Knopf **RAW** berechnet DCIM Toolbox das Bild aus den Rohdaten. Das dauert etwas länger und kann andere Farben ergeben. Solange steht unten auf dem Bild **RAW wird entwickelt …**. Beim nächsten Bild beginnt DCIM Toolbox wieder mit dem Kamerabild.
 
 Beim Export ist es umgekehrt: Ohne weitere Einstellung entwickelt DCIM Toolbox aus den Rohdaten. Möchtest du die Farben der Kamera, setze das Häkchen bei **RAW: Bild der Kamera nehmen statt zu entwickeln**. Je nach Kamera ist dieses Bild kleiner als die volle Auflösung. Mit dem Format **Original unverändert** kopierst du die RAW-Datei selbst.
 
@@ -1692,6 +1722,7 @@ Für F2 und andere F-Tasten musst du auf manchen Mac-Tastaturen zusätzlich fn d
 | + und − | Zoomen |
 | Z | Einpassen oder 100 % |
 | G | Gesichtsrahmen zeigen oder ausblenden |
+| K | Scharfe Kanten zeigen oder ausblenden |
 | R | RAW: Kamerabild oder Entwicklung |
 | M | Video: Ton aus oder ein |
 | Esc oder Enter | Zurück zur Übersicht |
@@ -1702,6 +1733,7 @@ Für F2 und andere F-Tasten musst du auf manchen Mac-Tastaturen zusätzlich fn d
 |---|---|
 | + und − | Zoomen (Vergleich und Karte) |
 | Z | Einpassen oder 100 % (Vergleich) |
+| K | Scharfe Kanten zeigen oder ausblenden (Vergleich und Fast gleiche Bilder) |
 | S | Bei 2 Bildern: übereinander mit Schieberegler oder nebeneinander |
 | ← → | Vorige oder nächste Gruppe (Fast gleiche Bilder) |
 | Esc | Zurück (Vergleich und Karte), beim Verorten: Verorten beenden |

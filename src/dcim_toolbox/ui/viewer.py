@@ -24,6 +24,7 @@ from .. import formats
 from ..i18n import tr
 from .common import Tasks, to_qimage
 from .filmstrip import FilmStrip, FilmStripGrip
+from .peaking import Overlay, Peaking
 from .theme import (CHECKER, FILMSTRIP_MAX, FILMSTRIP_MIN, FILMSTRIP_THUMB, GAP, PAD, PIXEL_GRID, ROW,
                     SPLIT, TIGHT, VIEWER, VIEWER_BACKGROUNDS)
 from .thumbs import Thumbnails
@@ -39,6 +40,7 @@ class ViewStyle:
 
     background: str = "dark"  # Schlüssel aus VIEWER_BACKGROUNDS
     pixels: bool = True  # über 100 % scharfe Pixel und ab _GRID_FROM ein Raster statt weich gerechnet
+    peaking: bool = False  # scharfe Kanten farbig hervorheben
 
 
 STYLE = ViewStyle()
@@ -114,6 +116,7 @@ class ImageView(QGraphicsView):
 
     changed = Signal()
     face_clicked = Signal(object, QPoint)  # Person, Stelle auf dem Bildschirm
+    peaking_changed = Signal()  # scharfe Kanten ein- oder ausgeschaltet oder fertig berechnet
     _all: weakref.WeakSet = weakref.WeakSet()
 
     def __init__(self, loader, parent=None):
@@ -124,6 +127,12 @@ class ImageView(QGraphicsView):
         self.split = 0.5  # Lage der Linie, Anteil der Breite der Ansicht
         self._dragging_split = False
         self._loader = loader
+        self._peaking: Peaking | None = loader.peaking if loader else None  # ohne Lader keine scharfen Kanten
+        # Je Bild („base“, beim Schieberegler auch „split“): sein Schlüssel und die fertige Maske der scharfen Kanten
+        self._sources: dict[str, int] = {}
+        self._overlays: dict[str, tuple[int, Overlay | None]] = {}
+        if self._peaking:
+            self._peaking.ready.connect(self._peaking_ready)
         self._preview_key = None
         self._preview_timer = QTimer(self, singleShot=True, interval=100)
         self._preview_timer.timeout.connect(self._resample_view)
@@ -148,14 +157,22 @@ class ImageView(QGraphicsView):
         self.changed.connect(self._schedule_preview)
 
     @classmethod
-    def set_style(cls, background: str | None = None, pixels: bool | None = None) -> None:
-        """Hintergrund und Pixeldarstellung für alle Bildansichten ändern."""
+    def set_style(cls, background: str | None = None, pixels: bool | None = None,
+                  peaking: bool | None = None) -> None:
+        """Hintergrund, Pixeldarstellung und scharfe Kanten für alle Bildansichten ändern."""
         if background in VIEWER_BACKGROUNDS:
             STYLE.background = background
         if pixels is not None:
             STYLE.pixels = pixels
+        switched = peaking is not None and peaking != STYLE.peaking
+        if switched:
+            STYLE.peaking = peaking
         for view in list(cls._all):
             if isValid(view):
+                if switched:
+                    view._overlays.clear()
+                    view._take_cached()
+                    view.peaking_changed.emit()
                 view.viewport().update()
 
     def drawBackground(self, painter, rect) -> None:
@@ -173,7 +190,7 @@ class ImageView(QGraphicsView):
                    1 / self.devicePixelRatioF())
 
     def show_filtered(self, image: QImage, preview: QPixmap) -> None:
-        self.set_pixmap(QPixmap.fromImage(image))
+        self.set_pixmap(QPixmap.fromImage(image), source=image.cacheKey())
         target = self._preview_target()
         if target and target.raster == preview.size():
             self._preview_timer.stop()
@@ -182,8 +199,12 @@ class ImageView(QGraphicsView):
             self._item.preview_area = self._scene.sceneRect()
             self._item.update()
 
-    def set_pixmap(self, pixmap: QPixmap, keep_view: bool = False) -> None:
+    def set_pixmap(self, pixmap: QPixmap, keep_view: bool = False, source: int | None = None,
+                   analyze: bool = True) -> None:
+        """`source` ist der Schlüssel des geladenen Bilds, damit seine Kanten beim Zurückblättern schon feststehen.
+        Ohne `analyze` (Miniatur als Platzhalter) werden keine gesucht."""
         state = self.view_state() if keep_view and not self.fitted else None
+        self._set_source("base", pixmap, source, analyze)
         self._clear_preview()
         self._item.setPixmap(pixmap)
         self._scene.setSceneRect(QRectF(pixmap.rect()))
@@ -191,6 +212,65 @@ class ImageView(QGraphicsView):
             self.apply_state(state)
         else:
             self.fit()
+
+    def _set_source(self, slot: str, pixmap: QPixmap, source: int | None, analyze: bool = True) -> None:
+        self._sources.pop(slot, None)
+        self._overlays.pop(slot, None)
+        if analyze and not pixmap.isNull():
+            self._sources[slot] = pixmap.cacheKey() if source is None else source
+            self._take_cached()
+
+    def _take_cached(self) -> None:
+        if STYLE.peaking and self._peaking:
+            for slot, key in self._sources.items():
+                if (overlay := self._peaking.get(key)) is not None:
+                    self._overlays[slot] = (key, overlay)
+
+    def shows(self, slot: str, key: int) -> bool:
+        """Wird die Maske zu diesem Bild noch gebraucht?"""
+        return STYLE.peaking and self._sources.get(slot) == key
+
+    def _peaking_ready(self, key: int, overlay: Overlay | None) -> None:
+        slots = [slot for slot in self._sources if self.shows(slot, key)]
+        for slot in slots:
+            self._overlays[slot] = (key, overlay)
+        if slots:
+            self.viewport().update()
+            self.peaking_changed.emit()
+
+    def peaking_empty(self) -> bool:
+        """Eingeschaltet und gerechnet, aber so gut wie nichts zu färben."""
+        held = self._overlays.get("base")
+        return STYLE.peaking and held is not None and held[1] is not None and held[1].empty
+
+    def _paint_peaking(self, painter, slot: str, target: QRectF) -> None:
+        """Maske über das Bild in `target` (Bildkoordinaten) legen. Fehlt sie noch, wird sie erst jetzt angefordert:
+        Verdeckte Ansichten rechnen so nichts."""
+        key = self._sources.get(slot)
+        if not STYLE.peaking or key is None or self._peaking is None:
+            return
+        held = self._overlays.get(slot)
+        if held is None:
+            pixmap = self._item.pixmap() if slot == "base" else self._split_pixmap
+            self._peaking.request(self, slot, key, pixmap)
+            return
+        overlay = held[1]
+        if overlay is None:
+            return
+        full = overlay.levels[0]
+        # Gerätepixel je Maskenpixel. Verkleinert dient die passende Stufe mit dem Maximum, sonst fielen Linien weg.
+        scale = painter.worldTransform().m11() * self.devicePixelRatioF() * target.width() / full.width()
+        level = 0
+        while level + 1 < len(overlay.levels) and scale * 2 ** level < 1:
+            level += 1
+        image = overlay.levels[level]
+        size = QSizeF(target.width() * image.width() * 2 ** level / full.width(),
+                      target.height() * image.height() * 2 ** level / full.height())
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, False)
+        painter.setClipRect(target, Qt.ClipOperation.IntersectClip)
+        painter.drawImage(QRectF(target.topLeft(), size), image)
+        painter.restore()
 
     def fit(self) -> None:
         self.fitted = True
@@ -322,9 +402,10 @@ class ImageView(QGraphicsView):
                 if (frame := self.face_frame(n)).contains(point) or self._face_label(n)[0].contains(point)]
         return min(hits)[1] if hits else -1
 
-    def set_split(self, pixmap: QPixmap | None) -> None:
+    def set_split(self, pixmap: QPixmap | None, source: int | None = None) -> None:
         """Zweites Bild über das erste legen, links der Linie sichtbar. None schaltet ab."""
         self._split_pixmap = pixmap or QPixmap()
+        self._set_source("split", self._split_pixmap, source)
         self.viewport().setMouseTracking(True)  # für den Zeiger über der Linie
         self.viewport().setCursor(Qt.CursorShape.OpenHandCursor)
         self.viewport().update()
@@ -351,6 +432,7 @@ class ImageView(QGraphicsView):
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, not (STYLE.pixels and scale > 1.001))
         painter.fillRect(left.intersected(base), QColor(VIEWER_BACKGROUNDS.get(STYLE.background, VIEWER)))
         painter.drawPixmap(target, self._split_pixmap, QRectF(self._split_pixmap.rect()))
+        self._paint_peaking(painter, "split", target)
         painter.restore()
         painter.save()
         painter.resetTransform()
@@ -360,6 +442,8 @@ class ImageView(QGraphicsView):
         painter.restore()
 
     def drawForeground(self, painter, rect) -> None:
+        # Zuerst die Kanten, Vergleichsbild, Linie und Gesichtsrahmen liegen darüber
+        self._paint_peaking(painter, "base", self._scene.sceneRect())
         if not self._split_pixmap.isNull():
             self._paint_split(painter)
         if not self._faces:
@@ -503,6 +587,7 @@ class ImageLoader:
 
     def __init__(self, parent):
         self._tasks = Tasks(parent, 3)
+        self.peaking = Peaking(parent)
         self._cache: OrderedDict[tuple, QImage] = OrderedDict()
         self._waiting: dict[tuple, list] = {}
         self.turns: dict[str, int] = {}  # Drehung aus dem Katalog je Datei, vom Hauptfenster geteilt
@@ -546,6 +631,7 @@ class ImageLoader:
         self._tasks.run(lambda: _resample(image, sample), done, lambda _: done(QImage()))
 
     def shutdown(self) -> None:
+        self.peaking.shutdown()
         self._tasks.shutdown()
 
 
@@ -564,6 +650,7 @@ class Viewer(QWidget):
     fullscreen_requested = Signal()
     current_changed = Signal(str)
     faces_toggled = Signal(bool)
+    peaking_toggled = Signal(bool)
     filmstrip_size_changed = Signal(int)
 
     def __init__(self, thumbs: Thumbnails, loader: ImageLoader, parent=None):
@@ -577,11 +664,13 @@ class Viewer(QWidget):
         self._developed = self._developing = False
         self._faces_on = True
         self._chrome = True
+        self._bar_fit: tuple | None = None  # Stand, für den die obere Leiste zuletzt eingepasst wurde
         self._filmstrip_size = FILMSTRIP_THUMB
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
         self.image = ImageView(loader)
         self.image.changed.connect(self._update_status)
+        self.image.peaking_changed.connect(self._update_status)
         self._video = QVideoWidget()
         self._audio = QAudioOutput(self)
         self._player = QMediaPlayer(self)
@@ -598,16 +687,26 @@ class Viewer(QWidget):
         following = IconButton("next", tr("Nächstes Bild (→)"), lambda: self.step(1), 32)
         self._counter = role(QLabel(), "muted")
         self._name = ElidedLabel()
-        self._note = role(QLabel(), "muted")
+        # Hinweise liegen unten auf dem Bild: In der Leiste reicht der Platz bei 1280 Breite nicht für sie
+        self._note = QLabel(objectName="overlay")
+        self._note.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        overlay = QVBoxLayout(self.image)
+        overlay.setContentsMargins(PAD, PAD, PAD, PAD)
+        overlay.addWidget(self._note, 0, Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignBottom)
         self._raw = QToolButton(checkable=True, focusPolicy=Qt.FocusPolicy.NoFocus,
-                                text=tr("RAW entwickeln"), toolTip=tr("Aus den Rohdaten entwickeln statt "
+                                text=tr("RAW"), toolTip=tr("Aus den Rohdaten entwickeln statt "
                                 "das Bild der Kamera zeigen (R)"))
+        # Die Beschriftung ist kurz, damit bei 1280 Breite der Dateiname Platz hat
+        self._raw.setAccessibleName(tr("RAW aus den Rohdaten entwickeln"))
         self._raw.setProperty("wide", True)
         self._raw.setFixedHeight(32)
         self._raw.clicked.connect(lambda _=False: self.toggle_developed())
         self._page_back = IconButton("previous", tr("Vorherige Seite (Bild ↑)"), lambda: self.step_page(-1), 32)
         self._page_label = role(QLabel(), "muted")
         self._page_next = IconButton("next", tr("Nächste Seite (Bild ↓)"), lambda: self.step_page(1), 32)
+        # RAW-Knopf und Seitenpfeile kommen nie zusammen vor. Versteckt zählen sie nicht zur Mindestbreite
+        for widget in (self._note, self._raw, self._page_back, self._page_label, self._page_next):
+            widget.hide()
         self._percent = QLabel(alignment=Qt.AlignmentFlag.AlignCenter)
         self._percent.setMinimumWidth(48)
         self._zoom = (IconButton("minus", tr("Verkleinern (−)"), lambda: self.image.zoom(0.8), 32),
@@ -618,6 +717,8 @@ class Viewer(QWidget):
         self._frames = IconButton("people", tr("Gesichter zeigen (G)"), self.toggle_faces, 32)
         self._frames.setCheckable(True)
         self._frames.setChecked(True)
+        self._peaks = IconButton("peaking", tr("Scharfe Kanten zeigen (K)"), self.toggle_peaking, 32)
+        self._peaks.setCheckable(True)
         self._slides = IconButton("slideshow", tr("Diashow"), self.toggle_slideshow, 32)
         self._slides.setCheckable(True)
         self._strip_button = IconButton("film", tr("Filmstreifen ein- oder ausblenden"), self._update_filmstrip)
@@ -662,11 +763,10 @@ class Viewer(QWidget):
         bar.addWidget(self._counter)
         bar.addSpacing(GAP)
         bar.addWidget(self._name, 1)
-        bar.addWidget(self._note)
         bar.addSpacing(GAP)
-        group(self._page_back, self._page_label, self._page_next, spacing=TIGHT)
-        group(self._raw)
-        group(self._frames, *self._zoom)
+        # Eine Gruppe, damit keine leere Gruppe Breite kostet
+        group(self._page_back, self._page_label, self._page_next, self._raw, spacing=TIGHT)
+        group(self._frames, self._peaks, *self._zoom)
         group(self._strip_button, self._slides, fullscreen)
         bar.takeAt(bar.count() - 1)  # kein Abstand hinter der letzten Gruppe, rechts derselbe Rand wie links
         video = QHBoxLayout()
@@ -738,6 +838,10 @@ class Viewer(QWidget):
         self._frames.setChecked(on)
         self._update_faces()
 
+    def toggle_peaking(self) -> None:
+        ImageView.set_style(peaking=not STYLE.peaking)
+        self.peaking_toggled.emit(STYLE.peaking)
+
     def _update_faces(self) -> None:
         # Die Lage gilt für das Kamerabild, nicht für ein selbst entwickeltes RAW
         show = self._faces_on and not self._developed and not self._page and not self._slideshow.isActive()
@@ -791,6 +895,21 @@ class Viewer(QWidget):
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         self._apply_filmstrip_size()
+        self._fit_bar()
+
+    def _fit_bar(self) -> None:
+        """Passt der ganze Dateiname nicht in die Leiste, etwa bei RAW oder mehreren Seiten, weicht der Zähler."""
+        # _update_status läuft auch bei jedem Schritt beim Verschieben. Neu einpassen nur, wenn sich die Breite,
+        # eine Beschriftung oder die sichtbaren Knöpfe ändern. Ob der Zähler gerade sichtbar ist, zählt nicht dazu
+        widgets = self._bar.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly)
+        state = (self.width(), *((w.sizeHint().width(), w is not self._counter and w.isHidden()) for w in widgets))
+        if state == self._bar_fit:
+            return
+        self._bar_fit = state
+        layout = self._bar.layout()
+        self._counter.show()
+        layout.activate()
+        self._counter.setVisible(layout.sizeHint().width() <= self.width())
 
     def toggle_slideshow(self) -> None:
         self._slideshow.stop() if self._slideshow.isActive() else self._slideshow.start()
@@ -864,7 +983,7 @@ class Viewer(QWidget):
                 return
             self._stack.setCurrentWidget(self.image)
             if preview is None:
-                self.image.set_pixmap(QPixmap.fromImage(image), keep_view=self._developing)
+                self.image.set_pixmap(QPixmap.fromImage(image), keep_view=self._developing, source=image.cacheKey())
             else:
                 self.image.show_filtered(image, preview)
             self._developing = False
@@ -917,7 +1036,7 @@ class Viewer(QWidget):
             preview = self._thumbs.get(self.path)
             if preview:
                 self._stack.setCurrentWidget(self.image)
-                self.image.set_pixmap(preview)
+                self.image.set_pixmap(preview, analyze=False)
             else:
                 self._show_message(tr("Lädt …"))
 
@@ -981,22 +1100,34 @@ class Viewer(QWidget):
         if not self._paths:
             return
         self._name.setText(os.path.basename(self.path))
+        self._name.setToolTip(os.path.basename(self.path))
         self._counter.setText(tr("{number} von {n}", number=self._index + 1, n=len(self._paths)))
         for widget in (self._page_back, self._page_label, self._page_next):
             widget.setVisible(self._pages > 1)
-        self._page_label.setText(tr("Seite {number} von {pages}", number=self._page + 1, pages=self._pages))
+        # Kurz, damit bei 1280 Breite der Dateiname erkennbar bleibt
+        self._page_label.setText(f"{self._page + 1} / {self._pages}")
+        self._page_label.setToolTip(tr("Seite {number} von {pages}", number=self._page + 1, pages=self._pages))
         is_raw = formats.kind(self.path) == "raw"
         self._raw.setVisible(is_raw)
         self._raw.setChecked(self._developed)
-        self._note.setText(tr("RAW wird entwickelt …") if is_raw and self._developed and self._developing
-                           else "")
         is_video = formats.kind(self.path) == "video"
+        self._peaks.setEnabled(not is_video)
+        self._peaks.setChecked(STYLE.peaking and not is_video)
+        if is_raw and self._developed and self._developing:
+            note = tr("RAW wird entwickelt …")
+        elif not is_video and self._stack.currentWidget() is self.image and self.image.peaking_empty():
+            note = tr("Kaum scharfe Kanten gefunden")
+        else:
+            note = ""
+        self._note.setText(note)
+        self._note.setVisible(bool(note))
         for widget in self._zoom:
             widget.setVisible(not is_video)
         self._frames.setVisible(not is_video)
         self._update_faces()
         self._percent.setText(f"{self.image.percent()} %")
         self._slides.setChecked(self._slideshow.isActive())
+        self._fit_bar()
 
     def keyPressEvent(self, event) -> None:
         is_video = formats.kind(self.path) == "video" if self.path else False
@@ -1099,7 +1230,7 @@ class CompareView(QWidget):
 
             def done(image, v=view):
                 if token == self._token:
-                    v.set_pixmap(QPixmap.fromImage(image))
+                    v.set_pixmap(QPixmap.fromImage(image), source=image.cacheKey())
 
             def failed(error, c=caption, name=os.path.basename(path)):
                 if token == self._token:
@@ -1130,11 +1261,11 @@ class CompareView(QWidget):
 
         def base(image):
             if token == self._token:
-                view.set_pixmap(QPixmap.fromImage(image))
+                view.set_pixmap(QPixmap.fromImage(image), source=image.cacheKey())
 
         def overlay(image):
             if token == self._token:
-                view.set_split(QPixmap.fromImage(image))
+                view.set_split(QPixmap.fromImage(image), source=image.cacheKey())
 
         for path, done, caption in zip(reversed(paths), (base, overlay), reversed(captions)):
             def failed(error, c=caption, name=os.path.basename(path)):

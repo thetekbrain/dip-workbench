@@ -3,7 +3,7 @@
 Kurze Übergabe zwischen Sitzungen. Offene Wünsche stehen in `TODO.md`, Erledigtes je Commit in `docs/HISTORY.md`.
 Das Repository ist öffentlich: keine privaten Namen, Pfade oder Angaben zu Fotos eintragen.
 
-Zuletzt geändert: 01.01.2027
+Zuletzt geändert: 02.01.2027
 
 ## Jetzt
 
@@ -12,7 +12,8 @@ In `main` liegt 0.40.0 mit wählbarer KI beim Abgleich, noch ohne Release. Dazu 
 
 ## Work in Progress
 
-Nichts offen. „Fast gleiche Bilder“ steht in `docs/HISTORY.md`.
+Nichts offen. Zuletzt fertig: scharfe Kanten farbig (0.40.0), siehe `docs/HISTORY.md`. Die Schwelle (`THRESHOLD` in `peaking.py`) soll
+der Benutzer an eigenen Fotos beurteilen (Porträts, Handyfotos, hohe ISO). Seine Fotos nie ungefragt nutzen.
 
 ## Übergabe vom 01.01.2027: Fotos auf nicht verbundenen Laufwerken
 
@@ -26,9 +27,7 @@ Nichts offen. „Fast gleiche Bilder“ steht in `docs/HISTORY.md`.
 
 ## Nächster Schritt
 
-**Zuerst, vom Benutzer am 01.01.2027 freigegeben:** Scharfe Kanten im Betrachter farbig
-hervorheben (`TODO.md`, „Schärfe“), als eigener Commit. Nur diese Anzeige, das Fokusfeld der Kamera kommt später. Offline-Fotos,
-Schritt 2, danach.
+Offline-Fotos, Schritt 2, sobald der Benutzer es sagt.
 
 Auf GitHub heißt das Repository `dcim-toolbox`, auf GitLab fehlt das noch. 0.40.0 bauen, ausprobieren und veröffentlichen, nur nach Freigabe. Danach das Erfassen beschleunigen und
 die offenen Hauptfunktionen aus `TODO.md`. Die Anbindung von ART ist optional und kommt später.
@@ -41,6 +40,9 @@ Findet ein Testlauf auf GitHub keinen freien Mac-Rechner, bricht er nach 15 Minu
   Tests, ist nicht untersucht.
 
 ## Geprüft
+
+Am 02.01.2027, scharfe Kanten farbig: alle 836 Tests grün, unabhängig geprüft, im dritten Anlauf PASS, Projektprüfung PASS.
+Nicht geprüft: die gebaute App, RAW-Dateien einer Kamera und die Schwelle an echten Fotos.
 
 Am 01.01.2027, „Fast gleiche Bilder“: alle 769 Tests grün, unabhängig geprüft, Projektprüfung PASS. Nicht geprüft: echter Papierkorb,
 Netzlaufwerke und die gebaute App.

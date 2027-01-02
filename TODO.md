@@ -65,7 +65,7 @@ was fehlt. Ist ein ganzer Abschnitt fertig, kommt er ans Ende unter „Erledigt�
 - [ ] Einträge der Seitenleiste reagieren nicht auf das Drücken über die Bedienungshilfen. Qt 6.12.1 bietet macOS für Listeneinträge
       `AXPress` an, führt aber „Press“ aus, Listeneinträge kennen nur „Toggle“. Bei neuen Qt-Versionen in der gebauten App nachsehen
 - [x] Reiter der Seite „Import“ in der gebauten App über die Bedienungshilfen ausprobieren (0.39.0)
-- [ ] „RAW entwickeln“ und „Schieberegler“ im Betrachter reagieren nicht auf das Drücken über die Bedienungshilfen, nur auf Klicks
+- [ ] „RAW“ und „Schieberegler“ im Betrachter reagieren nicht auf das Drücken über die Bedienungshilfen, nur auf Klicks
       (`_raw` und `_slider` in `ui/viewer.py`, gleiche Ursache wie beim Umschalter der Seitenleiste)
 - [ ] Reste beim Einlesen von Speicherkarten, alle ohne Verlust (Reviewer, 0.39.0):
   - [ ] Nach einem Absturz ohne Fortschritt und Abbruch: `ingest._backup_places` liest alle offenen Fotos und Sicherungen ganz, bevor
@@ -493,10 +493,14 @@ kleiner gerechneten oder gekürzten Fassungen erkannt, keins der 8 mit gleichem 
       erkennbar ist, nicht die Schärfe. Ganz unten landen Profile, gesenkte Köpfe und eine Löwenfigur, das Beispielfoto
       erst auf Platz 91. Für Unschärfe ungeeignet
 
-- [ ] **Zeigen, wo die Schärfe liegt** (Wunsch vom 01.01.2027, Vorbild RapidReady): zwei Anzeigen im Betrachter, beide aus- und
-      einschaltbar. Scharfe Kanten farbig hervorheben (Verfahren aus darktable, `focus_peaking.h`, GPL 3 oder neuer), für jedes
-      Foto, auch für Standbilder aus Videos. Und das Fokusfeld der Kamera als Rahmen, wenn es in der Datei steht (je Hersteller
-      anders, RapidReady liest sieben, laut README MIT; fehlt bei manuellem Fokus und oft nach Bearbeitung). Nicht für Videos
+- [x] **Scharfe Kanten farbig hervorheben** (Wunsch vom 01.01.2027): im Betrachter und beim Vergleich, Taste K, nach dem Verfahren
+      aus darktable (`focus_peaking.h`, GPL 3 oder neuer). Nicht für Videos, erkennt kein Verwackeln (0.40.0)
+- [ ] **Scharfe Kanten, Reste der Projektprüfung vom 02.01.2027:** Unter „Fast gleiche Bilder“ wird beim Zurückblättern neu gerechnet,
+      weil `ui/review.py` den Schlüssel des Bilds nicht mitgibt (`source=image.cacheKey()`), dazu ein Test. Entscheiden, ob K nur
+      gelten soll, wo große Bilder zu sehen sind. `CLAUDE.md` nennt die Farbausnahme für scharfe Kanten noch nicht (nur mit Zustimmung)
+- [ ] **Fokusfeld der Kamera zeigen** (Wunsch vom 01.01.2027, Vorbild RapidReady): als Rahmen im Betrachter, aus- und einschaltbar,
+      wenn es in der Datei steht (je Hersteller anders, RapidReady liest sieben, laut README MIT; fehlt bei manuellem Fokus und oft
+      nach Bearbeitung). Nicht für Videos
 - [ ] Danach an echten Fotos prüfen, ob das Fokusfeld bei „Fokus daneben“ hilft: Ist es deutlich weicher als die schärfste Stelle
       im Bild, als Hinweis melden. Nur ein Versuch, denn geglättete Haut auf Handyfotos misst auch im Fokus weich
 

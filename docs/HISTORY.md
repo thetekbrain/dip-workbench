@@ -20,6 +20,22 @@ eintragen, das Repository ist öffentlich. Alte Einträge nicht umschreiben.
 
 ## Einträge
 
+## 02.01.2027: Scharfe Kanten farbig im Betrachter (0.40.0)
+
+- [x] Verfahren nach darktable (GPL 3 oder neuer, mit Quellenangabe) ohne Qt und ohne neues Paket, fest statt je Foto angepasst: Ein
+      ganz unscharfes Foto bekommt fast keine Farbe
+- [x] Anzeige im Betrachter und beim Vergleichen, ein- und ausschaltbar, Rechnung im Hintergrund, passt beim Zoomen und Drehen
+- [x] Für Fotos, RAW und Seiten; bei Videos aus, nur das Standbild bei fast gleichen Videos wird gefärbt. Originale bleiben unverändert
+- [x] Tests, Testplan, Handbücher, englische Texte, hell und dunkel angesehen
+- [x] Unabhängig geprüft
+
+**Geprüft:** `uv run python scripts/run-tests.py`, 836 gelaufen, 0 fehlerhaft, 0 übersprungen. Reviewer im dritten Anlauf PASS,
+Projektprüfung PASS. Nicht geprüft: gebaute App, echter Bildschirm, RAW-Dateien einer Kamera (nur erzeugte DNG) und die Schwelle an Porträts, Handyfotos und hoher ISO.
+**Entschieden:** Der Knopf „RAW entwickeln“ heißt nur noch „RAW“, damit Kameranamen bei 1280 Breite lesbar bleiben (vom Benutzer
+freigegeben). Verwackeln erkennt die Anzeige nicht: Eine Prüfung dafür nahm auch scharfen Bildern die Farbe und ist entfernt. Das hat
+der Hauptagent festgelegt und dem Benutzer gesagt.
+**Verschoben:** Das Fokusfeld der Kamera und drei kleine Funde der Projektprüfung stehen in `TODO.md`.
+
 ## 01.01.2027: Fast gleiche Bilder stellen keine Datei sich selbst gegenüber (0.40.0)
 
 - [x] Verknüpfungen und zweite Wege zur selben Datei gelten bei Fotos und Videos nicht als fast gleich

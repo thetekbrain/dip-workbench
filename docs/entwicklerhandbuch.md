@@ -86,6 +86,7 @@ Umgebungsvariablen:
 | `geo.py` | Koordinaten offline in Orte übersetzen |
 | `duplicates.py` | Bitgleiche und fast gleiche Dateien finden, eine Empfehlung begründen |
 | `videos.py` | Fingerabdrücke von Videos berechnen und gegeneinander verschoben vergleichen |
+| `peaking.py` | Scharfe Kanten finden, ohne Qt |
 | `batch.py` | Export, Namensmuster, Umbenennen, Kopieren und Verschieben |
 | `organize.py` | Dateien nach einem Ordnermuster verschieben, etwa nach Aufnahmedatum |
 | `sidecars.py` | Begleitdateien (XMP, ARP, Sprachnotizen …) finden und in der richtigen Reihenfolge mitnehmen |
@@ -109,6 +110,7 @@ Umgebungsvariablen:
 | `main_window.py` | Navigation, Ansichten, Menüs und alle Aktionen |
 | `grid.py` | `FileModel`, `FilterModel` (Filter, Sortierung), Darstellung der Miniaturen |
 | `viewer.py` | Einzelansicht, Gesichtsrahmen, Video, Vergleich, `ImageLoader` |
+| `peaking.py` | Scharfe Kanten im Hintergrund berechnen und als Masken bereithalten |
 | `panels.py` | Info-Bereich und Personenübersicht |
 | `review.py` | Fast gleiche Bilder gegenüberstellen |
 | `map_view.py` | Weltkarte, kleine Karte, Kartenkacheln |
@@ -190,6 +192,25 @@ Wer die Sperre schon hält, wie `execute_workflow`, ruft `_look_up` vorher auf u
 2. `_load` erhöht `_request`, verwirft offene Miniaturen und startet `make_items` im Hintergrund. Dateien, die es nicht gibt, fallen dabei weg.
 3. `done` prüft, ob die Anfrage noch aktuell ist, und setzt das Modell.
 4. Beim Zeichnen meldet das Raster mit `Thumbnails.request_grid` die sichtbaren Dateien und die der nächsten zwei Bildschirmseiten in Scrollrichtung. Im Pool liegen nur so viele Aufträge, wie Threads frei sind, Vorausladen belegt höchstens die Hälfte. Ein neuer Ausschnitt ersetzt alle noch nicht gestarteten Wünsche. Der Delegate liest nur mit `lookup`, fertige Miniaturen meldet `ready`. Karte und Betrachter fordern einzeln mit `get` an.
+
+### Scharfe Kanten
+
+`peaking.sharp_edges` folgt darktables Focus Peaking: Gradient zu den Nachbarn im Abstand 1 minus zwei Drittel des
+Gradienten im Abstand 2. Die Schwelle `THRESHOLD` ist fest (bei verrauschten Bildern höher, `NOISE`), damit ein
+unscharfes Bild nicht leuchtet. Wenige zusammenhängende Pixel fallen weg (`NEIGHBOURS`).
+
+Verwackeln wird bewusst nicht eigens erkannt: Kanten längs zur Bewegung sind scharf abgebildet. Eine Prüfung über das
+ganze Bild (scharfe Kanten nur in einer Richtung) leerte auch die Maske eines scharfen Motivs mit gleich gerichteten
+Kanten vor weichem Hintergrund, etwa bei Halmen oder Zäunen. Die Unschärfeerkennung in `quality.py` ist davon
+unabhängig.
+
+Gerechnet wird ganzzahlig in Streifen über die volle Auflösung: rund 0,1 s bei 24, 0,2 s bei 45 und 0,45 s bei
+100 Megapixeln, dabei höchstens rund 300 MB zusätzlich (gemessen auf einem Mac mit Apple-Chip).
+
+Jede `ImageView` fordert ihre Maske erst beim Zeichnen bei `ImageLoader.peaking` an (`ui/peaking.py`). Dort läuft immer
+nur eine Rechnung, je Ansicht wartet höchstens der letzte Wunsch, und die letzten sechs Masken bleiben gespeichert. Die
+Maske hat 1 Bit je Pixel und liegt in halbierten Stufen vor (Maximum), die Ansicht nimmt beim Verkleinern die passende,
+damit feine Linien bleiben. Gezeichnet wird sie in `drawForeground`, unter Vergleichslinie und Gesichtsrahmen.
 
 ### Farben
 
@@ -482,6 +503,7 @@ Neuer Text: in `tr(…)` setzen und in `english.py` eintragen. `tests/test_i18n.
 | Miniaturen im Speicher | `Thumbnails._memory` | 1000 Stück |
 | Skalierte Miniaturen | `QPixmapCache` | 256 MiB |
 | Volle Bilder | `ImageLoader._cache` | 4 Stück |
+| Masken scharfer Kanten | `ImageLoader.peaking` | 6 Stück |
 | Kartenkacheln | `tiles/` | 200 MiB, dazu 500 im Speicher |
 | Gesichtsausschnitte | `PersonsPage._faces` | keine, bis zum Beenden |
 | Prüfsummen | `files.probe`, `files.digest` | bis sich die Datei ändert |

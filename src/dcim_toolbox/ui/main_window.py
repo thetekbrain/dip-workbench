@@ -46,7 +46,8 @@ from .print_dialog import PrintView
 from .review import ReviewPage
 from .thumbs import Thumbnails
 from .tags_page import TagsPage
-from .theme import CONTROL, DOCK_WIDTHS, FILMSTRIP_THUMB, GAP, PAD, ROW, TIGHT, draw_app_icon, theme
+from .theme import (CONTENT_MIN, CONTROL, DOCK_WIDTHS, FILMSTRIP_THUMB, GAP, PAD, ROW, TIGHT, draw_app_icon,
+                    theme)
 from .viewer import CompareView, ImageLoader, ImageView, Viewer
 from .welcome import WelcomePage
 from .workflow_page import WorkflowPage
@@ -417,6 +418,7 @@ class MainWindow(QMainWindow):
         self.viewer.current_changed.connect(lambda _: self._show_faces())
         self.viewer.show_faces(self.settings.value("faces", True, type=bool))
         self.viewer.faces_toggled.connect(lambda on: self.settings.setValue("faces", on))
+        self.viewer.peaking_toggled.connect(lambda on: self._set_view_style("focus_peaking", on))
         self.viewer.image.face_clicked.connect(lambda person, place: self._face_menu(person).popup(place))
         self.compare = CompareView(self.loader)
         self.compare.closed.connect(self.close_viewer)
@@ -465,6 +467,7 @@ class MainWindow(QMainWindow):
         self.workflows.journal_dir = self.journal_dir
         self.workflows.applied.connect(self._workflow_applied)
         self.workflows.texts_applied.connect(self._texts_written)
+        browser.setMinimumWidth(CONTENT_MIN)
         self.pages = QStackedWidget()
         for page in (browser, self.viewer, self.compare, self.persons_view, self.tags_page,
                      self.map, self.review, self.welcome, self.workflows):
@@ -738,6 +741,9 @@ class MainWindow(QMainWindow):
         self._pixel_grid = self._action(view, tr("Pixel beim Vergrößern scharf zeigen"),
                                         lambda: self._set_view_style("pixel_grid", self._pixel_grid.isChecked()))
         self._pixel_grid.setCheckable(True)
+        self._peaking = self._action(view, tr("Scharfe Kanten zeigen"),
+                                     lambda: self._set_view_style("focus_peaking", self._peaking.isChecked()), "K")
+        self._peaking.setCheckable(True)
         self._apply_view_style()
         view.addSeparator()
         for dock in self._docks:
@@ -769,7 +775,9 @@ class MainWindow(QMainWindow):
     def _apply_view_style(self) -> None:
         background = self.settings.value("viewer_background", "dark")
         pixels = self.settings.value("pixel_grid", True, type=bool)
-        ImageView.set_style(background, pixels)
+        peaking = self.settings.value("focus_peaking", False, type=bool)
+        ImageView.set_style(background, pixels, peaking)
+        self._peaking.setChecked(peaking)
         for action in self._backgrounds.actions():
             action.setChecked(action.data() == background)
         self._pixel_grid.setChecked(pixels)

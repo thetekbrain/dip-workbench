@@ -55,8 +55,9 @@ Die Prüfsumme zeigt, ob die Datei vollständig und unverändert bei dir angekom
 
 - **[Ansehen](docs/benutzerhandbuch.md#ein-bild-groß-ansehen):** Ordner und Laufwerke durchblättern,
   höhenverstellbarer Filmstreifen für Fotos und Videos, Vollbild, Zoom bis auf einzelne Pixel, Diashow und Vergleich
-  von 2 bis 4 Bildern, auch übereinander mit Schieberegler. Farben in Display P3, Drehen und Spiegeln ohne
-  Änderung an der Datei.
+  von 2 bis 4 Bildern, auch übereinander mit Schieberegler. Auf Wunsch zeigen
+  [farbige Kanten](docs/benutzerhandbuch.md#scharfe-kanten-zeigen), wo die Schärfe liegt. Farben in Display P3, Drehen
+  und Spiegeln ohne Änderung an der Datei.
 - **[Ordnen](docs/benutzerhandbuch.md#bewerten-markieren-und-sammlungen-anlegen):** Sterne, Farben, Schlagwörter und
   Sammlungen, auch ineinander verschachtelt, auf Wunsch mit [vorgeschlagenen Schlagwörtern](docs/benutzerhandbuch.md#schlagwörter-vorschlagen-lassen), dazu
   [Bildtexte](docs/benutzerhandbuch.md#bildtexte) nach IPTC Core und IPTC Extension, mit eigenen
@@ -192,6 +193,7 @@ uv run python scripts/run-tests.py
 | tokenizers | Suchtext für das Modell aufbereiten | Apache 2.0 |
 | NumPy | Rechnen | BSD und weitere |
 | [IPTC Photo Metadata 2025.1](https://iptc.org/std/photometadata/specification/iptc-pmd-techreference_2025.1.json) von IPTC | Feldzuordnungen für Bildtexte, gekürzt und übersetzt | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [darktable](https://github.com/darktable-org/darktable) | Rechenweg für scharfe Kanten, angepasst übernommen | GPL 3.0 oder neuer |
 | Babel, ExifRead | Ländernamen, Angaben zur Aufnahme | BSD |
 
 Die direkt verwendeten Pakete stehen in [`pyproject.toml`](pyproject.toml), die genauen Versionen aller Pakete in
